@@ -1,0 +1,9 @@
+# The maintainer reviews everything; these paths are called out because they are security-sensitive.
+*                    @KaykyDeSouzaDias
+/src-tauri/          @KaykyDeSouzaDias
+/scripts/gates/      @KaykyDeSouzaDias
+/.github/            @KaykyDeSouzaDias
+/.husky/             @KaykyDeSouzaDias
+/.claude/            @KaykyDeSouzaDias
+/docs/adr/           @KaykyDeSouzaDias
+/LICENSE             @KaykyDeSouzaDias

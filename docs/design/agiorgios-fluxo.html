@@ -1,0 +1,457 @@
+<title>Fluxo da Sessão</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout: respostas curtas no topo, depois dois diagramas (onde as coisas ficam; ciclo completo) e uma tabela de estados. */
+:root{
+  --bg:#f6f7f8; --surface:#ffffff; --surface2:#eceef0; --line:#d9dde1; --line2:#9aa3ad;
+  --fg:#15181c; --muted:#58626d; --accent:#b3262e; --accent-soft:#f7e4e5;
+  --ok:#2c7a50; --ok-soft:#e3f1e9; --info:#2a62a6;
+  --f-display:"Space Grotesk",system-ui,sans-serif; --f-body:"Inter",system-ui,sans-serif; --f-mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0e1114; --surface:#161a1f; --surface2:#1e2329; --line:#2a3037; --line2:#5d6874;
+  --fg:#e7eaed; --muted:#98a1ab; --accent:#e5636a; --accent-soft:#3a1e21;
+  --ok:#5dbb8a; --ok-soft:#173025; --info:#6ba3e0; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e1114; --surface:#161a1f; --surface2:#1e2329; --line:#2a3037; --line2:#5d6874;
+  --fg:#e7eaed; --muted:#98a1ab; --accent:#e5636a; --accent-soft:#3a1e21;
+  --ok:#5dbb8a; --ok-soft:#173025; --info:#6ba3e0; color-scheme:dark}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.55;margin:0;
+  padding-block:28px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1020px;margin:0 auto;display:grid;gap:30px}
+h1,h2,h3{font-family:var(--f-display);margin:0;line-height:1.2;text-wrap:balance}
+h1{font-size:28px;letter-spacing:-.01em}
+h2{font-size:19px}
+h3{font-size:15px}
+p{margin:0}
+.lead{color:var(--muted);max-width:68ch;margin-top:6px}
+code,.mono{font-family:var(--f-mono);font-size:.88em}
+code{background:var(--surface2);border-radius:4px;padding:1px 5px;overflow-wrap:anywhere}
+
+.qa{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media(max-width:820px){.qa{grid-template-columns:1fr}}
+.q{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:grid;gap:6px;align-content:start;min-width:0}
+.q .ask{font-size:12px;color:var(--muted);font-weight:500}
+.q p{font-size:14px}
+
+section{display:grid;gap:10px;min-width:0}
+figure{margin:0;display:grid;gap:8px;min-width:0}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.scroll svg{display:block;width:100%;height:auto}
+.f1 svg{min-width:760px}
+.f2 svg{min-width:820px}
+.f3 svg{min-width:820px}
+.f4 svg{min-width:820px}
+figcaption{font-size:13px;color:var(--muted);max-width:80ch}
+
+/* diagram marks */
+svg text{font-family:var(--f-body);font-size:12.5px;fill:var(--fg)}
+svg .tb{font-weight:600}
+svg .tm{fill:var(--muted);font-size:11.5px}
+svg .tt{fill:var(--muted);font-size:10.5px;letter-spacing:.08em;font-weight:600}
+svg .mono{font-family:var(--f-mono);font-size:10.5px}
+svg .mono.big{font-size:12px}
+svg .c{text-anchor:middle}
+svg .e{text-anchor:end}
+svg .node{fill:var(--surface);stroke:var(--line2);stroke-width:1.4}
+svg .box{fill:var(--surface2);stroke:var(--line);stroke-width:1.2}
+svg .ghost{fill:none;stroke:var(--line2);stroke-width:1.4;stroke-dasharray:5 4}
+svg .new{fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.6}
+svg .good{fill:var(--ok-soft);stroke:var(--ok);stroke-width:1.6}
+svg .pill{fill:var(--surface);stroke:var(--line2);stroke-width:1.3}
+svg .arr{fill:none;stroke:var(--fg);stroke-width:1.5}
+svg .arr.acc{stroke:var(--accent)}
+svg .arr.dash{stroke-dasharray:6 5;stroke:var(--info)}
+svg .dot{fill:var(--surface);stroke:var(--line2);stroke-width:1.3}
+svg .dot.n{fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.6}
+svg .mk{fill:var(--fg)}
+svg .mk.acc{fill:var(--accent)}
+svg .mk.info{fill:var(--info)}
+svg .loop{fill:var(--info);font-size:11.5px}
+
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;min-width:720px;font-size:13.5px}
+th,td{text-align:left;padding:9px 12px;border-top:1px solid var(--line);vertical-align:top}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:600;border-top:0;background:var(--surface2)}
+td.st{font-weight:600}
+td .n{color:var(--accent);font-weight:600}
+td .g{color:var(--ok);font-weight:600}
+td .d{color:var(--muted)}
+
+.rules{display:grid;gap:8px;padding:0;margin:0;list-style:none}
+ol.rules li b{color:var(--accent)}
+.rules li{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 14px;font-size:14px}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Fluxo da sessão</h1>
+    <p class="lead">A sessão fica guardada e a pasta (worktree) é descartável. Do repositório principal na <code>main</code> até guardar a sessão e, semanas depois, retomá-la.</p>
+  </header>
+
+  <div class="qa">
+    <div class="q"><span class="ask">A branch é criada?</span><h3>Sim, e a pasta também</h3>
+      <p>Um só comando cria as duas coisas: a branch nasce no <code>.git</code> do repositório e uma pasta nova (a worktree) é aberta nela. A pasta principal continua na <code>main</code>, sem mudar.</p></div>
+    <div class="q"><span class="ask">E o push?</span><h3>Sai da worktree, normal</h3>
+      <p>O terminal de git da sessão já está dentro da pasta certa. <code>git push -u origin &lt;branch&gt;</code> envia a branch ao GitHub. Quem manda é você, não o app.</p></div>
+    <div class="q"><span class="ask">E voltar depois?</span><h3>A sessão não some</h3>
+      <p>Guardar a sessão apaga só a pasta. A sessão continua na lista, com o contexto das conversas, e a branch e os commits ficam. Para voltar, é só retomar: o app recria a pasta no mesmo caminho.</p></div>
+  </div>
+
+  <section class="f4">
+    <h2>Sessão e pasta são coisas diferentes</h2>
+    <figure>
+      <div class="scroll">
+      <svg viewBox="0 0 980 282" role="img" aria-label="Uma sessão alterna entre ativa, com pasta e terminais, e guardada, sem pasta. Guardar remove a pasta; retomar recria a pasta no mesmo caminho. Nome, repositório, branch e contexto das conversas persistem nas duas situações.">
+        <defs>
+          <marker id="a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="mk" d="M0,0 L10,5 L0,10 z"/></marker>
+        </defs>
+        <rect class="good" x="0" y="36" width="330" height="160" rx="10"/>
+        <text class="tb" x="16" y="62">ATIVA</text>
+        <text class="tm" x="16" y="88">pasta (worktree) existe na máquina</text>
+        <text class="tm" x="16" y="108">terminais e agentes rodando</text>
+        <text class="tm" x="16" y="128">diff ao vivo no painel</text>
+        <text class="tm" x="16" y="148">ocupa espaço (dependências, build)</text>
+
+        <rect class="box" x="650" y="36" width="330" height="160" rx="10"/>
+        <text class="tb" x="666" y="62">GUARDADA</text>
+        <text class="tm" x="666" y="88">sem pasta, sem terminais</text>
+        <text class="tm" x="666" y="108">continua na lista de sessões</text>
+        <text class="tm" x="666" y="128">branch e commits intactos</text>
+        <text class="tm" x="666" y="148">quase não ocupa espaço</text>
+
+        <text class="tb c" x="490" y="54">Guardar sessão</text>
+        <line class="arr" x1="336" y1="70" x2="644" y2="70" marker-end="url(#a4)"/>
+        <text class="tm c" x="490" y="88">commit WIP, se houver alterações</text>
+        <text class="tm c" x="490" y="104">remove a pasta</text>
+
+        <text class="tb c" x="490" y="132">Retomar sessão</text>
+        <line class="arr acc" x1="644" y1="148" x2="336" y2="148" marker-end="url(#a4)"/>
+        <text class="tm c" x="490" y="166">recria a pasta no mesmo caminho</text>
+        <text class="tm c" x="490" y="182">e continua a conversa (claude --resume)</text>
+
+        <rect class="node" x="0" y="214" width="980" height="56" rx="8"/>
+        <text class="tb c" x="490" y="238">Persiste nas duas situações</text>
+        <text class="tm c" x="490" y="258">nome · repositório · branch · referências às conversas (Claude, Codex) · notas</text>
+      </svg>
+      </div>
+      <figcaption>Só a pasta é descartável. A sessão pode ficar guardada por tempo indefinido: o que ela carrega é um punhado de metadados e as referências às conversas, não os arquivos do projeto.</figcaption>
+    </figure>
+  </section>
+
+  <section class="f1">
+    <h2>Onde cada coisa fica</h2>
+    <figure>
+      <div class="scroll">
+      <svg viewBox="0 0 980 316" role="img" aria-label="Antes da sessão existe só a branch main e a pasta principal. Depois de criar a sessão, a branch nova aparece no mesmo banco de branches e uma segunda pasta, a worktree, aponta para ela.">
+        <defs>
+          <marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="mk" d="M0,0 L10,5 L0,10 z"/></marker>
+          <marker id="a1c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="mk acc" d="M0,0 L10,5 L0,10 z"/></marker>
+        </defs>
+
+        <!-- ANTES -->
+        <text class="tt" x="0" y="20">ANTES</text>
+        <rect class="box" x="0" y="36" width="460" height="120" rx="8"/>
+        <text class="tm" x="14" y="58">Banco de branches · .git (um só por repositório)</text>
+        <rect class="pill" x="14" y="78" width="64" height="28" rx="14"/>
+        <text class="mono big c" x="46" y="96">main</text>
+
+        <rect class="node" x="0" y="206" width="210" height="90" rx="8"/>
+        <text class="mono big" x="14" y="230">C:\repos\api</text>
+        <text class="tm" x="14" y="250">repositório principal</text>
+        <text class="mono" x="14" y="276">está em: main</text>
+        <line class="arr" x1="46" y1="206" x2="46" y2="108" marker-end="url(#a1)"/>
+
+        <rect class="ghost" x="250" y="206" width="210" height="90" rx="8"/>
+        <text class="tm c" x="355" y="256">(ainda não existe)</text>
+
+        <!-- seta entre painéis -->
+        <text class="tm c" x="490" y="192">nova sessão</text>
+        <line class="arr acc" x1="468" y1="170" x2="512" y2="170" marker-end="url(#a1c)"/>
+
+        <!-- DEPOIS -->
+        <text class="tt" x="520" y="20">DEPOIS DE "NOVA SESSÃO"</text>
+        <rect class="box" x="520" y="36" width="460" height="120" rx="8"/>
+        <text class="tm" x="534" y="58">Banco de branches · .git (o mesmo)</text>
+        <rect class="pill" x="534" y="78" width="64" height="28" rx="14"/>
+        <text class="mono big c" x="566" y="96">main</text>
+        <rect class="new" x="612" y="78" width="236" height="28" rx="14"/>
+        <text class="mono big c" x="730" y="96">feature/ajustar-rate-limit</text>
+        <text class="tm" x="860" y="96">← nova</text>
+
+        <rect class="node" x="520" y="206" width="210" height="90" rx="8"/>
+        <text class="mono big" x="534" y="230">C:\repos\api</text>
+        <text class="tm" x="534" y="250">repositório principal</text>
+        <text class="mono" x="534" y="276">está em: main (intocada)</text>
+        <line class="arr" x1="566" y1="206" x2="566" y2="108" marker-end="url(#a1)"/>
+
+        <rect class="new" x="770" y="206" width="210" height="90" rx="8"/>
+        <text class="mono" x="784" y="230">...\wt\api-ajustar-rate-limit</text>
+        <text class="tm" x="784" y="250">worktree da sessão (pasta nova)</text>
+        <text class="mono" x="784" y="276">em: feature/ajustar-rate-limit</text>
+        <line class="arr acc" x1="850" y1="206" x2="760" y2="108" marker-end="url(#a1c)"/>
+      </svg>
+      </div>
+      <figcaption>A branch nova mora no mesmo <code>.git</code> da <code>main</code> e começa no mesmo commit dela. A pasta da worktree é só a cópia de trabalho dessa branch. Por isso trocar de branch ali não mexe na pasta principal.</figcaption>
+    </figure>
+  </section>
+
+  <section class="f3">
+    <h2>O que acontece com as suas edições</h2>
+    <figure>
+      <div class="scroll">
+      <svg viewBox="0 0 980 296" role="img" aria-label="Quatro momentos: editar arquivos deixa a mudança só na pasta; git commit move a mudança da pasta para a branch no .git; git push leva o commit ao GitHub; encerrar remove a pasta e a branch continua."><defs><marker id="a3c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="mk acc" d="M0,0 L10,5 L0,10 z"/></marker></defs><text class="tb c" x="240" y="26">1 · Editar arquivos</text>
+<text class="tb c" x="452" y="26">2 · git add + commit</text>
+<text class="tb c" x="664" y="26">3 · git push</text>
+<text class="tb c" x="876" y="26">4 · Guardar sessão</text>
+<text class="tm" x="0" y="80">Pasta da</text>
+<text class="tm" x="0" y="96">worktree</text>
+<text class="tm" x="0" y="162">.git ·</text>
+<text class="tm" x="0" y="178">branch local</text>
+<text class="tm" x="0" y="244">GitHub</text>
+<text class="tm" x="0" y="260">(origin)</text>
+<rect class="new" x="140" y="54" width="200" height="56" rx="8"/>
+<text class="tb c" x="240" y="78">pix.ts editado</text>
+<text class="tm c" x="240" y="96">ainda não commitado</text>
+<rect class="node" x="352" y="54" width="200" height="56" rx="8"/>
+<text class="c" x="452" y="78">limpa</text>
+<text class="tm c" x="452" y="96">virou commit</text>
+<rect class="node" x="564" y="54" width="200" height="56" rx="8"/>
+<text class="c" x="664" y="78">limpa</text>
+<text class="tm c" x="664" y="96">nada novo</text>
+<rect class="ghost" x="776" y="54" width="200" height="56" rx="8"/>
+<text class="tm c" x="876" y="86">pasta removida</text>
+<rect class="node" x="140" y="136" width="200" height="56" rx="8"/>
+<line class="arr" x1="224" y1="158" x2="256" y2="158"/>
+<circle class="dot" cx="215" cy="158" r="9"/>
+<text class="mono c" x="215" y="161">A</text>
+<circle class="dot" cx="265" cy="158" r="9"/>
+<text class="mono c" x="265" y="161">B</text>
+<text class="tm c" x="240" y="183">sem novidade</text>
+<rect class="node" x="352" y="136" width="200" height="56" rx="8"/>
+<line class="arr" x1="411" y1="158" x2="443" y2="158"/>
+<line class="arr" x1="461" y1="158" x2="493" y2="158"/>
+<circle class="dot" cx="402" cy="158" r="9"/>
+<text class="mono c" x="402" y="161">A</text>
+<circle class="dot" cx="452" cy="158" r="9"/>
+<text class="mono c" x="452" y="161">B</text>
+<circle class="dot n" cx="502" cy="158" r="9"/>
+<text class="mono c" x="502" y="161">C</text>
+<text class="tm c" x="452" y="183">commit C nasceu aqui</text>
+<rect class="node" x="564" y="136" width="200" height="56" rx="8"/>
+<line class="arr" x1="623" y1="158" x2="655" y2="158"/>
+<line class="arr" x1="673" y1="158" x2="705" y2="158"/>
+<circle class="dot" cx="614" cy="158" r="9"/>
+<text class="mono c" x="614" y="161">A</text>
+<circle class="dot" cx="664" cy="158" r="9"/>
+<text class="mono c" x="664" y="161">B</text>
+<circle class="dot" cx="714" cy="158" r="9"/>
+<text class="mono c" x="714" y="161">C</text>
+<text class="tm c" x="664" y="183">igual</text>
+<rect class="good" x="776" y="136" width="200" height="56" rx="8"/>
+<line class="arr" x1="835" y1="158" x2="867" y2="158"/>
+<line class="arr" x1="885" y1="158" x2="917" y2="158"/>
+<circle class="dot" cx="826" cy="158" r="9"/>
+<text class="mono c" x="826" y="161">A</text>
+<circle class="dot" cx="876" cy="158" r="9"/>
+<text class="mono c" x="876" y="161">B</text>
+<circle class="dot" cx="926" cy="158" r="9"/>
+<text class="mono c" x="926" y="161">C</text>
+<text class="tm c" x="876" y="183">a branch continua</text>
+<rect class="node" x="140" y="218" width="200" height="56" rx="8"/>
+<line class="arr" x1="224" y1="240" x2="256" y2="240"/>
+<circle class="dot" cx="215" cy="240" r="9"/>
+<text class="mono c" x="215" y="243">A</text>
+<circle class="dot" cx="265" cy="240" r="9"/>
+<text class="mono c" x="265" y="243">B</text>
+<text class="tm c" x="240" y="265">sem novidade</text>
+<rect class="node" x="352" y="218" width="200" height="56" rx="8"/>
+<line class="arr" x1="436" y1="240" x2="468" y2="240"/>
+<circle class="dot" cx="427" cy="240" r="9"/>
+<text class="mono c" x="427" y="243">A</text>
+<circle class="dot" cx="477" cy="240" r="9"/>
+<text class="mono c" x="477" y="243">B</text>
+<text class="tm c" x="452" y="265">ainda sem o C</text>
+<rect class="node" x="564" y="218" width="200" height="56" rx="8"/>
+<line class="arr" x1="623" y1="240" x2="655" y2="240"/>
+<line class="arr" x1="673" y1="240" x2="705" y2="240"/>
+<circle class="dot" cx="614" cy="240" r="9"/>
+<text class="mono c" x="614" y="243">A</text>
+<circle class="dot" cx="664" cy="240" r="9"/>
+<text class="mono c" x="664" y="243">B</text>
+<circle class="dot n" cx="714" cy="240" r="9"/>
+<text class="mono c" x="714" y="243">C</text>
+<text class="tm c" x="664" y="265">C chegou</text>
+<rect class="node" x="776" y="218" width="200" height="56" rx="8"/>
+<line class="arr" x1="835" y1="240" x2="867" y2="240"/>
+<line class="arr" x1="885" y1="240" x2="917" y2="240"/>
+<circle class="dot" cx="826" cy="240" r="9"/>
+<text class="mono c" x="826" y="243">A</text>
+<circle class="dot" cx="876" cy="240" r="9"/>
+<text class="mono c" x="876" y="243">B</text>
+<circle class="dot" cx="926" cy="240" r="9"/>
+<text class="mono c" x="926" y="243">C</text>
+<text class="tm c" x="876" y="265">igual</text>
+<line class="arr acc" x1="452" y1="110" x2="452" y2="136" marker-end="url(#a3c)"/>
+<text class="tm" x="462" y="127">vira commit</text>
+<line class="arr acc" x1="664" y1="192" x2="664" y2="218" marker-end="url(#a3c)"/>
+<text class="tm" x="674" y="209">enviado</text></svg>
+      </div>
+      <figcaption>Não existe um passo de mover arquivos para a branch. O <code>git commit</code> é esse passo: ele grava o que está na pasta como um commit, e a branch no <code>.git</code> avança para ele. O push só leva commits ao GitHub. Edições não commitadas ficam apenas na pasta.</figcaption>
+    </figure>
+  </section>
+
+  <section class="f2">
+    <h2>O ciclo completo</h2>
+    <figure>
+      <div class="scroll">
+      <svg viewBox="0 0 1010 850" role="img" aria-label="Fluxograma: nova sessão, escolha entre nova branch ou branch existente, ambas criam uma worktree, trabalho com commit e push, encerrar sessão com verificação de alterações não commitadas, remoção da pasta, a branch continua e pode ser reaberta depois.">
+        <defs>
+          <marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="mk" d="M0,0 L10,5 L0,10 z"/></marker>
+          <marker id="a2i" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="mk info" d="M0,0 L10,5 L0,10 z"/></marker>
+        </defs>
+
+        <!-- início -->
+        <rect class="node" x="230" y="10" width="200" height="40" rx="20"/>
+        <text class="tb c" x="330" y="35">+ Nova sessão</text>
+        <line class="arr" x1="330" y1="50" x2="330" y2="85" marker-end="url(#a2)"/>
+
+        <!-- decisão 1 -->
+        <polygon class="node" points="330,85 440,120 330,155 220,120"/>
+        <text class="c" x="330" y="117">Branch</text>
+        <text class="c" x="330" y="133">já existe?</text>
+        <polyline class="arr" points="220,120 150,120 150,190" marker-end="url(#a2)"/>
+        <text class="tm c" x="180" y="112">não</text>
+        <polyline class="arr" points="440,120 520,120 520,190" marker-end="url(#a2)"/>
+        <text class="tm c" x="480" y="112">sim</text>
+
+        <!-- duas formas -->
+        <rect class="new" x="0" y="190" width="300" height="80" rx="8"/>
+        <text class="tb c" x="150" y="212">Nova branch a partir da base</text>
+        <text class="mono c" x="150" y="234">git pull --ff-only</text>
+        <text class="mono c" x="150" y="254">git worktree add -b &lt;branch&gt; &lt;pasta&gt; &lt;base&gt;</text>
+        <rect class="node" x="380" y="190" width="280" height="80" rx="8"/>
+        <text class="tb c" x="520" y="212">Branch que já existe</text>
+        <text class="mono c" x="520" y="234">git worktree add &lt;pasta&gt; &lt;branch&gt;</text>
+
+        <polyline class="arr" points="150,270 150,296 330,296"/>
+        <polyline class="arr" points="520,270 520,296 330,296"/>
+        <line class="arr" x1="330" y1="296" x2="330" y2="320" marker-end="url(#a2)"/>
+
+        <!-- sessão aberta -->
+        <rect class="node" x="180" y="320" width="300" height="52" rx="8"/>
+        <text class="tb c" x="330" y="342">Sessão aberta</text>
+        <text class="tm c" x="330" y="360">terminais rodam dentro da worktree</text>
+        <line class="arr" x1="330" y1="372" x2="330" y2="404" marker-end="url(#a2)"/>
+
+        <!-- trabalhar -->
+        <rect class="node" x="180" y="404" width="300" height="66" rx="8"/>
+        <text class="tb c" x="330" y="426">Trabalhar</text>
+        <text class="tm c" x="330" y="444">agentes editam · você commita</text>
+        <text class="mono c" x="330" y="462">git push -u origin &lt;branch&gt;</text>
+        <line class="arr" x1="330" y1="470" x2="330" y2="502" marker-end="url(#a2)"/>
+
+        <!-- encerrar -->
+        <rect class="node" x="180" y="502" width="300" height="46" rx="8"/>
+        <text class="tb c" x="330" y="530">Guardar sessão</text>
+        <line class="arr" x1="330" y1="548" x2="330" y2="585" marker-end="url(#a2)"/>
+
+        <!-- decisão 2 -->
+        <polygon class="node" points="330,585 440,620 330,655 220,620"/>
+        <text class="c" x="330" y="617">Alterações</text>
+        <text class="c" x="330" y="633">não commitadas?</text>
+        <line class="arr" x1="440" y1="620" x2="500" y2="620" marker-end="url(#a2)"/>
+        <text class="tm c" x="470" y="612">sim</text>
+        <rect class="new" x="500" y="596" width="160" height="48" rx="8"/>
+        <text class="tb c" x="580" y="617">Commit WIP</text>
+        <text class="tm c" x="580" y="634">feito pelo app</text>
+        <polyline class="arr acc" points="580,596 580,525 482,525" marker-end="url(#a2)"/>
+        <text class="tm" x="590" y="562">volta</text>
+
+        <line class="arr" x1="330" y1="655" x2="330" y2="690" marker-end="url(#a2)"/>
+        <text class="tm" x="342" y="676">não</text>
+
+        <!-- remover -->
+        <rect class="good" x="180" y="690" width="300" height="52" rx="8"/>
+        <text class="mono big c" x="330" y="712">git worktree remove &lt;pasta&gt;</text>
+        <text class="tm c" x="330" y="730">a pasta some; a sessão fica</text>
+        <line class="arr" x1="330" y1="742" x2="330" y2="774" marker-end="url(#a2)"/>
+
+        <!-- fim -->
+        <rect class="good" x="180" y="774" width="300" height="56" rx="8"/>
+        <text class="tb c" x="330" y="798">Sessão guardada</text>
+        <text class="tm c" x="330" y="816">branch, commits e contexto ficam</text>
+
+        <!-- volta depois -->
+        <polyline class="arr dash" points="480,802 690,802 690,346 482,346" marker-end="url(#a2i)"/>
+        <text class="loop e" x="682" y="436">semanas depois:</text>
+        <text class="loop e" x="682" y="452">retomar a sessão (recria a pasta)</text>
+
+        <!-- notas -->
+        <text class="tm" x="722" y="196">Cria a branch no .git e a pasta nova,</text>
+        <text class="tm" x="722" y="212">de uma vez. A pasta principal</text>
+        <text class="tm" x="722" y="228">continua na main.</text>
+        <text class="tm" x="722" y="336">Nada muda na pasta principal.</text>
+        <text class="tm" x="722" y="352">Ao retomar, a pasta volta no mesmo caminho.</text>
+        <text class="tm" x="722" y="428">O push roda de dentro da worktree,</text>
+        <text class="tm" x="722" y="444">no terminal de git da sessão.</text>
+        <text class="tm" x="722" y="612">Com alterações, o app faz um commit</text>
+        <text class="tm" x="722" y="628">WIP antes de remover a pasta.</text>
+        <text class="tm" x="722" y="798">Sessão, branch e contexto ficam.</text>
+      </svg>
+      </div>
+      <figcaption>A linha tracejada azul é o retorno: retomar a sessão recria a pasta e volta direto ao trabalho. "Branch que já existe" é para branches que ainda não têm sessão. O app nunca faz merge nem push sozinho.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>Guardar com edições não commitadas</h2>
+    <p class="lead" style="margin:0">Se a pasta tem alterações, o app as guarda na branch com um commit WIP e só então remove a pasta. Assim ela não ocupa espaço e nada se perde.</p>
+    <ol class="rules">
+      <li><b>1.</b> <code>git add -A</code> e <code>git commit -m "wip: &lt;nome da sessão&gt;"</code>. As edições viram um commit na branch, no <code>.git</code>.</li>
+      <li><b>2.</b> <code>git worktree remove &lt;pasta&gt;</code>. A pasta some; a sessão e a branch continuam, com o commit.</li>
+      <li><b>3.</b> Nada é enviado ao GitHub. O push continua sendo seu, quando você quiser.</li>
+    </ol>
+    <p style="font-size:13.5px;color:var(--muted);max-width:80ch">Ao voltar na branch, o commit WIP é o último. Para transformá-lo de novo em edições soltas: <code>git reset --soft HEAD~1</code>. Faça isso antes do push, para o commit "wip" não ir ao histórico do GitHub. Arquivos ignorados pelo git, como <code>.env</code> e <code>node_modules</code>, não entram no commit e saem com a pasta. Por isso a pasta nova precisa do script de preparação.</p>
+  </section>
+
+  <section>
+    <h2>Lista de limpeza</h2>
+    <p class="lead" style="margin:0">Para liberar espaço sem lembrar de cada sessão. Guardar uma sessão da lista faz exatamente o mesmo que o botão "Guardar sessão".</p>
+    <ul class="rules">
+      <li><b>O que aparece:</b> cada sessão que ainda tem pasta, com o tamanho dela, se está limpa ou com alterações, se a branch já foi enviada ao GitHub e há quantos dias está parada.</li>
+      <li><b>O que já vem marcado:</b> pastas limpas, enviadas e paradas há 3 dias ou mais. As outras podem ser marcadas à mão; se tiverem alterações, viram um commit WIP antes.</li>
+      <li><b>O que acontece:</b> só as pastas somem. As sessões continuam na lista como "guardadas" e podem ser retomadas quando você quiser.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>O que existe em cada etapa</h2>
+    <div class="tw">
+      <table>
+        <thead><tr><th>Etapa</th><th>Pasta principal</th><th>Worktree</th><th>Branch local</th><th>Branch no GitHub</th></tr></thead>
+        <tbody>
+          <tr><td class="st">Antes da sessão</td><td>em <code>main</code></td><td class="d">não existe</td><td>só <code>main</code></td><td>só <code>main</code></td></tr>
+          <tr><td class="st">Sessão aberta</td><td>em <code>main</code>, intocada</td><td><span class="n">pasta nova</span> em <code>feature/x</code></td><td><code>main</code> + <span class="n"><code>feature/x</code></span></td><td>só <code>main</code></td></tr>
+          <tr><td class="st">Depois do push</td><td>em <code>main</code></td><td>em <code>feature/x</code></td><td><code>main</code> + <code>feature/x</code></td><td><code>main</code> + <span class="n"><code>feature/x</code></span></td></tr>
+          <tr><td class="st">Sessão guardada</td><td>em <code>main</code></td><td><span class="g">some</span></td><td><code>main</code> + <code>feature/x</code> <span class="d">(commits mantidos)</span></td><td><code>main</code> + <code>feature/x</code></td></tr>
+          <tr><td class="st">Semanas depois, "Retomar"</td><td>em <code>main</code></td><td><span class="n">pasta nova</span> em <code>feature/x</code></td><td><code>main</code> + <code>feature/x</code></td><td><code>main</code> + <code>feature/x</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>Cinco regras que o app precisa respeitar</h2>
+    <ul class="rules">
+      <li><b>Uma branch por worktree.</b> A mesma branch não pode estar aberta em duas pastas ao mesmo tempo. O app mostra a branch em uso e bloqueia a segunda sessão.</li>
+      <li><b>Remover não é apagar a branch.</b> <code>git worktree remove</code> só tira a pasta. Se a branch foi apagada depois de um merge, o app recria a pasta a partir do GitHub: <code>git fetch</code> e depois <code>git worktree add --track -b &lt;branch&gt; &lt;pasta&gt; origin/&lt;branch&gt;</code>.</li>
+      <li><b>Pasta suja não é removida.</b> O git recusa remover uma worktree com alterações não commitadas. Por isso o app faz o commit WIP antes de remover.</li>
+          <li><b>O caminho da pasta é sempre o mesmo.</b> O Claude Code guarda o histórico das conversas por pasta de trabalho. Se a pasta voltar em outro caminho, <code>claude --resume</code> não acha a conversa. Por isso cada sessão tem um caminho fixo (<code>...\wt\&lt;workspace&gt;\&lt;repo&gt;-&lt;branch&gt;</code>). Isso precisa ser confirmado no primeiro teste.</li>
+          <li><b>A base é atualizada antes de criar a branch.</b> Toda sessão nova começa com <code>git pull --ff-only</code> na branch base, para a nova branch não nascer atrasada em relação ao GitHub. A base é digitada por você a cada sessão (<code>main</code>, <code>master</code>, <code>develop</code>...), porque cada repositório usa a sua. Se o pull falhar (sem internet, ou a base local divergiu), o app avisa e deixa você cancelar ou criar a partir da base local. Retomar uma sessão guardada não faz pull.</li>
+    </ul>
+  </section>
+</div>

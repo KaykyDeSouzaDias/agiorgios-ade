@@ -1,0 +1,616 @@
+<title>Agiorgios Protótipo</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout: janela de app simulada. Trilho de workspaces à esquerda, terminais e sessões no centro, painel de diff ao lado. */
+:root{
+  --bg:#f5f6f7; --surface:#ffffff; --surface2:#edeff1; --line:#d9dde1;
+  --fg:#15181c; --muted:#58626d; --accent:#b3262e; --accent-soft:#f7e4e5;
+  --ok:#2c7a50; --warn:#9a6210; --info:#2a62a6; --bad:#b3262e;
+  --term-bg:#12151a; --term-fg:#d5dae0; --term-dim:#7d8691;
+  --f-display:"Space Grotesk",system-ui,sans-serif; --f-body:"Inter",system-ui,sans-serif; --f-mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0e1114; --surface:#161a1f; --surface2:#1e2329; --line:#2a3037;
+  --fg:#e7eaed; --muted:#98a1ab; --accent:#e5636a; --accent-soft:#3a1e21;
+  --ok:#5dbb8a; --warn:#d9a24a; --info:#6ba3e0; --bad:#ee7c82; --term-bg:#0a0c0f; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e1114; --surface:#161a1f; --surface2:#1e2329; --line:#2a3037;
+  --fg:#e7eaed; --muted:#98a1ab; --accent:#e5636a; --accent-soft:#3a1e21;
+  --ok:#5dbb8a; --warn:#d9a24a; --info:#6ba3e0; --bad:#ee7c82; --term-bg:#0a0c0f; color-scheme:dark}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14px;line-height:1.5;margin:0;
+  padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1280px;margin:0 auto}
+h1,h2,h3,h4{font-family:var(--f-display);margin:0;line-height:1.2}
+button{font:inherit;color:inherit;cursor:pointer}
+input,select,textarea{font:inherit;color:var(--fg)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.mono{font-family:var(--f-mono);font-size:.9em}
+.muted{color:var(--muted)}
+.note{font-size:12px;color:var(--muted)}
+
+.intro{display:flex;flex-wrap:wrap;gap:10px 24px;justify-content:space-between;align-items:flex-end;margin-bottom:14px}
+.intro h1{font-size:26px;letter-spacing:-.01em}
+.intro p{color:var(--muted);max-width:74ch;margin-top:4px}
+.btn{border:1px solid var(--line);background:var(--surface);padding:5px 12px;border-radius:6px;font-weight:500;font-size:13px}
+.btn:hover{border-color:var(--muted)}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.pri:hover{filter:brightness(1.08)}
+.btn.sm{padding:2px 9px;font-size:12px}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+
+.script{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:14px}
+.script-tabs{display:flex;gap:6px;flex-wrap:wrap}
+.script-tabs button{padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg);font-size:13px;font-weight:500;color:var(--muted)}
+.script-tabs button[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.script-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:6px 24px;margin-top:12px}
+@media(max-width:760px){.script-body{grid-template-columns:1fr}}
+.script-body p{color:var(--muted);margin:4px 0 0}
+.steps{margin:0;padding:0;list-style:none;display:grid;gap:5px}
+.steps li{display:grid;grid-template-columns:20px 1fr;gap:8px;align-items:start}
+.steps .ck{width:16px;height:16px;border:1.5px solid var(--muted);border-radius:50%;margin-top:2px;display:grid;place-items:center;font-size:10px;color:transparent}
+.steps li.on .ck{background:var(--ok);border-color:var(--ok);color:#fff}
+.steps li.on span:last-child{color:var(--muted);text-decoration:line-through}
+.steps li.next .ck{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.steps li.next span:last-child{font-weight:600}
+
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.app{min-width:1180px;display:flex;min-height:660px}
+.rail{width:64px;flex:none;background:var(--surface2);border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:10px;padding:12px 0}
+.rail .logo{width:20px;height:20px;border:1.5px solid var(--fg);border-radius:3px;position:relative;margin-bottom:4px}
+.rail .logo::before,.rail .logo::after{content:"";position:absolute;background:var(--accent)}
+.rail .logo::before{width:4px;height:100%;top:0;left:calc(50% - 2px)}
+.rail .logo::after{height:4px;width:100%;left:0;top:calc(50% - 2px)}
+.wsb{position:relative;width:42px;height:42px;border-radius:11px;border:2px solid var(--line);background:var(--surface);font-family:var(--f-display);font-weight:700;font-size:16px;display:grid;place-items:center}
+.wsb[aria-pressed="true"]{border-color:var(--fg)}
+.wsb.info{color:var(--info)}.wsb.ok{color:var(--ok)}.wsb.warn{color:var(--warn)}.wsb.bad{color:var(--bad)}
+.wsb .bdg{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;border-radius:9px;background:var(--warn);color:#fff;font-family:var(--f-body);font-size:11px;font-weight:600;display:grid;place-items:center;padding:0 4px}
+.wsb.add{border-style:dashed;color:var(--muted);font-size:20px}
+.mainc{flex:1;min-width:0;display:flex;flex-direction:column}
+.bar{display:flex;align-items:center;gap:12px;padding:8px 14px;background:var(--surface2);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.bar h3{font-size:15px}
+.rule{font-size:12px;color:var(--muted);border:1px dashed var(--line);border-radius:5px;padding:1px 8px}
+.rule b{color:var(--fg);font-weight:600}
+.tabs{display:flex;gap:2px;margin-left:auto}
+.tabs button{border:0;background:none;padding:5px 12px;border-radius:6px;font-size:13px;color:var(--muted);font-weight:500}
+.tabs button[aria-pressed="true"]{background:var(--surface);color:var(--fg);box-shadow:0 0 0 1px var(--line)}
+.body{flex:1;display:flex;min-height:0}
+
+.side{width:252px;flex:none;border-right:1px solid var(--line);padding:12px 10px;display:flex;flex-direction:column;gap:4px;background:var(--surface)}
+.side h4{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:10px 6px 3px}
+.seg{display:flex;border:1px solid var(--line);border-radius:7px;overflow:hidden;background:var(--bg);margin:6px 0 2px}
+.seg button{flex:1;border:0;background:none;padding:4px 8px;font-size:12px;color:var(--muted);font-weight:500}
+.seg button[aria-pressed="true"]{background:var(--fg);color:var(--bg)}
+.sitem{display:flex;gap:8px;align-items:flex-start;padding:7px 8px;border-radius:6px;border:0;background:none;text-align:left;width:100%}
+.sitem:hover{background:var(--surface2)}
+.sitem.on{background:var(--accent-soft)}
+.sitem .k{font-weight:600;font-size:12.5px;display:block}
+.sitem .t{font-size:11px;color:var(--muted);display:block;line-height:1.35;overflow-wrap:anywhere}
+.sitem .mt{display:flex;gap:4px;flex-wrap:wrap;margin-top:2px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--muted);flex:none;margin-top:5px;display:inline-block}
+.dot.run{background:var(--ok);box-shadow:0 0 0 3px color-mix(in srgb,var(--ok) 25%,transparent)}
+.dot.wait{background:var(--warn);box-shadow:0 0 0 3px color-mix(in srgb,var(--warn) 30%,transparent)}
+.dot.sleep{background:transparent;border:1.5px solid var(--muted);box-shadow:none}
+.chip{display:inline-block;padding:0 6px;border-radius:4px;background:var(--surface2);border:1px solid var(--line);font-size:11px;color:var(--muted);line-height:1.5}
+.chip.ok{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 45%,var(--line))}
+.chip.warn{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 45%,var(--line))}
+.chip.bad{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 45%,var(--line))}
+.chip.info{color:var(--info);border-color:color-mix(in srgb,var(--info) 45%,var(--line))}
+.chip.link{cursor:pointer;background:var(--surface)}
+
+.ws{flex:1;min-width:0;padding:14px 16px;background:var(--bg);display:flex;flex-direction:column;gap:12px}
+.ws-h{display:flex;gap:8px 12px;flex-wrap:wrap;align-items:center}
+.ws-h h3{font-size:17px}
+.sub{display:flex;gap:6px 10px;flex-wrap:wrap;align-items:center;font-size:12px}
+.timer{display:inline-flex;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:2px 4px 2px 10px}
+.timer .tm{font-family:var(--f-mono);font-size:13px}
+.panes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pane{background:var(--term-bg);color:var(--term-fg);border-radius:8px;border:1px solid var(--line);display:flex;flex-direction:column;min-width:0;min-height:170px}
+.pane.waiting{box-shadow:0 0 0 2px var(--warn)}
+.pane-h{display:flex;align-items:center;gap:8px;padding:6px 10px;font-size:11.5px;color:var(--term-dim);border-bottom:1px solid color-mix(in srgb,var(--term-dim) 25%,transparent)}
+.pane-h b{color:var(--term-fg);font-weight:500}
+.pane-h .you{margin-left:auto;font-size:10.5px;border:1px solid var(--term-dim);border-radius:3px;padding:0 5px}
+.log{flex:1;margin:0;padding:9px 11px;font-family:var(--f-mono);font-size:11.5px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;overflow-y:auto;max-height:220px}
+.g{color:#6fcf97}.y{color:#e5b95a}.r{color:#ee7c82}.b{color:#78aef0}.d{color:var(--term-dim)}
+.ask{display:flex;gap:8px;align-items:center;padding:6px 10px;background:color-mix(in srgb,var(--warn) 22%,var(--term-bg));font-size:12px}
+.ask span{flex:1}
+.ask button{border:1px solid var(--term-fg);background:none;color:var(--term-fg);border-radius:4px;padding:1px 9px;font-size:12px}
+.ask button.go{background:var(--term-fg);color:var(--term-bg)}
+.cmd{display:flex;flex-wrap:wrap;gap:5px;padding:6px 10px 0}
+.cmd button{font-family:var(--f-mono);font-size:10.5px;background:none;border:1px solid var(--term-dim);color:var(--term-fg);border-radius:4px;padding:1px 6px}
+.cmd button:hover{border-color:var(--term-fg)}
+.tin{display:flex;gap:6px;padding:7px 10px;align-items:center;font-family:var(--f-mono);font-size:11.5px;color:var(--term-dim)}
+.tin input{flex:1;min-width:0;background:transparent;border:0;border-bottom:1px solid var(--term-dim);color:var(--term-fg);font-family:var(--f-mono);font-size:11.5px;padding:2px}
+.addp{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.mos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.tile{background:var(--term-bg);color:var(--term-fg);border:1px solid var(--line);border-radius:8px;display:flex;flex-direction:column;min-width:0}
+.tile.waiting{box-shadow:0 0 0 2px var(--warn)}
+.tile-h{display:flex;gap:7px;align-items:center;padding:6px 9px;font-size:11.5px;color:var(--term-dim);border:0;background:none;text-align:left;width:100%;border-bottom:1px solid color-mix(in srgb,var(--term-dim) 25%,transparent)}
+.tile-h b{color:var(--term-fg);font-weight:500}
+.tile .log{max-height:112px;font-size:11px;min-height:112px}
+.empty{padding:40px 20px;text-align:center;color:var(--muted);display:grid;gap:10px;justify-items:center}
+
+.shade{position:fixed;inset:0;background:rgba(10,12,15,.55);display:grid;place-items:center;z-index:50;padding:16px}
+.modal{background:var(--surface);border:1px solid var(--line);border-radius:12px;width:min(580px,100%);max-height:92vh;overflow:auto;padding:18px 20px;display:grid;gap:12px}
+.modal h3{font-size:18px}
+.fld{display:grid;gap:3px}
+.fld label{font-size:12px;color:var(--muted);font-weight:500}
+.fld input,.fld select,.fld textarea{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 9px;width:100%}
+.fld textarea{min-height:88px;resize:vertical}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.checks{display:flex;gap:12px;flex-wrap:wrap}
+.checks label{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--fg)}
+.bp{font-family:var(--f-mono);font-size:11.5px;background:var(--surface2);border-radius:6px;padding:7px 10px;overflow-wrap:anywhere}
+.warnbox{font-size:12px;border:1px solid color-mix(in srgb,var(--warn) 50%,var(--line));background:color-mix(in srgb,var(--warn) 10%,var(--surface));border-radius:6px;padding:6px 10px}
+.okbox{font-size:12px;border:1px solid color-mix(in srgb,var(--ok) 50%,var(--line));background:color-mix(in srgb,var(--ok) 10%,var(--surface));border-radius:6px;padding:6px 10px}
+.prog{display:grid;gap:5px;font-family:var(--f-mono);font-size:12px}
+.prog div{opacity:0;animation:in .25s forwards}
+@keyframes in{to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.prog div{animation:none;opacity:1}}
+.tools{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.tools label{display:flex;gap:6px;align-items:center}
+
+/* painel de diff */
+.split{display:flex;gap:12px;align-items:flex-start}
+.splitl{flex:1;min-width:0;display:flex;flex-direction:column;gap:12px}
+.panes.one{grid-template-columns:minmax(0,1fr)}
+.dpanel{width:372px;flex:none;background:var(--surface);border:1px solid var(--line);border-radius:8px;display:flex;flex-direction:column;min-width:0;overflow:hidden}
+.dp-h{display:flex;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.dp-h h4{font-size:13px}
+.dp-h .x{margin-left:auto}
+.dp-sub{padding:6px 10px;font-size:11.5px;color:var(--muted);border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.dfiles{display:flex;flex-direction:column;padding:4px;border-bottom:1px solid var(--line);max-height:150px;overflow:auto}
+.df{display:flex;gap:8px;align-items:center;border:0;background:none;text-align:left;padding:4px 6px;border-radius:5px;font-family:var(--f-mono);font-size:11.5px;width:100%}
+.df:hover{background:var(--surface2)}
+.df.on{background:var(--accent-soft)}
+.df .st{width:14px;font-weight:600}
+.st.M{color:var(--warn)}.st.A{color:var(--ok)}.st.D{color:var(--bad)}
+.df .nm{flex:1;min-width:0;overflow-wrap:anywhere}
+.df .pm{color:var(--muted);font-size:10.5px;white-space:nowrap}
+.dview{overflow:auto;max-height:420px;background:var(--term-bg);color:var(--term-fg)}
+.dtbl{border-collapse:collapse;font-family:var(--f-mono);font-size:11.5px;line-height:1.5;width:100%}
+.dtbl td{padding:0 6px;white-space:pre;vertical-align:top}
+.dtbl .ln{color:var(--term-dim);text-align:right;user-select:none;width:1%;min-width:30px}
+.dtbl tr.a{background:color-mix(in srgb,var(--ok) 20%,transparent)}
+.dtbl tr.d{background:color-mix(in srgb,var(--bad) 22%,transparent)}
+.dtbl tr.hh td{color:#78aef0;background:color-mix(in srgb,#78aef0 14%,transparent)}
+.dfoot{padding:7px 10px;border-top:1px solid var(--line);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+
+/* cards module */
+.cards{flex:1;display:grid;grid-template-columns:260px minmax(0,1fr);min-width:0}
+.clist{width:260px;flex:none;border-right:1px solid var(--line);background:var(--surface);padding:12px 10px;display:flex;flex-direction:column;gap:4px}
+.clist h4{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:10px 6px 3px}
+.cdet{flex:1;padding:16px 18px;background:var(--bg);display:flex;flex-direction:column;gap:12px;min-width:0}
+.cdet-h{display:grid;grid-template-columns:120px minmax(0,1fr) auto;gap:8px;align-items:center}
+.cdet input[type=text],.cdet textarea,.cdet select{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:6px 9px;width:100%}
+.cdet textarea{min-height:90px;resize:vertical}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.box h4{font-size:13px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.task{display:flex;gap:8px;align-items:center;padding:2px 0}
+.task.done span{text-decoration:line-through;color:var(--muted)}
+.tbl{width:100%;border-collapse:collapse;font-size:12.5px}
+.tbl th,.tbl td{padding:6px 8px;text-align:left;border-top:1px solid var(--line);vertical-align:top}
+.tbl th{font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600;border-top:0}
+.tbl td.r{text-align:right;font-family:var(--f-mono)}
+.tbl input[type=text]{padding:3px 7px;font-size:12px}
+.page{flex:1;padding:16px 18px;background:var(--bg);display:grid;gap:12px;align-content:start;min-width:0}
+.page h3{font-size:17px}
+.out{width:100%;min-height:120px;font-family:var(--f-mono);font-size:12px;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 12px;resize:vertical}
+.pick{display:flex;gap:8px;align-items:flex-start;padding:4px 0}
+.pick label{cursor:pointer}
+.rb{font-family:var(--f-mono);font-size:12px;background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:2px 8px;width:190px}
+</style>
+
+<div class="wrap">
+  <div class="intro">
+    <div>
+      <h1>Agiorgios · protótipo clicável</h1>
+      <p>Tudo aqui é simulado com dados fictícios: nenhum terminal, git ou Jira real roda. O app é feito de <b>terminais e sessões</b>, separados por <b>workspace</b>, mais um <b>painel de diff</b> para ver o que os agentes mudaram. Cards, horas e relatórios ficaram fora do MVP.</p>
+    </div>
+    <button class="btn" data-act="reset" type="button">Reiniciar protótipo</button>
+  </div>
+  <div id="script" class="script"></div>
+  <div class="scroll"><div class="app" id="app"></div></div>
+  <div id="modal"></div>
+</div>
+
+<script>
+(function(){
+var $=function(s,r){return (r||document).querySelector(s)};
+var esc=function(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
+var slug=function(t){return String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').split('-').filter(Boolean).slice(0,5).join('-')};
+var fmt=function(sec,round){if(round)sec=Math.ceil(sec/900)*900;return Math.floor(sec/3600)+'h'+String(Math.floor(sec%3600/60)).padStart(2,'0')};
+var clock=function(s){return [Math.floor(s/3600),Math.floor(s%3600/60),s%60].map(function(x){return String(x).padStart(2,'0')}).join(':')};
+var STATUS=[['todo','Todo'],['doing','Fazendo'],['review','Review'],['done','Pronto']];
+var RULES={safe:'Agentes não fazem push, git é manual',free:'Agentes podem dar push e abrir PR'};
+
+var SCRIPTS=[
+ {id:'r6',ws:'work',view:'term',title:'1 · Sessão persiste, worktree não',
+  intro:'A sessão (nome, branch e contexto das conversas) fica guardada na lista. A pasta (worktree) é descartável: some ao guardar e volta, no mesmo caminho, ao retomar. O repositório principal fica na main, sem mudar.',
+  steps:[['f-new','Clique em "+ Nova sessão", repositório api, "Nova branch a partir da base". Digite a base (main), dê um nome e abra. Para ver o preset, escolha "Outra pasta…" e use "Procurar…".'],['f-end','Clique em "Guardar sessão" na sessão que você criou: a pasta some, mas a sessão continua na lista, como "guardada".'],['f-resume','Abra a sessão guardada "PROJ-98 · idempotência" e clique em "Retomar": a pasta volta e a conversa do Claude continua.'],['f-block','Na sessão PROJ-101, que tem alterações não commitadas, clique em "Guardar sessão", leia o aviso do commit WIP e cancele.'],['f-clean','Clique em "Limpeza de pastas" e guarde as sessões marcadas (limpas, enviadas e paradas).']]},
+ {id:'r1',ws:'work',view:'term',title:'2 · Vários terminais ao mesmo tempo',
+  intro:'O problema central: várias sessões do Claude em repositórios (e até no mesmo repositório) sem abrir terminal por terminal nem uma atrapalhar a outra.',
+  steps:[['r1-all','Em "Todas", veja todos os terminais do workspace de uma vez. Um deles pede aprovação.'],['r1-approve','Aprove o pedido do Claude (no bloco amarelo).'],['r1-new','Clique em "+ Nova sessão" e crie uma no repositório "api", com nova branch; digite "main" como branch base.'],['r1-iso','No git da nova sessão, clique em "git switch -c". Na lista, a branch da sessão PROJ-101 não muda.'],['r1-codex','Na nova sessão, adicione um terminal Codex com "+ Codex".']]},
+ {id:'r2',ws:'work',view:'term',title:'3 · Workspaces separados',
+  intro:'Trabalho, projeto pessoal e freelance não se misturam: cada workspace tem os próprios repositórios, sessões, cards e regra de segurança.',
+  steps:[['r2-p','Clique no workspace "Pessoal" no trilho à esquerda.'],['r2-f','Clique em "Freelance". Repare que a regra do agente é outra.'],['r2-back','Volte para "Trabalho": o dev server continuou rodando e tem logs novos.'],['r2-new','Crie um workspace novo no botão "+" do trilho.']]},
+ {id:'r3',ws:'personal',view:'term',title:'4 · Skill abre agentes em paralelo',
+  intro:'Projeto pessoal: sua skill pega sub-issues AFK e dispara agentes em paralelo. O app abre as sessões e devolve o foco ao terminal original.',
+  steps:[['r3-afk','Na sessão "Skill do projeto", clique em "/afk-run #12".'],['r3-back','Espere: sessões novas aparecem abertas pela skill e, no fim, o foco volta ao terminal original.']]},
+ {id:'r5',ws:'work',view:'term',title:'5 · Ver o que o agente mudou',
+  intro:'Sem abrir o VS Code: um painel ao lado do terminal mostra as alterações ainda não commitadas da sessão (somente leitura). Dá para esconder quando você quer o espaço todo para os terminais.',
+  steps:[['d-file','Na sessão PROJ-101, o painel à direita lista o que o Claude alterou. Clique em outro arquivo da lista.'],['d-ask','No terminal do Claude, envie uma mensagem (ex.: adicione testes) e veja um arquivo novo entrar no painel.'],['d-sw','Abra a sessão PROJ-103 na lista à esquerda: o painel passa a mostrar o diff dela.'],['d-hide','Clique em "Esconder diff": os terminais ganham o espaço todo.'],['d-show','Clique em "Ver diff" para trazer o painel de volta.']]}
+];
+
+var S,PID,SID,CID,timeouts=[];
+
+function later(fn,ms){timeouts.push(setTimeout(fn,ms))}
+function mkPane(type,title,lines,status,x){var p={id:'p'+(++PID),type:type,title:title,status:status||'idle',lines:[],ask:null,auto:false,extra:null};
+ (lines||[]).forEach(function(l){p.lines.push(type==='shell'?esc(l):l)});if(x)for(var k in x)p[k]=x[k];return p}
+function shellPane(s,title){return mkPane('shell',title||'PowerShell · git',['PS '+s.wt+'> git status','On branch '+s.branch,'nada a commitar'],'idle')}
+function claudePane(title,ctx,status){return mkPane('claude',title||'Claude',['> contexto carregado'].concat(ctx||[]),status||'working')}
+function br(repo,branch,summary){return {repo:repo,branch:branch,pr:'',summary:summary||'',merged:false}}
+function df(path,st,start,arr){var o=start,n=start,rows=[],a=0,d=0;arr.forEach(function(l){var c=l.charAt(0),t=l.slice(1);if(c==='+'){rows.push(['+','',n++,t]);a++}else if(c==='-'){rows.push(['-',o++,'',t]);d++}else{rows.push([' ',o++,n++,t])}});return {path:path,st:st,add:a,del:d,rows:rows,start:start}}
+function fakeChange(s){s.changes=s.changes||[];var have={};s.changes.forEach(function(c){have[c.path]=1});
+ var pool=[
+  function(){return df('src/__tests__/novo.test.ts','A',1,['+import { describe, it, expect } from "vitest";','+','+describe("caso de borda", () => {','+  it("rejeita entrada vazia", () => {','+    expect(() => run("")).toThrow();','+  });','+});'])},
+  function(){return df('docs/CHANGELOG.md','M',3,[' ## Não lançado','+- Ajuste feito pelo agente nesta sessão',' ',' ## 1.4.0'])},
+  function(){return df('src/utils/format.ts','M',5,[' export const fmt = (v: number) =>','-  v.toFixed(1);','+  v.toFixed(2);',' '])}];
+ for(var i=0;i<pool.length;i++){var c=pool[i]();if(!have[c.path])return c}return null}
+
+function seed(){
+ PID=0;SID=100;CID=200;
+ var work={id:'work',name:'Trabalho',sub:'Acme',tone:'info',rule:'safe',repos:['api','web','infra'],active:'s1',cardSel:'PROJ-101',rel:{sel:{},branch:{}},sessions:[],cards:[]};
+ var s1={id:'s1',name:'PROJ-101 · webhook Pix',repo:'api',branch:'feature/PROJ-101-validar-assinatura-webhook-pix',wt:'C:\\agiorgios\\wt\\acme\\api-PROJ-101',iso:true,card:'PROJ-101',panes:[]};
+ var c1=claudePane('Claude · implementação',['<g>●</g> Lendo src/webhooks/pix.ts','<g>●</g> Editando src/webhooks/pix.ts','<d>  + const ok = verifySignature(body, hdr)</d>'],'waiting');c1.ask='Rodar npm test?';c1.lines.push('<y>?</y> Rodar npm test?');
+ s1.panes=[c1,shellPane(s1)];
+ var s2={id:'s2',name:'PROJ-103 · erro no checkout',repo:'web',branch:'fix/PROJ-103-tela-erro-checkout',wt:'C:\\agiorgios\\wt\\acme\\web-PROJ-103',iso:true,card:'PROJ-103',panes:[]};
+ s2.panes=[claudePane('Claude · implementação',['<g>●</g> Lendo ErrorState.tsx','<g>●</g> Editando ErrorState.tsx'],'working'),shellPane(s2)];
+ var s3={id:'s3',name:'Dev server',repo:'api',branch:'main',wt:'C:\\repos\\api',iso:false,card:'',panes:[mkPane('shell','PowerShell · npm run dev',['[12:41:07] server ouvindo em :3000','[12:41:52] POST /webhooks/pix 200'],'working',{auto:true})]};
+ s1.size=1240;s1.idle=0;s1.pushed=false;s2.size=980;s2.idle=5;s2.pushed=true;
+ var s4={id:'s4',name:'PROJ-95 · logs estruturados',repo:'api',branch:'chore/PROJ-95-logs-estruturados',wt:'C:\\agiorgios\\wt\\acme\\api-PROJ-95',iso:true,card:'',size:1100,idle:6,pushed:true,changes:[],panes:[]};
+ s4.panes=[mkPane('claude','Claude · implementação',['> contexto carregado','<g>✔</g> logs em JSON com request id','<d>PR aberto. Aguardando revisão.</d>'],'idle'),shellPane(s4)];
+ var s5={id:'s5',name:'PROJ-98 · idempotência',repo:'api',branch:'feature/PROJ-98-idempotencia-cobrancas',wt:'C:\\agiorgios\\wt\\acme\\api-PROJ-98',iso:true,card:'',dormant:true,size:0,idle:21,pushed:true,changes:[],panes:[],saved:['> contexto carregado','<g>●</g> Chave de idempotência no header Idempotency-Key','<g>●</g> Tabela de deduplicação criada (migration 0042)','<g>✔</g> 14 testes passaram','<d>Última conversa: falta documentar o TTL da chave (24h).</d>'],lastCommit:'feat: chave de idempotência nas cobranças'};
+ work.sessions=[s1,s2,s3,s4,s5];
+ s1.changes=[df('src/webhooks/pix.ts','M',1,[' import { processPayment } from "../services/payments";','+import { verifySignature } from "../lib/signature";',' ',' export async function handlePix(req, res) {','-  const body = req.body;','+  const raw = req.rawBody;','+  const sig = req.headers["x-pix-signature"];','+  if (!verifySignature(raw, sig)) {','+    return res.status(401).json({ error: "assinatura inválida" });','+  }','+  const body = JSON.parse(raw);','   await processPayment(body);','   return res.status(200).end();',' }']),
+  df('src/lib/signature.ts','A',1,['+import crypto from "node:crypto";','+','+export function verifySignature(raw: string, sig?: string) {','+  if (!sig) return false;','+  const expected = crypto','+    .createHmac("sha256", process.env.PIX_SECRET!)','+    .update(raw)','+    .digest("hex");','+  if (sig.length !== expected.length) return false;','+  return crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected));','+}'])];
+ s2.changes=[df('src/components/ErrorState.tsx','M',8,[' export function ErrorState({ kind, onRetry }: Props) {','-  return <p>Algo deu errado</p>;','+  const msg = ERRORS[kind] ?? ERRORS.generic;','+  return (','+    <div role="alert" className="error-state">','+      <p>{msg.title}</p>','+      <button onClick={onRetry}>Tentar de novo</button>','+    </div>','+  );',' }']),
+  df('src/i18n/errors.ts','M',1,[' export const ERRORS = {','+  card_declined: { title: "Cartão recusado" },','+  timeout: { title: "O pagamento demorou demais" },','   generic: { title: "Algo deu errado" },',' };'])];
+ var sk={id:'p1',name:'Skill do projeto',repo:'meu-app',branch:'main',wt:'C:\\repos\\meu-app',iso:false,card:'',panes:[mkPane('claude','Claude · skill do projeto',['> claude','<d>Skill /afk-run pronta. PRD #12: Exportar relatório em PDF.</d>'],'idle',{extra:'afk'})]};
+ var pers={id:'personal',name:'Pessoal',sub:'meu-app',tone:'ok',rule:'free',repos:['meu-app'],active:'p1',cardSel:'#13',rel:{sel:{},branch:{}},sessions:[sk],busy:false,cards:[]};
+ var f1={id:'f1',name:'Carrinho · bug de cupom',repo:'loja-web',branch:'fix/cupom-invalido',wt:'C:\\agiorgios\\wt\\freela\\loja-web-cupom',iso:true,card:'LOJA-1',panes:[]};
+ f1.panes=[claudePane('Claude',['<d>Aguardando instrução.</d>'],'idle'),shellPane(f1)];
+ f1.changes=[df('src/cart/coupon.ts','M',20,[' export function applyCoupon(cart, code) {','-  if (code === cart.coupon) return cart;','+  const c = findCoupon(code);','+  if (!c || c.expiresAt < Date.now()) throw new CouponError(code);','+  return withDiscount(cart, c);',' }'])];
+ var freela={id:'freela',name:'Freelance',sub:'Loja do Marcos',tone:'warn',rule:'safe',repos:['loja-web'],active:'f1',cardSel:'LOJA-1',rel:{sel:{},branch:{}},sessions:[f1],cards:[]};
+ return {repoPath:{api:'C:\\repos\\api',web:'C:\\repos\\web',infra:'C:\\repos\\infra','meu-app':'C:\\dev\\meu-app','loja-web':'D:\\clientes\\loja-web'},repoBr:copyBr(),wsId:'work',view:'term',mode:'session',list:[work,pers,freela],diffOpen:true,form:null,modal:null,done:{},visited:{},round:false,focusSel:null};
+}
+function reset(){timeouts.forEach(clearTimeout);timeouts=[];S=seed();renderAll()}
+function W(){return S.list.filter(function(w){return w.id===S.wsId})[0]}
+function sess(w,id){return w.sessions.filter(function(s){return s.id===id})[0]}
+function cardOf(w,k){return w.cards.filter(function(c){return c.key===k})[0]}
+function allCards(){var a=[];S.list.forEach(function(w){a=a.concat(w.cards)});return a}
+function sStatus(s){var r='idle';s.panes.forEach(function(p){if(p.status==='waiting')r='waiting';else if(p.status==='working'&&r!=='waiting')r='working'});return r}
+function dotCls(st){return st==='waiting'?'wait':st==='working'?'run':''}
+function findPane(id){var r=null;S.list.forEach(function(w){w.sessions.forEach(function(s){s.panes.forEach(function(p){if(p.id===id)r={w:w,s:s,p:p}})})});return r}
+function ev(id){if(!S.done[id]){S.done[id]=true;renderScript()}}
+function waitingCount(w){var n=0;w.sessions.forEach(function(s){s.panes.forEach(function(p){if(p.status==='waiting')n++})});return n}
+function pl(p,t){p.lines.push(p.type==='shell'?esc(t):t);if(p.lines.length>60)p.lines.shift()}
+
+/* ---------- render shell ---------- */
+function renderScript(){
+ var s=SCRIPTS.filter(function(x){return x.id===(S.script||'r6')})[0];S.script=s.id;
+ var next=null;s.steps.forEach(function(st){if(!next&&!S.done[st[0]])next=st[0]});
+ $('#script').innerHTML='<div class="script-tabs" role="group" aria-label="Roteiros">'+SCRIPTS.map(function(x){return '<button type="button" data-act="script" data-id="'+x.id+'" aria-pressed="'+(x.id===s.id)+'">'+esc(x.title)+'</button>'}).join('')+'</div>'+
+ '<div class="script-body"><div><h3 style="font-size:15px">'+esc(s.title.slice(4))+'</h3><p>'+esc(s.intro)+'</p></div><ol class="steps">'+s.steps.map(function(st){var on=S.done[st[0]];return '<li class="'+(on?'on':st[0]===next?'next':'')+'"><span class="ck">✓</span><span>'+esc(st[1])+'</span></li>'}).join('')+'</ol></div>';
+}
+function renderAll(){renderScript();renderApp();renderModal()}
+function renderApp(){
+ var w=W();
+ var rail='<nav class="rail" aria-label="Workspaces"><span class="logo" title="Agiorgios"></span>'+S.list.map(function(x){var n=waitingCount(x);return '<button type="button" class="wsb '+x.tone+'" data-act="ws" data-id="'+x.id+'" aria-pressed="'+(x.id===S.wsId)+'" title="'+esc(x.name+' · '+x.sub)+'">'+esc(x.name.charAt(0))+(n?'<span class="bdg" title="'+n+' pedindo você">'+n+'</span>':'')+'</button>'}).join('')+'<button type="button" class="wsb add" data-act="newws" title="Novo workspace" aria-label="Novo workspace">+</button></nav>';
+ var bar='<div class="bar"><h3>'+esc(w.name)+' · '+esc(w.sub)+'</h3><span class="rule"><b>Regra:</b> '+RULES[w.rule]+'</span></div>';
+ $('#app').innerHTML=rail+'<div class="mainc">'+bar+'<div class="body" id="body"></div></div>';
+ renderBody();
+}
+function renderBody(){
+ var b=$('#body');if(!b)return;
+ b.innerHTML=viewTerm();
+ if(S.focusSel){var f=$(S.focusSel);if(f)f.focus();S.focusSel=null}
+ b.querySelectorAll('.log').forEach(function(l){l.scrollTop=l.scrollHeight});
+}
+function refresh(){
+ var a=document.activeElement;
+ if(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA')&&$('#body')&&$('#body').contains(a)){softLogs();softDiff();return}
+ renderApp();
+}
+function softDiff(){var w=W(),s=w&&sess(w,w.active),el=$('.dpanel');if(!s||S.view!=='term'||S.mode!=='session')return;
+ if(el)el.outerHTML=dpanel(s);var tg=document.querySelector('.ws-h [data-act=dtoggle]');if(tg)tg.textContent=(S.diffOpen!==false?'Esconder diff':'Ver diff')+' · '+(s.changes||[]).length}
+function softLogs(){S.list.forEach(function(w){w.sessions.forEach(function(s){s.panes.forEach(function(p){document.querySelectorAll('[data-pid="'+p.id+'"] .log').forEach(function(l){var tail=l.getAttribute('data-tail');l.innerHTML=(tail?p.lines.slice(-(+tail)):p.lines).join('\n');l.scrollTop=l.scrollHeight})})})})}
+
+/* ---------- terminals ---------- */
+function viewTerm(){
+ var w=W();
+ var groups={};w.sessions.forEach(function(s){(groups[s.repo]=groups[s.repo]||[]).push(s)});
+ var list=Object.keys(groups).map(function(r){return '<h4>'+esc(r)+'</h4>'+groups[r].map(function(s){var st=sStatus(s);return '<button type="button" class="sitem'+(S.mode==='session'&&w.active===s.id?' on':'')+'" data-act="sess" data-id="'+s.id+'"><span class="dot '+(s.dormant?'sleep':dotCls(st))+'"></span><span><span class="k">'+esc(s.name)+'</span><span class="t mono">'+esc(s.branch)+'</span><span class="mt">'+(s.dormant?'<span class="chip">guardada · sem pasta</span>':'')+(st==='waiting'?'<span class="chip warn">pede você</span>':'')+(s.byskill?'<span class="chip">pela skill</span>':'')+(!s.iso?'<span class="chip">repo principal</span>':'')+'</span></span></button>'}).join('')}).join('');
+ var side='<aside class="side"><button type="button" class="btn pri" data-act="newsess">+ Nova sessão</button><button type="button" class="btn sm" data-act="cleanopen">Limpeza de pastas'+(cands(w).length?' · '+cands(w).length:'')+'</button><div class="seg" role="group" aria-label="Modo"><button type="button" data-act="mode" data-id="session" aria-pressed="'+(S.mode==='session')+'">Sessão</button><button type="button" data-act="mode" data-id="all" aria-pressed="'+(S.mode==='all')+'">Todas</button></div>'+(list||'<p class="note" style="padding:8px">Nenhuma sessão ainda.</p>')+'</aside>';
+ var main;
+ if(!w.sessions.length)main='<div class="ws"><div class="empty"><b>Este workspace ainda não tem sessões.</b><span>Uma sessão é um repositório, uma branch e um conjunto de terminais (Claude, Codex, shell).</span><button type="button" class="btn pri" data-act="newsess">Criar a primeira sessão</button></div></div>';
+ else if(S.mode==='all')main=mosaic(w);
+ else{var s=sess(w,w.active)||w.sessions[0];w.active=s.id;main=sessView(w,s)}
+ return side+main;
+}
+function dtog(s){var open=S.diffOpen!==false,n=(s.changes||[]).length;return '<button type="button" class="btn sm" data-act="dtoggle" aria-pressed="'+open+'" style="margin-left:auto">'+(open?'Esconder diff':'Ver diff')+' · '+n+'</button>'}
+function dpanel(s){
+ var ch=s.changes||[],cur=ch.filter(function(c){return c.path===s.dfile})[0]||ch[0],ta=0,td=0;ch.forEach(function(c){ta+=c.add;td+=c.del});
+ var h='<aside class="dpanel" aria-label="Alterações da sessão"><div class="dp-h"><h4>Alterações</h4><span class="chip">não commitadas</span><span class="chip">somente leitura</span><button type="button" class="btn sm x" data-act="dtoggle">Esconder ✕</button></div>';
+ h+='<div class="dp-sub"><span class="mono">⎇ '+esc(s.branch)+'</span><br>'+(ch.length?ch.length+' arquivo(s) · <span style="color:var(--ok)">+'+ta+'</span> <span style="color:var(--bad)">−'+td+'</span> · atualiza sozinho enquanto o agente trabalha':'worktree limpo')+'</div>';
+ if(!ch.length)return h+'<div class="empty" style="padding:28px 14px"><b>Nenhuma alteração.</b><span>Quando o agente editar algo, o arquivo aparece aqui. Depois de um commit, a lista esvazia.</span></div></aside>';
+ h+='<div class="dfiles">'+ch.map(function(c){return '<button type="button" class="df'+(c===cur?' on':'')+'" data-act="dfile" data-id="'+esc(c.path)+'"><span class="st '+c.st+'">'+c.st+'</span><span class="nm">'+esc(c.path)+'</span><span class="pm">+'+c.add+' −'+c.del+'</span></button>'}).join('')+'</div>';
+ h+='<div class="dview"><table class="dtbl"><tr class="hh"><td class="ln"></td><td class="ln"></td><td>'+(cur.st==='A'?'novo arquivo':'@@ -'+cur.start+' +'+cur.start+' @@')+'  '+esc(cur.path)+'</td></tr>'+cur.rows.map(function(r){return '<tr class="'+(r[0]==='+'?'a':r[0]==='-'?'d':'')+'"><td class="ln">'+r[1]+'</td><td class="ln">'+r[2]+'</td><td>'+esc(r[0]+' '+r[3])+'</td></tr>'}).join('')+'</table></div>';
+ h+='<div class="dfoot"><button type="button" class="btn sm" data-act="dvs">Abrir no VS Code</button><span class="note">'+esc(s.dnote||'Para editar, abre o arquivo no seu editor.')+'</span></div></aside>';
+ return h}
+function sessView(w,s){
+ if(s.dormant)return dormView(w,s);
+ var c=s.card?cardOf(w,s.card):null;
+ var head='<div class="ws-h"><h3>'+esc(s.name)+'</h3><span class="chip">'+esc(s.repo)+'</span><span class="chip '+(s.iso?'ok':'info')+'">'+(s.iso?'worktree':'repositório principal')+'</span>'+dtog(s)+(s.iso?'<button type="button" class="btn sm" data-act="endsess" data-id="'+s.id+'">Guardar sessão</button>':'')+'</div>'+
+ '<div class="sub"><span class="mono">'+esc(s.wt)+'</span><span class="mono">⎇ '+esc(s.branch)+'</span>'+
+ (s.iso&&s.size?'<span class="chip">pasta '+fsize(s.size)+'</span>':'')+'</div>';
+ var panes='<div class="panes'+(S.diffOpen!==false?' one':'')+'">'+s.panes.map(function(p){return paneHtml(s,p)}).join('')+'</div>';
+ var add='<div class="addp"><button type="button" class="btn sm" data-act="addp" data-id="claude">+ Claude</button><button type="button" class="btn sm" data-act="addp" data-id="codex">+ Codex</button><button type="button" class="btn sm" data-act="addp" data-id="shell">+ Shell</button><span class="note">Os terminais continuam rodando quando você troca de sessão ou de workspace.</span></div>';
+ return '<div class="ws">'+head+'<div class="split"><div class="splitl">'+panes+add+'</div>'+(S.diffOpen!==false?dpanel(s):'')+'</div></div>';
+}
+function fsize(mb){return mb>=1000?(mb/1000).toFixed(1).replace('.',',')+' GB':mb+' MB'}
+function cands(w){return w.sessions.filter(function(x){return x.iso&&!x.dormant&&!(x.changes||[]).length&&x.pushed&&(x.idle||0)>=3})}
+function guard(es){var lines=[];es.panes.forEach(function(p){if(p.type!=='shell'&&!p.auto){p.lines.slice(-6).forEach(function(l){lines.push(l)})}});
+ if((es.changes||[]).length){es.lastCommit='wip: '+es.name;es.pushed=false}
+ es.saved=lines.length?lines:['(sem conversa)'];es.panes=[];es.changes=[];es.dfile=null;es.dormant=true;es.size=0}
+function dormView(w,s){
+ var head='<div class="ws-h"><h3>'+esc(s.name)+'</h3><span class="chip">'+esc(s.repo)+'</span><span class="chip">guardada · sem pasta</span></div>'+
+ '<div class="sub"><span class="mono">⎇ '+esc(s.branch)+'</span><span class="note">pasta, recriada no mesmo caminho: <span class="mono">'+esc(s.wt)+'</span></span></div>';
+ var ctx='<div class="box"><h4>Contexto guardado</h4><div class="pane" style="min-height:0"><div class="pane-h"><b>Claude · última conversa</b></div><pre class="log">'+(s.saved||[]).join('\n')+'</pre></div>'+(s.lastCommit?'<p class="note" style="margin:0">Último commit na branch: <span class="mono">'+esc(s.lastCommit)+'</span></p>':'')+'</div>';
+ var act='<div class="box"><h4>O que acontece ao retomar</h4><ul style="margin:0;padding-left:18px;display:grid;gap:3px"><li>Recria a pasta na branch <span class="mono">'+esc(s.branch)+'</span>, no mesmo caminho de antes.</li><li>Reabre o terminal de git e o Claude, continuando a conversa (<span class="mono">claude --resume</span>).</li><li>Dependências e <span class="mono">.env</span> voltam pelo script de preparação do repositório.</li></ul>'+
+ '<div class="tools"><button type="button" class="btn pri" data-act="resume" data-id="'+s.id+'">Retomar sessão</button><button type="button" class="btn" data-act="delsess" data-id="'+s.id+'">'+(S.confirmDel===s.id?'Confirmar: excluir só a sessão (a branch fica)':'Excluir sessão')+'</button></div></div>';
+ return '<div class="ws">'+head+ctx+act+'</div>';
+}
+function paneHtml(s,p){
+ var dot=p.status==='waiting'?'wait':p.status==='working'?'run':'';
+ var h='<div class="pane'+(p.status==='waiting'?' waiting':'')+'" data-pid="'+p.id+'"><div class="pane-h"><span class="dot '+dot+'" style="margin:0"></span><b>'+esc(p.title)+'</b>'+(p.type==='shell'?'<span class="you">só você</span>':'')+'</div><pre class="log">'+p.lines.join('\n')+'</pre>';
+ if(p.status==='waiting')h+='<div class="ask"><span>'+esc(p.ask||'Aguardando você')+'</span><button type="button" class="go" data-act="approve" data-id="'+p.id+'">Aprovar</button><button type="button" data-act="deny" data-id="'+p.id+'">Negar</button></div>';
+ if(p.extra==='afk')h+='<div class="cmd"><button type="button" data-act="afk">/afk-run #12</button></div>';
+ if(p.type==='shell'&&!p.auto)h+='<div class="cmd">'+['git status','git switch -c','git add -A','git commit','git push'].map(function(c){return '<button type="button" data-act="git" data-id="'+p.id+'" data-cmd="'+c+'">'+c+'</button>'}).join('')+'</div>';
+ if(p.type==='shell'&&!p.auto)h+='<div class="tin"><span>PS&gt;</span><input type="text" id="in-'+p.id+'" data-gi="'+p.id+'" placeholder="comando git e Enter" aria-label="Comando"></div>';
+ if(p.type!=='shell')h+='<div class="tin"><span>&gt;</span><input type="text" id="in-'+p.id+'" data-ci="'+p.id+'" placeholder="mensagem e Enter" aria-label="Mensagem"></div>';
+ return h+'</div>';
+}
+function mosaic(w){
+ var tiles=[];w.sessions.forEach(function(s){s.panes.forEach(function(p){tiles.push({s:s,p:p})})});
+ var rank=function(p){return p.status==='waiting'?0:p.status==='working'?1:2};
+ tiles.sort(function(a,b){return rank(a.p)-rank(b.p)});
+ var html=tiles.map(function(t){var p=t.p,s=t.s,dot=p.status==='waiting'?'wait':p.status==='working'?'run':'';
+  return '<div class="tile'+(p.status==='waiting'?' waiting':'')+'" data-pid="'+p.id+'"><button type="button" class="tile-h" data-act="sess" data-id="'+s.id+'"><span class="dot '+dot+'" style="margin:0"></span><b>'+esc(s.name)+'</b><span>· '+esc(p.title)+'</span></button><pre class="log" data-tail="7">'+p.lines.slice(-7).join('\n')+'</pre>'+(p.status==='waiting'?'<div class="ask"><span>'+esc(p.ask||'')+'</span><button type="button" class="go" data-act="approve" data-id="'+p.id+'">Aprovar</button><button type="button" data-act="deny" data-id="'+p.id+'">Negar</button></div>':'')+'</div>'}).join('');
+ var waiting=tiles.filter(function(t){return t.p.status==='waiting'}).length;
+ return '<div class="ws"><div class="ws-h"><h3>Todos os terminais deste workspace</h3><span class="chip">'+tiles.length+' terminais</span>'+(waiting?'<span class="chip warn">'+waiting+' pedindo você</span>':'')+'</div><div class="mos">'+html+'</div><p class="note">Quem precisa de você sobe para o topo. Clique no título de um terminal para abrir a sessão dele.</p></div>';
+}
+function runGit(s,p,line){
+ var m=line.trim().replace(/\s+/g,' ');pl(p,'PS '+s.wt+'> '+m);
+ if(m==='git status'){pl(p,'On branch '+s.branch);pl(p,'nada a commitar, árvore limpa')}
+ else if(m.indexOf('git switch -c')===0||m.indexOf('git checkout -b')===0){
+  var nb=m.replace(/^git (switch -c|checkout -b)\s*/,'')||('feature/ajuste-'+(10+Math.floor(Math.random()*80)));
+  if(nb.indexOf('/')<0)nb='feature/'+nb;
+  setBranch(s,nb,p);pl(p,"Switched to a new branch '"+nb+"'");
+  if(s.card){var c=cardOf(W(),s.card);if(c&&!c.branches.some(function(b){return b.branch===nb}))c.branches.push(br(s.repo,nb))}
+  if(W().id==='work'&&s.id!=='s1')ev('r1-iso');
+ }
+ else if(m.indexOf('git switch ')===0||m.indexOf('git checkout ')===0){var b=m.replace(/^git (switch|checkout)\s*/,'');setBranch(s,b,p);pl(p,"Switched to branch '"+b+"'")}
+ else if(m.indexOf('git add')===0)pl(p,'(arquivos no stage)');
+ else if(m.indexOf('git commit')===0){pl(p,'['+s.branch+' '+Math.random().toString(16).slice(2,9)+'] commit criado');s.changes=[];s.dfile=null;s.pushed=false}
+ else if(m.indexOf('git push')===0){s.pushed=true;pl(p,'To github.com/org/'+s.repo+'.git');pl(p,' * [new branch] '+s.branch+' -> '+s.branch)}
+ else pl(p,'(protótipo: comando não simulado)');
+}
+function setBranch(s,nb,origin){
+ var w=W();
+ w.sessions.forEach(function(o){if(o===s||(!s.iso&&o.wt===s.wt)){o.branch=nb;
+  if(o!==s){var sp=o.panes.filter(function(p){return p.type==='shell'&&!p.auto})[0]||o.panes[0];pl(sp,'(a branch deste diretório foi trocada por outra sessão: '+nb+')')}}});
+}
+
+/* ---------- new session ---------- */
+var REPO_BR={api:['feature/PROJ-98-idempotencia-cobrancas','chore/PROJ-95-logs-estruturados','feature/PROJ-77-limite-por-ip'],web:['feature/PROJ-98-idempotency-header','perf/PROJ-90-token-cache'],infra:['chore/PROJ-95-log-shipper'],'meu-app':['feature/pdf-export']};
+var BASE_OK={api:['main','develop'],web:['master','develop'],infra:['main'],'meu-app':['main'],'loja-web':['main']};
+var PICKS=['C:\\Users\\voce\\projetos\\billing-core','C:\\Users\\voce\\projetos\\site-institucional','D:\\trabalho\\mobile-app'];var pickN=0;
+function bn(p){return (p||'').split(/[\\\/]/).filter(Boolean).pop()||''}
+function rname(f){return f.repo==='__new'?((f.pname||'').trim()||bn(f.path)):f.repo}
+function rpath(f){return f.repo==='__new'?(f.path||'').trim():(S.repoPath[f.repo]||'')}
+function copyBr(){return JSON.parse(JSON.stringify(REPO_BR))}
+function addBr(repo,b){var l=(S.repoBr[repo]=S.repoBr[repo]||[]);if(l.indexOf(b)<0)l.push(b)}
+function branchesOf(w,repo){var a=(S.repoBr[repo]||[]).slice();w.sessions.forEach(function(s){if(s.repo===repo&&s.iso&&a.indexOf(s.branch)<0)a.push(s.branch)});return a}
+function usedBy(w,repo,b){return w.sessions.filter(function(s){return s.repo===repo&&s.branch===b})[0]}
+function firstFree(w,repo){return branchesOf(w,repo).filter(function(b){return !usedBy(w,repo,b)})[0]||''}
+function openNewSess(){var w=W();S.form={repo:w.repos[0],path:'',pname:'',pAuto:true,save:true,mode:'new',base:'',name:'',branch:'',bAuto:true,existing:firstFree(w,w.repos[0]),agents:{claude:true,codex:false,shell:true}};autoBranch();S.modal='sess';renderModal()}
+function autoBranch(){var f=S.form;if(!f.bAuto)return;f.branch='feature/'+(slug(f.name)||'nova-sessao')}
+function fbranch(f){return f.mode==='exist'?f.existing:f.branch.trim()}
+function wtPath(f){var w=W();return 'C:\\agiorgios\\wt\\'+slug(w.name)+'\\'+(rname(f)||'repo')+'-'+(slug((fbranch(f)||'').split('/').pop())||'sessao')}
+function formErr(f){var w=W(),b=fbranch(f),rn=rname(f);
+ if(f.repo==='__new'){if(!f.path.trim())return 'Escolha a pasta do repositório.';if(f.save&&(w.repos.indexOf(rn)>=0||S.repoPath[rn]))return 'Já existe um preset chamado "'+rn+'". Troque o nome do preset.'}
+ if(f.mode==='new'){var bs=f.base.trim();if(!bs)return 'Digite a branch base (a que o app usa para criar a nova, como main ou master).';var kn=BASE_OK[rn];if(kn&&kn.indexOf(bs)<0)return 'Não encontrei a branch "'+bs+'" em '+rn+'. Confira o nome: cada repositório pode usar um (main, master, develop...).';if(!b)return 'Dê um nome para a nova branch.';if(branchesOf(w,rn).indexOf(b)>=0||b===bs)return 'A branch "'+b+'" já existe neste repositório. Escolha outro nome ou use "Branch existente".';return ''}
+ if(!b)return f.repo==='__new'?'Digite o nome da branch que já existe.':'Este repositório não tem branch livre para abrir. Use "Nova branch a partir da base".';
+ var u=usedBy(w,rn,b);return u?(u.dormant?'A branch "'+b+'" já tem a sessão guardada "'+u.name+'". Retome essa sessão para manter o contexto das conversas.':'A branch "'+b+'" já está aberta na sessão "'+u.name+'". O git não deixa a mesma branch em duas worktrees.'):''}
+function hintHtml(){var f=S.form,w=W(),e=formErr(f);if(e)return '<div class="warnbox">'+esc(e)+'</div>';
+ var n=w.sessions.filter(function(s){return s.repo===rname(f)&&s.iso&&!s.dormant}).length;
+ var base=f.mode==='new'?'Atualiza <b>'+esc(f.base.trim())+'</b> (<span class="mono">git pull --ff-only</span>), cria a branch <b>'+esc(f.branch.trim())+'</b> a partir dela e abre uma worktree.':'Abre uma worktree na branch existente <b>'+esc(f.existing)+'</b>.';
+ return '<div class="okbox">'+base+' O repositório principal não é tocado.'+(n?' O repo "'+esc(rname(f))+'" já tem '+n+' sessão(ões) aberta(s), cada uma na sua pasta.':'')+'</div>'}
+function renderModal(){
+ var el=$('#modal'),m=S.modal;if(!m){el.innerHTML='';return}
+ if(m==='creating'){el.innerHTML='<div class="shade"><div class="modal"><h3>'+esc(S.progTitle||'Abrindo sessão')+'</h3><div class="prog">'+S.progress.map(function(l,i){return '<div style="animation-delay:'+(i*0.06)+'s">'+esc(l)+'</div>'}).join('')+'</div></div></div>';return}
+ var w=W();
+ if(m==='end'){var es=sess(w,S.endId);if(!es){S.modal=null;el.innerHTML='';return}var n=(es.changes||[]).length;
+  el.innerHTML='<div class="shade"><div class="modal" role="dialog" aria-label="Guardar sessão"><h3>Guardar "'+esc(es.name)+'"</h3>'+
+  '<ul style="margin:0;padding-left:18px;display:grid;gap:3px"><li>Guarda o contexto das conversas e fecha os '+es.panes.length+' terminal(is).</li><li>Remove a pasta <span class="mono">'+esc(es.wt)+'</span>. Ela volta, no mesmo caminho, quando você retomar a sessão.</li><li>A <b>sessão continua na lista</b> e a branch <span class="mono">'+esc(es.branch)+'</span> continua, com todos os commits.</li><li>Não faz merge nem push: isso continua com você.</li></ul>'+
+  (n?'<div class="warnbox"><b>'+n+' arquivo(s) com alterações não commitadas.</b> Elas só existem nesta pasta. Ao guardar, o app faz um <b>commit WIP</b> delas na branch (no <span class="mono">.git</span>) e depois remove a pasta. Nada é enviado ao GitHub. Para desfazer o commit depois: <span class="mono">git reset --soft HEAD~1</span>.<div class="note" style="margin-top:6px">Arquivos ignorados pelo git (como .env e node_modules) não entram no commit e somem com a pasta.</div></div>':'<div class="okbox">Worktree limpa: nada será perdido.</div>')+
+  '<div class="tools" style="justify-content:flex-end"><button type="button" class="btn" data-act="cancel">Cancelar</button>'+(n?'<button type="button" class="btn pri" data-act="endgo" data-mode="wip">Commitar (WIP) e guardar</button>':'<button type="button" class="btn pri" data-act="endgo" data-mode="clean">Guardar e liberar a pasta</button>')+'</div></div></div>';return}
+ if(m==='clean'){var rows=w.sessions.filter(function(x){return x.iso&&!x.dormant}),sel=S.cleanSel||{},tot=0;rows.forEach(function(x){if(sel[x.id])tot+=x.size||0});
+  el.innerHTML='<div class="shade"><div class="modal" role="dialog" aria-label="Limpeza de pastas" style="width:min(740px,100%)"><h3>Limpeza de pastas</h3><p class="note">Guardar uma sessão remove só a pasta (worktree). A sessão, a branch e o contexto das conversas continuam, e dá para retomar quando quiser. Já vêm marcadas as pastas limpas, enviadas ao GitHub e paradas há 3 dias ou mais.</p>'+
+  '<table class="tbl"><thead><tr><th></th><th>Sessão</th><th>Pasta</th><th>Estado</th><th>Parada</th></tr></thead><tbody>'+rows.map(function(x){var dirty=(x.changes||[]).length;return '<tr><td><input type="checkbox" data-cl="'+x.id+'" aria-label="Guardar '+esc(x.name)+'"'+(sel[x.id]?' checked':'')+'></td><td><b>'+esc(x.name)+'</b><br><span class="mono muted">'+esc(x.branch)+'</span></td><td class="r">'+fsize(x.size||0)+'</td><td>'+(dirty?'<span class="chip warn">'+dirty+' alteração(ões): vira commit WIP</span>':'<span class="chip ok">limpa</span>')+' '+(x.pushed?'<span class="chip ok">enviada</span>':'<span class="chip warn">não enviada</span>')+'</td><td>'+(x.idle?x.idle+' dias':'hoje')+'</td></tr>'}).join('')+'</tbody></table>'+
+  '<div class="tools" style="justify-content:space-between"><span class="note">Libera '+fsize(tot)+'</span><span class="tools"><button type="button" class="btn" data-act="cancel">Fechar</button><button type="button" class="btn pri" data-act="cleango"'+(tot?'':' disabled')+'>Guardar selecionadas</button></span></div></div></div>';return}
+ if(m==='sess'){var f=S.form;
+  var rn=rname(f),isNew=f.repo==='__new';var opts=branchesOf(w,rn).map(function(b){var u=usedBy(w,rn,b);return '<option value="'+esc(b)+'"'+(b===f.existing?' selected':'')+(u?' disabled':'')+'>'+esc(b)+(u?(u.dormant?'  (sessão guardada: ':'  (em uso: ')+u.name+')':'')+'</option>'}).join('');
+  var part=f.mode==='new'?
+   '<div class="row2"><div class="fld"><label for="sba">Branch base (digite)</label><input id="sba" type="text" data-sf="base" value="'+esc(f.base)+'" placeholder="ex.: main, master, develop" autocomplete="off" spellcheck="false"></div><div class="fld"><label for="sb">Nome da nova branch</label><input id="sb" type="text" data-sf="branch" value="'+esc(f.branch)+'"></div></div>':
+   (isNew?'<div class="fld"><label for="sx">Nome da branch existente</label><input id="sx" type="text" data-sf="existing" value="'+esc(f.existing)+'" placeholder="ex.: feature/PROJ-77-limite-por-ip" autocomplete="off" spellcheck="false"></div>':'<div class="fld"><label for="sx">Branch existente</label><select id="sx" data-sf="existing">'+(opts||'<option value="">(nenhuma)</option>')+'</select></div>');
+  var repoFld='<div class="fld"><label for="sr">Repositório</label><select id="sr" data-sf="repo">'+w.repos.map(function(r){return '<option'+(r===f.repo?' selected':'')+'>'+esc(r)+'</option>'}).join('')+'<option value="__new"'+(isNew?' selected':'')+'>Outra pasta…</option></select>'+
+   (isNew?'':'<div class="note mono" style="margin-top:4px">'+esc(S.repoPath[f.repo]||'')+'</div>')+'</div>'+
+   (isNew?'<div class="fld"><label for="spa">Pasta do repositório</label><div class="tools" style="gap:6px"><input id="spa" type="text" data-sf="path" value="'+esc(f.path)+'" placeholder="C:\\caminho\\do\\repo" style="flex:1" autocomplete="off" spellcheck="false"><button type="button" class="btn" data-act="browse">Procurar…</button></div>'+
+   '<div class="checks" style="margin-top:6px"><label><input type="checkbox" data-sv="1"'+(f.save?' checked':'')+'> Salvar como preset</label>'+(f.save?'<input id="spn" type="text" data-sf="pname" value="'+esc(f.pname)+'" aria-label="Nome do preset" placeholder="nome do preset" style="max-width:200px">':'')+'</div>'+(f.save?'<div class="note">Da próxima vez, o repositório aparece na lista e você não precisa procurar a pasta.</div>':'')+'</div>':'');
+  el.innerHTML='<div class="shade"><form class="modal" id="sf"><h3>Nova sessão em "'+esc(w.name)+'"</h3><p class="note">O repositório principal não é tocado: a nova branch sai da base que você digitar, numa worktree própria. Ao guardar a sessão, só a pasta some.</p>'+
+  repoFld+
+  '<div class="seg" role="group" aria-label="Origem da branch"><button type="button" data-act="fmode" data-id="new" aria-pressed="'+(f.mode==='new')+'">Nova branch a partir da base</button><button type="button" data-act="fmode" data-id="exist" aria-pressed="'+(f.mode==='exist')+'">Branch existente</button></div>'+
+  part+
+  '<div class="fld"><label for="sn">Nome da sessão (opcional)</label><input id="sn" type="text" data-sf="name" value="'+esc(f.name)+'" placeholder="'+(f.mode==='new'?'Ex.: ajustar rate limit':'padrão: nome da branch')+'"></div>'+
+  '<div class="checks"><label><input type="checkbox" data-ag="claude"'+(f.agents.claude?' checked':'')+'> Claude</label><label><input type="checkbox" data-ag="codex"'+(f.agents.codex?' checked':'')+'> Codex</label><label><input type="checkbox" data-ag="shell"'+(f.agents.shell?' checked':'')+'> Shell (git)</label></div>'+
+  '<div id="sh">'+hintHtml()+'</div><div class="bp" id="sp"></div>'+
+  '<div class="tools" style="justify-content:flex-end"><button type="button" class="btn" data-act="cancel">Cancelar</button><button type="submit" class="btn pri" id="sbtn">Abrir sessão</button></div></form></div>';
+  updatePrev();return}
+ if(m==='ws'){el.innerHTML='<div class="shade"><form class="modal" id="wf"><h3>Novo workspace</h3><p class="note">Um workspace separa repositórios, sessões e regras de um contexto de trabalho.</p>'+
+  '<div class="row2"><div class="fld"><label for="wn">Nome</label><input id="wn" type="text" value="Freelance"></div><div class="fld"><label for="ws2">Cliente ou projeto</label><input id="ws2" type="text" value="Estúdio Lume"></div></div>'+
+  '<div class="fld"><label for="wr">Repositórios (separados por vírgula)</label><input id="wr" type="text" value="site, admin"></div>'+
+  '<div class="fld"><label for="wl">Regra para agentes</label><select id="wl"><option value="safe">Cuidadoso: agentes não fazem push</option><option value="free">Livre: agentes podem dar push e abrir PR</option></select></div>'+
+  '<div class="tools" style="justify-content:flex-end"><button type="button" class="btn" data-act="cancel">Cancelar</button><button type="submit" class="btn pri">Criar workspace</button></div></form></div>'}
+}
+function updatePrev(){var f=S.form,p=$('#sp');if(p)p.textContent='Repo: '+(rpath(f)||'—')+'   ·   worktree: '+wtPath(f)+'   ·   branch: '+(fbranch(f)||'—');var h=$('#sh');if(h)h.innerHTML=hintHtml();var bt=$('#sbtn');if(bt)bt.disabled=!!formErr(f)}
+function createSess(){
+ var f=S.form,w=W(),b=fbranch(f);
+ if(formErr(f)){updatePrev();return}
+ var rn=rname(f),rp=rpath(f),bs=f.base.trim();
+ var s={id:'s'+(++SID),name:f.name.trim()||b,repo:rn,branch:b,wt:wtPath(f),iso:true,card:'',size:120,idle:0,pushed:false,changes:[],panes:[]};
+ var cmd=f.mode==='new'?'git worktree add -b '+b+' '+s.wt+' '+bs:'git worktree add '+s.wt+' '+b;
+ var ctx=['<d>Sessão em '+esc(b)+'.</d>'];
+ if(f.agents.claude)s.panes.push(claudePane('Claude',ctx,'working'));
+ if(f.agents.codex)s.panes.push(claudePane('Codex',ctx,'idle'));
+ if(f.agents.shell){var sp=shellPane(s);sp.lines=[esc('PS '+rp+'> '+(f.mode==='new'?'git pull --ff-only':'git worktree list')),esc(f.mode==='new'?'Already up to date.':'(worktrees atuais)'),esc('PS '+rp+'> '+cmd),esc('Preparing worktree ('+(f.mode==='new'?'new branch from '+bs:'existing branch')+')'),esc('PS '+s.wt+'> git status'),esc('On branch '+b)];s.panes.push(sp)}
+ if(!s.panes.length)s.panes.push(shellPane(s));
+ var prog=[];
+ if(f.repo==='__new'&&f.save){w.repos.push(rn);S.repoPath[rn]=rp;prog.push('preset "'+rn+'" salvo ('+rp+')')}
+ prog.push('no repositório principal ('+rp+'):');
+ if(f.mode==='new')prog.push('  git pull --ff-only  ('+bs+' atualizada)');
+ prog.push('  '+cmd,'  '+s.wt+'  criado');
+ if(f.agents.shell)prog.push('abrindo terminal de git (você controla)');
+ if(f.agents.claude)prog.push('abrindo Claude');
+ if(f.agents.codex)prog.push('abrindo Codex');
+ S.progTitle='Abrindo sessão';S.modal='creating';S.progress=prog;renderModal();
+ if(w.id==='work'&&f.repo==='api'){if(f.mode==='new')ev('r1-new');ev(f.mode==='new'?'f-new':'f-exist')}
+ addBr(rn,b);
+ later(function(){
+  w.sessions.push(s);w.active=s.id;S.mode='session';S.view='term';
+  S.modal=null;renderModal();renderApp();
+  if(f.agents.claude)later(function(){var p=s.panes[0];if(p&&p.type==='claude'){pl(p,'<g>●</g> Entendi o objetivo. Lendo o repositório…');refresh()}},900);
+ },1200);
+}
+function createWs(){
+ var n=$('#wn').value.trim()||'Novo',sub=$('#ws2').value.trim()||'sem nome',repos=$('#wr').value.split(',').map(function(x){return x.trim()}).filter(Boolean);
+ var tones=['info','ok','warn','bad'];var id='w'+(++CID);
+ S.list.push({id:id,name:n,sub:sub,tone:tones[S.list.length%4],rule:$('#wl').value,repos:repos.length?repos:['repo'],active:null,cardSel:null,rel:{sel:{},branch:{}},sessions:[],cards:[]});
+ S.wsId=id;S.view='term';S.mode='session';S.modal=null;ev('r2-new');renderModal();renderApp();
+}
+
+/* ---------- skill AFK ---------- */
+function afk(){
+ var w=W();if(w.busy)return;
+ if(w.afkDone)return;var tasks=[{key:'#13',title:'Endpoint /report.pdf',branches:[]},{key:'#14',title:'Template do cabeçalho',branches:[]},{key:'#16',title:'Botão "Exportar" na tela',branches:[]}];
+ w.busy=true;w.afkDone=true;ev('r3-afk');
+ var sk=w.sessions[0],kp=sk.panes[0];kp.status='working';
+ pl(kp,'<d>$</d> /afk-run #12');pl(kp,'Encontradas '+tasks.length+' sub-issues AFK em Todo.');refresh();
+ var finished=0;
+ tasks.forEach(function(t,i){
+  later(function(){
+   t.status='doing';var id='w'+(++SID),path='C:\\agiorgios\\wt\\pessoal\\meu-app-'+t.key.replace('#','');
+   var ns={id:id,name:t.key+' · '+t.title,repo:'meu-app',branch:'feature/'+t.key.replace('#','')+'-'+slug(t.title),wt:path,iso:true,card:t.key,byskill:true,panes:[claudePane('Claude · worker',['> resolva a sub-issue '+t.key],'working')]};
+   w.sessions.push(ns);t.branches.push(br('meu-app',ns.branch));
+   pl(kp,'<b>$ agiorgios terminal open --cwd '+esc(path)+' --cmd claude</b>');
+   w.active=id;refresh();
+   var p=ns.panes[0];
+   later(function(){pl(p,'<g>●</g> Lendo o código relacionado');refresh()},1500);
+   later(function(){pl(p,'<g>●</g> Editando arquivos');var fc=fakeChange(ns);if(fc)ns.changes.push(fc);pl(p,'<g>●</g> Rodando testes: <g>ok</g>');refresh()},3200);
+   later(function(){var pr=31+i;t.status='review';t.pr=pr;p.status='idle';pl(p,'<g>✔</g> PR #'+pr+' aberto. Worker encerrado.');finished++;
+    if(finished===tasks.length){pl(kp,'<g>✔</g> '+finished+' workers terminaram. PRs em Review.');pl(kp,'<d>Voltando ao terminal original.</d>');kp.status='idle';w.active=sk.id;w.busy=false;ev('r3-back')}
+    refresh()},5200+i*300);
+  },i*800);
+ });
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click',function(e){
+ var t=e.target.closest('[data-act]');if(!t)return;var a=t.getAttribute('data-act'),id=t.getAttribute('data-id'),w=W();
+ if(a==='reset')reset();
+ else if(a==='script'){S.script=id;var sc=SCRIPTS.filter(function(x){return x.id===id})[0];S.wsId=sc.ws;S.view=sc.view;S.mode='session';if(id==='r5'||id==='r6'){W().active='s1'}renderAll()}
+ else if(a==='ws'){var prev=S.wsId;S.visited[prev]=true;S.wsId=id;S.view='term';
+  if(id==='personal')ev('r2-p');if(id==='freela')ev('r2-f');if(id==='work'&&(S.done['r2-p']||S.done['r2-f']))ev('r2-back');renderApp()}
+ else if(a==='newws'){S.modal='ws';renderModal()}
+ else if(a==='view'){S.view=id;renderApp()}
+ else if(a==='mode'){S.mode=id;if(id==='all')ev('r1-all');renderBody()}
+ else if(a==='sess'){S.mode='session';w.active=id;if(w.id==='work'&&id==='s2')ev('d-sw');renderBody()}
+ else if(a==='sess2'){S.view='term';S.mode='session';w.active=id;renderApp()}
+ else if(a==='newsess')openNewSess('');
+ else if(a==='sessfor')openNewSess(id);
+ else if(a==='cancel'){S.modal=null;renderModal()}
+ else if(a==='addp'){var s=sess(w,w.active);if(!s)return;
+  if(id==='shell')s.panes.push(shellPane(s,'PowerShell'));
+  else{var np=claudePane(id==='codex'?'Codex':'Claude',['<d>'+(s.card?'contexto do card '+esc(s.card):'sessão livre')+'</d>'],'idle');s.panes.push(np);if(id==='codex'&&w.id==='work'&&s.id!=='s1')ev('r1-codex')}
+  renderBody()}
+ else if(a==='approve'||a==='deny'){var f=findPane(id);if(!f)return;var p=f.p;p.ask=null;
+  if(a==='approve'){p.status='working';pl(p,'> aprovado');pl(p,'<g>●</g> Rodando npm test…');ev('r1-approve');
+   later(function(){pl(p,'<g>●</g> 6 testes passaram');p.status='idle';refresh()},1800)}
+  else{p.status='idle';pl(p,'> negado')}
+  renderApp()}
+ else if(a==='git'){var g=findPane(id);if(!g)return;var cmd=t.getAttribute('data-cmd');runGit(g.s,g.p,cmd==='git commit'?'git commit -m "wip"':cmd);renderApp()}
+ else if(a==='afk')afk();
+ else if(a==='resume'){var rs=sess(w,id);if(!rs)return;S.progTitle='Retomando sessão';S.progress=['git worktree add '+rs.wt+' '+rs.branch,'  pasta recriada no mesmo caminho','abrindo terminal de git','abrindo Claude e retomando a conversa (claude --resume)'];S.modal='creating';renderModal();
+  later(function(){rs.dormant=false;rs.size=120;rs.idle=0;rs.panes=[claudePane('Claude · retomado',(rs.saved||[]).concat(['<g>●</g> conversa retomada. Pronto para continuar.']),'idle'),shellPane(rs)];S.modal=null;w.active=rs.id;ev('f-resume');renderModal();renderApp()},1100)}
+ else if(a==='delsess'){if(S.confirmDel===id){w.sessions=w.sessions.filter(function(x){return x.id!==id});w.active=w.sessions.length?w.sessions[0].id:null;S.confirmDel=null;renderApp()}else{S.confirmDel=id;renderBody()}}
+ else if(a==='cleanopen'){S.cleanSel={};cands(w).forEach(function(x){S.cleanSel[x.id]=true});S.modal='clean';renderModal()}
+ else if(a==='cleango'){var cn=0;w.sessions.forEach(function(x){if(S.cleanSel&&S.cleanSel[x.id]&&x.iso&&!x.dormant){guard(x);cn++}});S.modal=null;if(cn)ev('f-clean');renderModal();renderApp()}
+ else if(a==='fmode'){S.form.mode=id;if(id==='exist'&&!S.form.existing)S.form.existing=firstFree(w,S.form.repo);renderModal()}
+ else if(a==='endsess'){var e2=sess(w,id);if(!e2)return;S.endId=id;S.modal='end';if((e2.changes||[]).length)ev('f-block');renderModal()}
+ else if(a==='endgo'){var es=sess(w,S.endId);if(!es)return;S.progTitle='Guardando sessão';var md=t.getAttribute('data-mode')||'clean',nn=(es.changes||[]).length,pre=md==='wip'?['git add -A','git commit -m "wip: '+es.name+'"  ('+nn+' arquivo(s))']:[];S.progress=pre.concat(['fechando '+es.panes.length+' terminal(is)','git worktree remove '+es.wt,'  pasta removida','branch '+es.branch+' mantida no repositório '+es.repo+(md==='wip'?' (commit WIP nela, nada enviado ao GitHub)':''),'sessão guardada, com o contexto das conversas']);S.modal='creating';renderModal();addBr(es.repo,es.branch);
+  later(function(){guard(es);S.modal=null;ev('f-end');renderModal();renderApp()},1100)}
+ else if(a==='browse'){var f2=S.form;f2.path=PICKS[pickN++%PICKS.length];if(f2.pAuto)f2.pname=bn(f2.path);renderModal()}
+ else if(a==='dtoggle'){var wasOpen=S.diffOpen!==false;S.diffOpen=!wasOpen;if(wasOpen)ev('d-hide');else if(S.done['d-hide'])ev('d-show');renderBody()}
+ else if(a==='dfile'){var ds=sess(w,w.active);if(ds){ds.dfile=id;ev('d-file');renderBody()}}
+ else if(a==='dvs'){var dv=sess(w,w.active);if(dv){dv.dnote='Protótipo: no app real isto abriria o VS Code em '+dv.wt+' no arquivo selecionado.';renderBody()}}
+});
+document.addEventListener('input',function(e){
+ var t=e.target,w=W();
+ if(t.hasAttribute('data-sf')){var k=t.getAttribute('data-sf');S.form[k]=t.value;if(k==='branch')S.form.bAuto=false;if(k==='pname')S.form.pAuto=false;if(k==='path'&&S.form.pAuto){S.form.pname=bn(t.value);var pn=$('#spn');if(pn)pn.value=S.form.pname}
+  if(k==='name'&&S.form.bAuto){autoBranch();var b=$('#sb');if(b)b.value=S.form.branch}updatePrev()}
+});
+document.addEventListener('change',function(e){
+ var t=e.target,w=W();
+ if(t.hasAttribute('data-sf')){var k=t.getAttribute('data-sf');S.form[k]=t.value;
+  if(k==='repo'){S.form.existing=t.value==='__new'?'':firstFree(w,t.value);renderModal()}
+  else updatePrev()}
+ else if(t.hasAttribute('data-cl')){S.cleanSel=S.cleanSel||{};S.cleanSel[t.getAttribute('data-cl')]=t.checked;renderModal()}
+ else if(t.hasAttribute('data-sv')){S.form.save=t.checked;renderModal()}
+ else if(t.hasAttribute('data-ag')){S.form.agents[t.getAttribute('data-ag')]=t.checked}
+});
+document.addEventListener('submit',function(e){
+ if(e.target.id==='sf'){e.preventDefault();createSess()}
+ else if(e.target.id==='wf'){e.preventDefault();createWs()}
+});
+document.addEventListener('keydown',function(e){
+ if(e.key!=='Enter')return;var t=e.target;if(!t||!t.hasAttribute)return;var w=W();
+ if(t.hasAttribute('data-gi')&&t.value.trim()){var g=findPane(t.getAttribute('data-gi'));if(g){runGit(g.s,g.p,t.value);S.focusSel='#'+t.id;renderApp()}}
+ else if(t.hasAttribute('data-ci')&&t.value.trim()){var f=findPane(t.getAttribute('data-ci'));if(f){var p=f.p,v=t.value;pl(p,'> '+esc(v));p.status='working';S.focusSel='#'+t.id;renderApp();later(function(){pl(p,'<g>●</g> Entendido, ajustando.');var fc=fakeChange(f.s);if(fc){f.s.changes.push(fc);pl(p,'<g>●</g> Editando '+fc.path);if(f.w.id==='work')ev('d-ask')}p.status='idle';refresh()},800)}}
+});
+var tickN=0,LOGS=['GET /health 200','POST /webhooks/pix 200','POST /webhooks/pix 401 assinatura inválida','GET /charges 200','POST /charges 201'];
+setInterval(function(){
+ allCards().forEach(function(c){if(c.running)c.sec++});
+ document.querySelectorAll('[data-timer]').forEach(function(n){var k=n.getAttribute('data-timer'),c=cardOf(W(),k);if(c)n.textContent=clock(c.sec)});
+ tickN++;
+ if(tickN%3===0){var d=new Date();S.list.forEach(function(w){w.sessions.forEach(function(s){s.panes.forEach(function(p){if(p.auto){pl(p,'['+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+':'+String(d.getSeconds()).padStart(2,'0')+'] '+LOGS[Math.floor(Math.random()*LOGS.length)])}})})});softLogs()}
+},1000);
+
+window.__proto={get:function(){return S},ev:ev};
+reset();
+})();
+</script>
+

@@ -1,0 +1,25 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": [
+    "src/main.tsx",
+    "scripts/gates/run.ts",
+    "scripts/gates/pr.ts",
+    "scripts/gates/claude-guard.ts",
+    "eslint.config*.mjs",
+    "scripts/gates/approve.ts"
+  ],
+  "project": ["src/**/*.{ts,tsx}", "scripts/**/*.ts"],
+  "ignoreDependencies": [
+    "tw-animate-css",
+    "@tailwindcss/vite",
+    "@tauri-apps/cli",
+    "clsx",
+    "tailwind-merge",
+    "class-variance-authority",
+    "lucide-react",
+    "@radix-ui/react-slot",
+    "jscpd",
+    "husky",
+    "tailwindcss"
+  ]
+}

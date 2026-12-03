@@ -1,0 +1,44 @@
+# Pre-push: git feeds this hook one line per ref being pushed on stdin:
+#   <local ref> <local sha> <remote ref> <remote sha>
+# A remote sha of all zeros means the branch does not exist on the remote yet.
+#
+#  - Pushing a NEW branch: runs the `full` profile (`pnpm gates`), so a branch that reaches GitHub
+#    has already passed every gate and the PR can be opened right away.
+#  - Pushing more commits to a branch that already exists: runs only the `quick` profile
+#    (`pnpm gates:quick`), so routine pushes stay fast.
+#  - Deleting a remote branch: runs nothing.
+#
+# A gate that passed is not rerun while the files it reads are unchanged, and a green `full` of the
+# same commit is reused. `pnpm pr` always runs `full` before opening or updating a PR.
+# Use `git push --no-verify` only in an emergency (the maintainer reruns the gates before merging).
+
+zero=0000000000000000000000000000000000000000
+profile=skip
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+  [ "$local_sha" = "$zero" ] && continue
+  if [ "$remote_sha" = "$zero" ]; then
+    profile=full
+  elif [ "$profile" != full ]; then
+    profile=quick
+  fi
+done
+
+case "$profile" in
+  full)
+    echo "Pre-push: new branch, running every quality gate (full profile)."
+    node scripts/gates/run.ts
+    ;;
+  quick)
+    echo "Pre-push: existing branch, running the quick quality gates."
+    node scripts/gates/run.ts --quick
+    ;;
+  *)
+    exit 0
+    ;;
+esac || {
+  echo ""
+  echo "Push blocked: a quality gate failed (see the report above)."
+  echo "Fix it and try again; \`pnpm gates --fresh\` runs everything again."
+  exit 1
+}

@@ -1,0 +1,8 @@
+{
+  "threshold": 0,
+  "minLines": 8,
+  "minTokens": 70,
+  "reporters": ["json"],
+  "output": ".jscpd-report",
+  "ignore": ["**/*.test.ts", "**/*.test.tsx", "**/node_modules/**", "**/target/**", "**/gen/**"]
+}

@@ -1,0 +1,8 @@
+dist
+coverage
+gate-results
+.jscpd-report
+node_modules
+pnpm-lock.yaml
+src-tauri
+docs/design

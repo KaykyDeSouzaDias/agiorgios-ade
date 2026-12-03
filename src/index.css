@@ -1,0 +1,56 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --radius-md: 0.5rem;
+}
+
+:root {
+  --background: #ffffff;
+  --foreground: #111418;
+  --card: #f6f7f9;
+  --muted: #eceef2;
+  --muted-foreground: #5b6472;
+  --border: #d9dde4;
+  --primary: #2563eb;
+  --primary-foreground: #ffffff;
+  --accent: #e8eefc;
+  --accent-foreground: #1e3a8a;
+}
+
+.dark {
+  --background: #0e1116;
+  --foreground: #e6e9ee;
+  --card: #151a21;
+  --muted: #1c222b;
+  --muted-foreground: #8b95a5;
+  --border: #262d38;
+  --primary: #4f8cff;
+  --primary-foreground: #0b1020;
+  --accent: #1a2540;
+  --accent-foreground: #cfe0ff;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: Inter, system-ui, sans-serif;
+}

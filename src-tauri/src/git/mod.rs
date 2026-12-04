@@ -1,6 +1,7 @@
 //! Git driven through the `git` CLI, so behavior matches what the user sees in their own terminal.
 //! Every call passes an argument array; nothing is ever interpolated into a shell string.
 
+pub mod diff;
 pub mod funnel;
 pub mod save;
 #[cfg(test)]

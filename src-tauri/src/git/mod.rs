@@ -57,6 +57,46 @@ pub fn worktree_remove(repo: &Path, path: &Path) -> Result<(), GitError> {
     run_git(repo, &["worktree", "remove", &path]).map(|_| ())
 }
 
+/// Files and folders ignored by git that exist in the worktree (`.env`, `node_modules/`...).
+/// `git worktree remove` deletes them without any warning, so Save must look at this list first.
+pub fn ignored_paths(worktree: &Path) -> Result<Vec<String>, GitError> {
+    let out = run_git(
+        worktree,
+        &[
+            "ls-files",
+            "--others",
+            "--ignored",
+            "--exclude-standard",
+            "--directory",
+        ],
+    )?;
+    Ok(out.lines().map(str::to_owned).collect())
+}
+
+/// Why a guarded remove did not happen.
+#[derive(Debug)]
+pub enum RemoveError {
+    /// Ignored files would be deleted and the caller has not accepted that loss.
+    IgnoredFiles(Vec<String>),
+    Git(GitError),
+}
+
+/// Removes a worktree, but refuses while ignored files exist unless `accept_ignored_loss` is set,
+/// so a `.env` is never lost silently. Uncommitted work is still refused by git itself.
+pub fn worktree_remove_guarded(
+    repo: &Path,
+    path: &Path,
+    accept_ignored_loss: bool,
+) -> Result<(), RemoveError> {
+    if !accept_ignored_loss {
+        let ignored = ignored_paths(path).map_err(RemoveError::Git)?;
+        if !ignored.is_empty() {
+            return Err(RemoveError::IgnoredFiles(ignored));
+        }
+    }
+    worktree_remove(repo, path).map_err(RemoveError::Git)
+}
+
 /// `git status --porcelain` of a worktree: empty means clean.
 pub fn status_porcelain(worktree: &Path) -> Result<String, GitError> {
     run_git(worktree, &["status", "--porcelain"])
@@ -160,5 +200,70 @@ mod tests {
 
         assert!(status_porcelain(&path).unwrap().is_empty());
         worktree_remove(repo.path(), &path).unwrap();
+    }
+
+    fn repo_ignoring_env_and_node_modules() -> TempDir {
+        let dir = TempDir::new().unwrap();
+        run_git(dir.path(), &["init", "-b", "main"]).unwrap();
+        run_git(dir.path(), &["config", "user.email", "test@example.com"]).unwrap();
+        run_git(dir.path(), &["config", "user.name", "Test"]).unwrap();
+        run_git(dir.path(), &["config", "commit.gpgsign", "false"]).unwrap();
+        fs::write(dir.path().join(".gitignore"), ".env\nnode_modules/\n").unwrap();
+        fs::write(dir.path().join("a.txt"), "a").unwrap();
+        run_git(dir.path(), &["add", "-A"]).unwrap();
+        run_git(dir.path(), &["commit", "-m", "init"]).unwrap();
+        dir
+    }
+
+    fn add_ignored_files(path: &Path) {
+        fs::write(path.join(".env"), "SECRET=1").unwrap();
+        fs::create_dir(path.join("node_modules")).unwrap();
+        fs::write(path.join("node_modules").join("dep.js"), "x").unwrap();
+    }
+
+    #[test]
+    fn lists_ignored_files_and_folders() {
+        let repo = repo_ignoring_env_and_node_modules();
+        let wt = TempDir::new().unwrap();
+        let path = wt.path().join("one");
+        worktree_add_new(repo.path(), "main", "feature/x", &path).unwrap();
+        assert!(ignored_paths(&path).unwrap().is_empty());
+
+        add_ignored_files(&path);
+
+        let mut ignored = ignored_paths(&path).unwrap();
+        ignored.sort();
+        assert_eq!(ignored, vec![".env", "node_modules/"]);
+    }
+
+    #[test]
+    fn the_guarded_remove_refuses_to_delete_ignored_files_silently() {
+        let repo = repo_ignoring_env_and_node_modules();
+        let wt = TempDir::new().unwrap();
+        let path = wt.path().join("one");
+        worktree_add_new(repo.path(), "main", "feature/x", &path).unwrap();
+        add_ignored_files(&path);
+
+        match worktree_remove_guarded(repo.path(), &path, false) {
+            Err(RemoveError::IgnoredFiles(list)) => assert_eq!(list.len(), 2),
+            other => panic!("expected the ignored files to be reported, got {other:?}"),
+        }
+        assert!(path.join(".env").exists(), "nothing was deleted");
+    }
+
+    #[test]
+    fn the_guarded_remove_proceeds_once_the_loss_is_accepted_or_there_is_nothing_to_lose() {
+        let repo = repo_ignoring_env_and_node_modules();
+        let wt = TempDir::new().unwrap();
+        let clean = wt.path().join("clean");
+        worktree_add_new(repo.path(), "main", "feature/clean", &clean).unwrap();
+        worktree_remove_guarded(repo.path(), &clean, false).unwrap();
+        assert!(!clean.exists());
+
+        let with_env = wt.path().join("with-env");
+        worktree_add_new(repo.path(), "main", "feature/env", &with_env).unwrap();
+        add_ignored_files(&with_env);
+        worktree_remove_guarded(repo.path(), &with_env, true).unwrap();
+        assert!(!with_env.exists());
     }
 }

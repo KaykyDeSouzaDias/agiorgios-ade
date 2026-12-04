@@ -9,7 +9,7 @@ vi.mock("@/features/terminals/TerminalPane", () => ({
 describe("App", () => {
   it("shows the app name and one terminal", () => {
     render(<App />);
-    expect(screen.getByText("Agiorgios")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Agiorgios" })).toBeInTheDocument();
     expect(screen.getByTestId("terminal")).toBeInTheDocument();
   });
 });

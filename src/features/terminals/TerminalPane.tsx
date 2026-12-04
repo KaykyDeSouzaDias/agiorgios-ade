@@ -2,6 +2,7 @@ import { FitAddon } from "@xterm/addon-fit";
 import { Terminal } from "@xterm/xterm";
 import "@xterm/xterm/css/xterm.css";
 import { useEffect, useRef } from "react";
+import { terminalTheme } from "@/lib/terminalTheme";
 import { killPty, onPtyData, resizePty, spawnPty, writePty } from "@/lib/pty";
 
 interface TerminalPaneProps {
@@ -20,7 +21,7 @@ export function TerminalPane({ cwd }: TerminalPaneProps) {
       fontFamily: '"JetBrains Mono", Consolas, monospace',
       fontSize: 13,
       cursorBlink: true,
-      theme: { background: "#0e1116" },
+      theme: terminalTheme,
     });
     const fit = new FitAddon();
     term.loadAddon(fit);

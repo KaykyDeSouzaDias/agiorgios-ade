@@ -11,6 +11,7 @@ in `CONTEXT-MAP.md` at the repo root and in `docs/contexts/*/CONTEXT.md`; decisi
 @product-overview.md
 @architecture.md
 @conventions.md
+@design-system.md
 @testing.md
 @pull-requests.md
 @open-source.md

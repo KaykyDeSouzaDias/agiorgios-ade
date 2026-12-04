@@ -16,7 +16,7 @@ _Avoid_: Hard-coding `main`
 The repo folder stays on the base branch, untouched; every Session works in its own worktree.
 
 **Worktree**:
-A separate folder for one branch, sharing the repo's `.git`. Disposable. Path: `<root>\wt\<workspace-slug>\<repo>-<branch>` ([ADR 0010](../../adr/0010-store-and-worktree-path.md)).
+A separate folder for one branch, sharing the repo's `.git`. Disposable. Path: `<root>\wt\<workspace-slug>\<repo>-<branch>` ([ADR 0010](../../adr/0010-store-and-worktree-path.md)). The git funnel (`git/funnel.rs`, `git/save.rs`) computes it only through `store::paths::worktree_path`, taking the workspace slug and the repo path; `a/b` and `a-b` share a folder, so the second is refused with `pathExists`.
 
 **WIP commit**:
 `wip: <session name>`, made by the app on Save session when the folder is dirty. Undo before pushing with `git reset --soft HEAD~1`.

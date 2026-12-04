@@ -30,6 +30,9 @@ workspace can be renamed and branch names contain characters Windows forbids (`f
 6. **Schema v1 is synthetic and was never released.** `SCHEMA_VERSION` starts at 2 so the migration
    mechanism (one step per bump, applied to raw JSON) is exercised from the first commit by a fixture.
 
+The git funnel (New, Resume, Save) calls this single path function (`store::paths::worktree_path`, exposed
+`pub(crate)`) and nowhere else builds a worktree path.
+
 ## Known limitations
 
 - Two app instances writing at once can lose an update (last write wins); the app is single-instance by

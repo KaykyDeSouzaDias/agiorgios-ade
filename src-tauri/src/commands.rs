@@ -1,6 +1,11 @@
 //! The only surface exposed to the frontend. Keep it thin: validate, delegate, map errors to strings.
 
+use crate::git;
 use crate::git::diff::{self, ChangedFile, DiffError, FileDiff};
+use crate::git::funnel::{
+    FunnelError, NewSessionRequest, NewSessionResult, ResumeRequest, ResumeResult,
+};
+use crate::git::save::{HealthRequest, SaveError, SaveRequest, SaveResult, SessionHealth};
 use crate::pty::{PtyManager, default_shell};
 use crate::store::{
     NewSession, NewWorkspace, Session, SessionPatch, Store, StoreData, StoreError, Workspace,
@@ -63,6 +68,59 @@ pub fn pty_resize(
 #[tauri::command]
 pub fn pty_kill(manager: State<'_, PtyManager>, id: String) -> Result<(), String> {
     manager.kill(&id)
+}
+
+// --- Session git flow. Git is blocking (and Save sleeps between retries), so each command runs on
+// a blocking thread instead of the UI thread.
+
+async fn blocking<T, E>(
+    work: impl FnOnce() -> Result<T, E> + Send + 'static,
+    join_error: impl FnOnce(String) -> E,
+) -> Result<T, E>
+where
+    T: Send + 'static,
+    E: Send + 'static,
+{
+    tauri::async_runtime::spawn_blocking(work)
+        .await
+        .unwrap_or_else(|e| Err(join_error(e.to_string())))
+}
+
+#[tauri::command]
+pub async fn new_session(request: NewSessionRequest) -> Result<NewSessionResult, FunnelError> {
+    blocking(
+        move || git::funnel::new_session(&request),
+        |message| FunnelError::Git { message },
+    )
+    .await
+}
+
+#[tauri::command]
+pub async fn resume_session(request: ResumeRequest) -> Result<ResumeResult, FunnelError> {
+    blocking(
+        move || git::funnel::resume_session(&request),
+        |message| FunnelError::Git { message },
+    )
+    .await
+}
+
+/// The caller must have killed the session's process tree first.
+#[tauri::command]
+pub async fn save_session(request: SaveRequest) -> Result<SaveResult, SaveError> {
+    blocking(
+        move || git::save::save_session(&request),
+        |message| SaveError::Git { message },
+    )
+    .await
+}
+
+#[tauri::command]
+pub async fn session_health(request: HealthRequest) -> Result<SessionHealth, SaveError> {
+    blocking(
+        move || git::save::session_health(&request).map_err(SaveError::from),
+        |message| SaveError::Git { message },
+    )
+    .await
 }
 
 // Diff Panel: read-only. Each call runs on a blocking thread so polling never stalls the UI.

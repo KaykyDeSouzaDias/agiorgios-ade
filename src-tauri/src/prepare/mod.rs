@@ -5,8 +5,10 @@
 //! typed. It must only ever come from the user's own saved preset (app data), never from a file inside
 //! the repo, otherwise cloning a malicious repo would run its code on Resume.
 
+use crate::proc::{self, RunError};
 use std::path::Path;
 use std::process::Command;
+use std::time::Duration;
 
 /// Environment variable with the path of the main repo (the one that stays on its base branch).
 pub const REPO_ENV: &str = "AGIORGIOS_REPO";
@@ -28,23 +30,38 @@ fn shell(command: &str) -> Command {
     cmd
 }
 
+/// A hung `pnpm install` must not block Resume forever.
+const TIMEOUT: Duration = Duration::from_secs(10 * 60);
+/// Cap on the output kept from each stream.
+const MAX_OUTPUT: usize = 64 * 1024;
+
 /// Runs `command` in `worktree` with `AGIORGIOS_REPO` set to `main_repo`. An empty command is a no-op.
-/// Returns combined output; a non-zero exit becomes an error carrying that output.
+/// Returns combined output; a non-zero exit or a timeout (the process tree is killed) becomes an
+/// error carrying what was captured. Callers report it and still open the session (ADR 0008).
 pub fn run(worktree: &Path, main_repo: &Path, command: &str) -> Result<String, PrepareError> {
+    run_with_timeout(worktree, main_repo, command, TIMEOUT)
+}
+
+fn run_with_timeout(
+    worktree: &Path,
+    main_repo: &Path,
+    command: &str,
+    timeout: Duration,
+) -> Result<String, PrepareError> {
     if command.trim().is_empty() {
         return Ok(String::new());
     }
-    let output = shell(command)
-        .current_dir(worktree)
-        .env(REPO_ENV, main_repo)
-        .output()
-        .map_err(|e| PrepareError(format!("could not start the preparation command: {e}")))?;
-    let text = format!(
-        "{}{}",
-        String::from_utf8_lossy(&output.stdout),
-        String::from_utf8_lossy(&output.stderr)
-    );
-    if output.status.success() {
+    let mut cmd = shell(command);
+    cmd.current_dir(worktree).env(REPO_ENV, main_repo);
+    let output = proc::run(cmd, timeout, MAX_OUTPUT).map_err(|e| match e {
+        RunError::TimedOut => PrepareError(format!(
+            "preparation command timed out after {}s and was stopped",
+            timeout.as_secs()
+        )),
+        RunError::Spawn(e) => PrepareError(format!("could not start the preparation command: {e}")),
+    })?;
+    let text = format!("{}{}", output.stdout, output.stderr);
+    if output.success {
         Ok(text)
     } else {
         Err(PrepareError(format!(
@@ -96,5 +113,18 @@ mod tests {
         let error = run(dir.path(), dir.path(), FAIL).unwrap_err();
         assert!(error.0.contains("boom"), "{}", error.0);
         assert!(error.0.contains('3'), "{}", error.0);
+    }
+
+    #[cfg(windows)]
+    const SLEEP: &str = "Start-Sleep -Seconds 60";
+    #[cfg(not(windows))]
+    const SLEEP: &str = "sleep 60";
+
+    #[test]
+    fn a_hung_command_is_stopped_at_the_timeout() {
+        let dir = TempDir::new().unwrap();
+        let error =
+            run_with_timeout(dir.path(), dir.path(), SLEEP, Duration::from_secs(2)).unwrap_err();
+        assert!(error.0.contains("timed out"), "{}", error.0);
     }
 }

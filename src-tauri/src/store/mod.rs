@@ -6,7 +6,8 @@ mod file;
 mod migrate;
 mod model;
 mod ops;
-mod paths;
+// `pub(crate)`: the git funnel calls the single `worktree_path` function (ADR 0010).
+pub(crate) mod paths;
 mod validate;
 
 pub use error::StoreError;

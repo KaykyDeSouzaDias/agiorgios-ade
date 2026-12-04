@@ -1,11 +1,13 @@
 //! The only surface exposed to the frontend. Keep it thin: validate, delegate, map errors to strings.
 
+use crate::git::diff::{self, ChangedFile, DiffError, FileDiff};
 use crate::pty::{PtyManager, default_shell};
 use crate::store::{
     NewSession, NewWorkspace, Session, SessionPatch, Store, StoreData, StoreError, Workspace,
     WorkspacePatch,
 };
 use serde::Serialize;
+use std::path::Path;
 use tauri::{AppHandle, Emitter, State};
 
 #[derive(Clone, Serialize)]
@@ -61,6 +63,35 @@ pub fn pty_resize(
 #[tauri::command]
 pub fn pty_kill(manager: State<'_, PtyManager>, id: String) -> Result<(), String> {
     manager.kill(&id)
+}
+
+// Diff Panel: read-only. Each call runs on a blocking thread so polling never stalls the UI.
+
+async fn blocking_diff<T: Send + 'static>(
+    job: impl FnOnce() -> Result<T, DiffError> + Send + 'static,
+) -> Result<T, DiffError> {
+    tauri::async_runtime::spawn_blocking(job)
+        .await
+        .map_err(|e| DiffError::Git(format!("diff task failed: {e}")))?
+}
+
+#[tauri::command]
+pub async fn diff_changed_files(worktree: String) -> Result<Vec<ChangedFile>, DiffError> {
+    blocking_diff(move || diff::changed_files(Path::new(&worktree))).await
+}
+
+#[tauri::command]
+pub async fn diff_file(
+    worktree: String,
+    path: String,
+    old_path: Option<String>,
+) -> Result<FileDiff, DiffError> {
+    blocking_diff(move || diff::file_diff(Path::new(&worktree), &path, old_path.as_deref())).await
+}
+
+#[tauri::command]
+pub async fn diff_fingerprint(worktree: String) -> Result<String, DiffError> {
+    blocking_diff(move || diff::fingerprint(Path::new(&worktree))).await
 }
 
 // --- store: workspaces and sessions (one block, to ease merges) -------------------------------

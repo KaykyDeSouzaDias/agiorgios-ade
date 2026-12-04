@@ -1,6 +1,10 @@
 //! The only surface exposed to the frontend. Keep it thin: validate, delegate, map errors to strings.
 
 use crate::pty::{PtyManager, default_shell};
+use crate::store::{
+    NewSession, NewWorkspace, Session, SessionPatch, Store, StoreData, StoreError, Workspace,
+    WorkspacePatch,
+};
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, State};
 
@@ -57,4 +61,65 @@ pub fn pty_resize(
 #[tauri::command]
 pub fn pty_kill(manager: State<'_, PtyManager>, id: String) -> Result<(), String> {
     manager.kill(&id)
+}
+
+// --- store: workspaces and sessions (one block, to ease merges) -------------------------------
+
+#[tauri::command]
+pub fn store_snapshot(store: State<'_, Store>) -> Result<StoreData, StoreError> {
+    store.snapshot()
+}
+
+#[tauri::command]
+pub fn store_create_workspace(
+    store: State<'_, Store>,
+    input: NewWorkspace,
+) -> Result<Workspace, StoreError> {
+    store.create_workspace(input)
+}
+
+#[tauri::command]
+pub fn store_update_workspace(
+    store: State<'_, Store>,
+    id: String,
+    patch: WorkspacePatch,
+) -> Result<Workspace, StoreError> {
+    store.update_workspace(&id, patch)
+}
+
+#[tauri::command]
+pub fn store_delete_workspace(store: State<'_, Store>, id: String) -> Result<(), StoreError> {
+    store.delete_workspace(&id)
+}
+
+#[tauri::command]
+pub fn store_create_session(
+    store: State<'_, Store>,
+    input: NewSession,
+) -> Result<Session, StoreError> {
+    store.create_session(input)
+}
+
+#[tauri::command]
+pub fn store_update_session(
+    store: State<'_, Store>,
+    id: String,
+    patch: SessionPatch,
+) -> Result<Session, StoreError> {
+    store.update_session(&id, patch)
+}
+
+#[tauri::command]
+pub fn store_delete_session(store: State<'_, Store>, id: String) -> Result<(), StoreError> {
+    store.delete_session(&id)
+}
+
+#[tauri::command]
+pub fn store_worktree_path(
+    store: State<'_, Store>,
+    session_id: String,
+) -> Result<String, StoreError> {
+    store
+        .worktree_path(&session_id)
+        .map(|p| p.display().to_string())
 }

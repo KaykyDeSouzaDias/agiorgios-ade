@@ -1,0 +1,22 @@
+{
+  "_note": "Synthetic v1 file, never released: exercises the migration mechanism (ADR 0010).",
+  "schemaVersion": 1,
+  "workspaces": [
+    { "id": "w1", "name": "Work", "presets": [{ "name": "api", "path": "C:\\code\\api" }] },
+    { "id": "w2", "name": "work", "presets": [] }
+  ],
+  "sessions": [
+    {
+      "id": "s1",
+      "workspaceId": "w1",
+      "name": "rate limit",
+      "repo": "C:\\code\\api",
+      "branch": "feature/rate-limit",
+      "status": "saved",
+      "conversations": [{ "paneId": "p1", "id": "c1", "kind": "claude" }],
+      "notes": "keep the limiter in-memory",
+      "createdAt": 1700000000000,
+      "updatedAt": 1700000001000
+    }
+  ]
+}

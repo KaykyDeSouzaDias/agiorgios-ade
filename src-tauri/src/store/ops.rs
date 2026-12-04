@@ -1,0 +1,486 @@
+//! The store: every operation loads the file, applies one change and writes it back atomically.
+//! The file is small (references only), so there is no in-memory cache to drift from disk.
+
+use super::error::StoreError;
+use super::file;
+use super::model::*;
+use super::paths::{branch_key, repo_key, unique_slug, worktree_path};
+use super::validate;
+use std::path::PathBuf;
+use std::sync::Mutex;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::{SystemTime, UNIX_EPOCH};
+
+const FILE_NAME: &str = "store.json";
+
+fn now_ms() -> i64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |d| d.as_millis() as i64)
+}
+
+fn new_id(prefix: &str) -> String {
+    static COUNTER: AtomicU64 = AtomicU64::new(0);
+    let nanos = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |d| d.as_nanos());
+    let n = COUNTER.fetch_add(1, Ordering::Relaxed);
+    format!("{prefix}-{nanos:x}-{n:x}")
+}
+
+pub struct Store {
+    dir: PathBuf,
+    lock: Mutex<()>,
+}
+
+impl Store {
+    /// `dir` is the app data directory; it is created on first write.
+    pub fn new(dir: PathBuf) -> Self {
+        Self {
+            dir,
+            lock: Mutex::new(()),
+        }
+    }
+
+    fn path(&self) -> PathBuf {
+        self.dir.join(FILE_NAME)
+    }
+
+    fn read<T>(
+        &self,
+        f: impl FnOnce(&StoreData) -> Result<T, StoreError>,
+    ) -> Result<T, StoreError> {
+        let _guard = self.lock.lock().unwrap_or_else(|e| e.into_inner());
+        f(&file::read(&self.path())?)
+    }
+
+    /// Writes only when `f` succeeds.
+    fn mutate<T>(
+        &self,
+        f: impl FnOnce(&mut StoreData) -> Result<T, StoreError>,
+    ) -> Result<T, StoreError> {
+        let _guard = self.lock.lock().unwrap_or_else(|e| e.into_inner());
+        let mut data = file::read(&self.path())?;
+        let out = f(&mut data)?;
+        file::write(&self.path(), &data)?;
+        Ok(out)
+    }
+
+    pub fn snapshot(&self) -> Result<StoreData, StoreError> {
+        self.read(|data| Ok(data.clone()))
+    }
+
+    pub fn create_workspace(&self, input: NewWorkspace) -> Result<Workspace, StoreError> {
+        let name = validate::required("name", &input.name)?;
+        let presets = validate::presets(input.presets)?;
+        self.mutate(|data| {
+            let taken: Vec<String> = data.workspaces.iter().map(|w| w.slug.clone()).collect();
+            let workspace = Workspace {
+                id: new_id("ws"),
+                slug: unique_slug(&name, &taken),
+                name,
+                rule: input.rule,
+                presets,
+            };
+            data.workspaces.push(workspace.clone());
+            Ok(workspace)
+        })
+    }
+
+    pub fn update_workspace(
+        &self,
+        id: &str,
+        patch: WorkspacePatch,
+    ) -> Result<Workspace, StoreError> {
+        let name = patch
+            .name
+            .map(|n| validate::required("name", &n))
+            .transpose()?;
+        let presets = patch.presets.map(validate::presets).transpose()?;
+        self.mutate(|data| {
+            let ws = find_workspace(data, id)?;
+            if let Some(name) = name {
+                ws.name = name;
+            }
+            if let Some(rule) = patch.rule {
+                ws.rule = rule;
+            }
+            if let Some(presets) = presets {
+                ws.presets = presets;
+            }
+            Ok(ws.clone())
+        })
+    }
+
+    pub fn delete_workspace(&self, id: &str) -> Result<(), StoreError> {
+        self.mutate(|data| {
+            find_workspace(data, id)?;
+            let count = data
+                .sessions
+                .iter()
+                .filter(|s| s.workspace_id == id)
+                .count();
+            if count > 0 {
+                return Err(StoreError::WorkspaceNotEmpty {
+                    session_count: count,
+                });
+            }
+            data.workspaces.retain(|w| w.id != id);
+            Ok(())
+        })
+    }
+
+    pub fn create_session(&self, input: NewSession) -> Result<Session, StoreError> {
+        let name = validate::required("name", &input.name)?;
+        let repo = validate::required("repo", &input.repo)?;
+        let branch = validate::branch("branch", &input.branch)?;
+        let base_branch = validate::branch("baseBranch", &input.base_branch)?;
+        self.mutate(|data| {
+            find_workspace(data, &input.workspace_id)?;
+            let taken = data.sessions.iter().find(|s| {
+                repo_key(&s.repo) == repo_key(&repo) && branch_key(&s.branch) == branch_key(&branch)
+            });
+            if let Some(existing) = taken {
+                return Err(StoreError::BranchTaken {
+                    session_id: existing.id.clone(),
+                });
+            }
+            let now = now_ms();
+            let session = Session {
+                id: new_id("s"),
+                workspace_id: input.workspace_id,
+                name,
+                repo,
+                branch,
+                base_branch,
+                status: SessionStatus::Active,
+                conversations: Vec::new(),
+                notes: String::new(),
+                created_at: now,
+                updated_at: now,
+            };
+            data.sessions.push(session.clone());
+            Ok(session)
+        })
+    }
+
+    pub fn update_session(&self, id: &str, patch: SessionPatch) -> Result<Session, StoreError> {
+        let name = patch
+            .name
+            .map(|n| validate::required("name", &n))
+            .transpose()?;
+        if let Some(refs) = &patch.conversations {
+            validate::conversations(refs)?;
+        }
+        self.mutate(|data| {
+            let session = data
+                .sessions
+                .iter_mut()
+                .find(|s| s.id == id)
+                .ok_or_else(|| StoreError::not_found("session", id))?;
+            if let Some(name) = name {
+                session.name = name;
+            }
+            if let Some(status) = patch.status {
+                session.status = status;
+            }
+            if let Some(conversations) = patch.conversations {
+                session.conversations = conversations;
+            }
+            if let Some(notes) = patch.notes {
+                session.notes = notes;
+            }
+            session.updated_at = now_ms();
+            Ok(session.clone())
+        })
+    }
+
+    /// Forgets the session; the branch and its commits stay in git.
+    pub fn delete_session(&self, id: &str) -> Result<(), StoreError> {
+        self.mutate(|data| {
+            let before = data.sessions.len();
+            data.sessions.retain(|s| s.id != id);
+            if data.sessions.len() == before {
+                return Err(StoreError::not_found("session", id));
+            }
+            Ok(())
+        })
+    }
+
+    /// Where the session's worktree lives (or will live): `<data dir>\wt\<workspace>\<repo>-<branch>`.
+    pub fn worktree_path(&self, session_id: &str) -> Result<PathBuf, StoreError> {
+        self.read(|data| {
+            let session = data
+                .sessions
+                .iter()
+                .find(|s| s.id == session_id)
+                .ok_or_else(|| StoreError::not_found("session", session_id))?;
+            let ws = data
+                .workspaces
+                .iter()
+                .find(|w| w.id == session.workspace_id)
+                .ok_or_else(|| StoreError::not_found("workspace", &session.workspace_id))?;
+            Ok(worktree_path(
+                &self.dir,
+                &ws.slug,
+                &session.repo,
+                &session.branch,
+            ))
+        })
+    }
+}
+
+fn find_workspace<'a>(data: &'a mut StoreData, id: &str) -> Result<&'a mut Workspace, StoreError> {
+    data.workspaces
+        .iter_mut()
+        .find(|w| w.id == id)
+        .ok_or_else(|| StoreError::not_found("workspace", id))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use tempfile::{TempDir, tempdir};
+
+    fn store() -> (TempDir, Store) {
+        let dir = tempdir().unwrap();
+        let store = Store::new(dir.path().to_path_buf());
+        (dir, store)
+    }
+
+    fn new_ws(name: &str) -> NewWorkspace {
+        NewWorkspace {
+            name: name.into(),
+            rule: WorkspaceRule::Careful,
+            presets: vec![],
+        }
+    }
+
+    fn new_session(ws: &Workspace, repo: &str, branch: &str) -> NewSession {
+        NewSession {
+            workspace_id: ws.id.clone(),
+            name: "task".into(),
+            repo: repo.into(),
+            branch: branch.into(),
+            base_branch: "main".into(),
+        }
+    }
+
+    #[test]
+    fn data_survives_a_new_store_instance() {
+        let (dir, store) = store();
+        let ws = store.create_workspace(new_ws("Work")).unwrap();
+        store
+            .create_session(new_session(&ws, "C:\\api", "feat/x"))
+            .unwrap();
+        let reopened = Store::new(dir.path().to_path_buf()).snapshot().unwrap();
+        assert_eq!(reopened.workspaces.len(), 1);
+        assert_eq!(reopened.sessions[0].status, SessionStatus::Active);
+        assert_eq!(reopened.schema_version, SCHEMA_VERSION);
+    }
+
+    #[test]
+    fn workspace_update_validates_and_keeps_the_slug() {
+        let (_d, store) = store();
+        let ws = store.create_workspace(new_ws("Work")).unwrap();
+        let patch = WorkspacePatch {
+            name: Some("Job".into()),
+            rule: Some(WorkspaceRule::Free),
+            presets: Some(vec![Preset {
+                name: "api".into(),
+                path: "C:\\api".into(),
+                preparation_command: Some("pnpm install".into()),
+            }]),
+        };
+        let updated = store.update_workspace(&ws.id, patch).unwrap();
+        assert_eq!(
+            (updated.name.as_str(), updated.slug.as_str()),
+            ("Job", "work")
+        );
+        assert_eq!(updated.rule, WorkspaceRule::Free);
+        let blank = WorkspacePatch {
+            name: Some(" ".into()),
+            ..Default::default()
+        };
+        assert!(matches!(
+            store.update_workspace(&ws.id, blank),
+            Err(StoreError::Validation { .. })
+        ));
+        assert!(matches!(
+            store.update_workspace("nope", WorkspacePatch::default()),
+            Err(StoreError::NotFound { .. })
+        ));
+    }
+
+    #[test]
+    fn same_named_workspaces_get_distinct_slugs() {
+        let (_d, store) = store();
+        let a = store.create_workspace(new_ws("Work")).unwrap();
+        let b = store.create_workspace(new_ws("work")).unwrap();
+        assert_ne!(a.slug, b.slug);
+    }
+
+    #[test]
+    fn a_session_needs_an_existing_workspace() {
+        let (_d, store) = store();
+        let ghost = Workspace {
+            id: "ghost".into(),
+            name: "x".into(),
+            slug: "x".into(),
+            rule: WorkspaceRule::Free,
+            presets: vec![],
+        };
+        let err = store
+            .create_session(new_session(&ghost, "C:\\api", "b"))
+            .unwrap_err();
+        assert!(matches!(err, StoreError::NotFound { .. }));
+    }
+
+    #[test]
+    fn a_branch_has_at_most_one_session_per_repo() {
+        let (_d, store) = store();
+        let ws = store.create_workspace(new_ws("Work")).unwrap();
+        let other = store.create_workspace(new_ws("Home")).unwrap();
+        let first = store
+            .create_session(new_session(&ws, "C:\\api", "feat/x"))
+            .unwrap();
+        // Even from another workspace, with different path spelling and a colliding folder name.
+        for (w, repo, branch) in [(&other, "c:/API/", "feat/x"), (&ws, "C:\\api", "feat-x")] {
+            let err = store
+                .create_session(new_session(w, repo, branch))
+                .unwrap_err();
+            assert_eq!(
+                err,
+                StoreError::BranchTaken {
+                    session_id: first.id.clone()
+                }
+            );
+        }
+        store
+            .create_session(new_session(&ws, "C:\\web", "feat/x"))
+            .unwrap();
+        assert_eq!(store.snapshot().unwrap().sessions.len(), 2);
+    }
+
+    #[test]
+    fn session_update_stores_references_and_notes_only() {
+        let (_d, store) = store();
+        let ws = store.create_workspace(new_ws("Work")).unwrap();
+        let s = store
+            .create_session(new_session(&ws, "C:\\api", "b"))
+            .unwrap();
+        let patch = SessionPatch {
+            status: Some(SessionStatus::Saved),
+            notes: Some("todo".into()),
+            conversations: Some(vec![ConversationRef {
+                pane_id: "p1".into(),
+                id: "abc".into(),
+                kind: ConversationKind::Codex,
+            }]),
+            ..Default::default()
+        };
+        let updated = store.update_session(&s.id, patch).unwrap();
+        assert_eq!(updated.status, SessionStatus::Saved);
+        assert_eq!(updated.conversations[0].kind, ConversationKind::Codex);
+        assert!(updated.updated_at >= s.created_at);
+        let dup = SessionPatch {
+            conversations: Some(vec![
+                ConversationRef {
+                    pane_id: "p".into(),
+                    id: "1".into(),
+                    kind: ConversationKind::Claude,
+                },
+                ConversationRef {
+                    pane_id: "p".into(),
+                    id: "2".into(),
+                    kind: ConversationKind::Claude,
+                },
+            ]),
+            ..Default::default()
+        };
+        assert!(store.update_session(&s.id, dup).is_err());
+        assert!(
+            store
+                .update_session("nope", SessionPatch::default())
+                .is_err()
+        );
+    }
+
+    #[test]
+    fn deleting_a_session_frees_its_branch_and_workspaces_need_to_be_empty() {
+        let (_d, store) = store();
+        let ws = store.create_workspace(new_ws("Work")).unwrap();
+        let s = store
+            .create_session(new_session(&ws, "C:\\api", "b"))
+            .unwrap();
+        assert_eq!(
+            store.delete_workspace(&ws.id),
+            Err(StoreError::WorkspaceNotEmpty { session_count: 1 })
+        );
+        store.delete_session(&s.id).unwrap();
+        assert!(matches!(
+            store.delete_session(&s.id),
+            Err(StoreError::NotFound { .. })
+        ));
+        store
+            .create_session(new_session(&ws, "C:\\api", "b"))
+            .unwrap();
+        let s2 = store.snapshot().unwrap().sessions.remove(0);
+        store.delete_session(&s2.id).unwrap();
+        store.delete_workspace(&ws.id).unwrap();
+        assert!(store.snapshot().unwrap().workspaces.is_empty());
+    }
+
+    #[test]
+    fn worktree_path_uses_the_slug_and_survives_renames() {
+        let (dir, store) = store();
+        let ws = store.create_workspace(new_ws("Work")).unwrap();
+        let s = store
+            .create_session(new_session(&ws, "C:\\code\\api", "feature/rate-limit"))
+            .unwrap();
+        let expected = dir
+            .path()
+            .join("wt")
+            .join("work")
+            .join("api-feature-rate-limit");
+        assert_eq!(store.worktree_path(&s.id).unwrap(), expected);
+        let rename = WorkspacePatch {
+            name: Some("Renamed".into()),
+            ..Default::default()
+        };
+        store.update_workspace(&ws.id, rename).unwrap();
+        assert_eq!(store.worktree_path(&s.id).unwrap(), expected);
+        assert!(store.worktree_path("nope").is_err());
+    }
+
+    #[test]
+    fn a_corrupt_file_surfaces_as_a_typed_error_then_recovers() {
+        let (dir, store) = store();
+        std::fs::write(dir.path().join(FILE_NAME), "garbage").unwrap();
+        assert!(matches!(store.snapshot(), Err(StoreError::Corrupt { .. })));
+        let backups = std::fs::read_dir(dir.path())
+            .unwrap()
+            .filter(|e| {
+                e.as_ref()
+                    .unwrap()
+                    .file_name()
+                    .to_string_lossy()
+                    .ends_with(".bak")
+            })
+            .count();
+        assert_eq!(backups, 1);
+        assert!(store.snapshot().unwrap().workspaces.is_empty());
+    }
+
+    #[test]
+    fn migrates_a_v1_file_on_load_and_writes_it_back_as_current() {
+        let (dir, store) = store();
+        let v1 = include_str!("fixtures/store_v1.json");
+        std::fs::write(dir.path().join(FILE_NAME), v1).unwrap();
+        let data = store.snapshot().unwrap();
+        assert_eq!(data.sessions.len(), 1);
+        store.create_workspace(new_ws("Extra")).unwrap();
+        let on_disk = std::fs::read_to_string(dir.path().join(FILE_NAME)).unwrap();
+        assert!(on_disk.contains(&format!("\"schemaVersion\": {SCHEMA_VERSION}")));
+    }
+}

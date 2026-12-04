@@ -56,8 +56,23 @@ pane subscribed to `pty-data` only after `spawn` returned, so the query was emit
 One terminal won the race, several lost it. `pty.ts` now has one listener started before the first spawn
 and buffers output for terminals that have not subscribed yet.
 
-Ideas if CPU becomes the problem (not measured): coalesce output chunks on the Rust side (~16 ms) before
-emitting, stop writing to terminals that are not visible and replay on show, cap scrollback.
+### What can be reduced
+
+Where the memory goes with 5 idle terminals (private MB): shells 267, WebView2 229, conhost 7, app 5. At 10
+terminals the shells are ~70% of the total, so the biggest lever is the shell, not the app.
+
+| Lever                                    | Measured                                              | Verdict                                                 |
+| ---------------------------------------- | ----------------------------------------------------- | ------------------------------------------------------- |
+| Shell: `cmd.exe` vs `powershell.exe` 5.1 | 6.7 MB vs 57 MB per idle process                      | Real, but it is the user's choice of shell              |
+| WebView2 `--in-process-gpu`              | 229 -> 209 MB (-20 MB, one process fewer)             | Small; a GPU crash would take the whole UI. Not adopted |
+| WebView2 `--renderer-process-limit=1`    | 229 -> 233 MB                                         | No effect                                               |
+| `@xterm/addon-webgl`                     | no CPU gain (83 s vs 87 s at 10 terminals under load) | Not adopted                                             |
+
+Not measured, ordered by expected value: (1) keep the shell the user already uses but let a terminal pick a
+lighter one (`cmd`, or `pwsh` if installed); (2) unmount xterm for terminals that are not on screen while the
+PTY keeps running, with the Rust side holding a bounded replay buffer, which cuts both WebView2 memory and CPU
+for hidden terminals; (3) coalesce output chunks on the Rust side (~16 ms) before emitting; (4) cap scrollback.
+Do (2) and (3) when there is a real tab layout to hide terminals behind, not before.
 
 ## 3. Removing a folder in use
 
@@ -87,3 +102,8 @@ In a worktree with an ignored `.env` and `node_modules/`:
 (a) list the ignored files that will be lost and ask; (b) a per-repo list of paths to copy out and back;
 (c) a per-repo preparation command run on every resume (`pnpm install`, copy `.env` from the main repo).
 Recommendation: (c) plus (a) as a safety net.
+
+**Applied** ([ADR 0008](../adr/0008-ignored-files-and-preparation-command.md)): `git::ignored_paths` and
+`git::worktree_remove_guarded` refuse to remove while ignored files exist unless the loss is accepted, and
+`prepare::run` executes the per-repo preparation command in the new worktree (`AGIORGIOS_REPO` points at the
+main repo). Tested against real repos and a real shell; the UI and persistence that use them come with Save.

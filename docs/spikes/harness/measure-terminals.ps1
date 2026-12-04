@@ -1,15 +1,17 @@
 # SPIKE: memory of the whole process tree of the app with N real terminals.
-# Usage: pwsh scripts/spikes/measure-terminals.ps1 -Terminals 5 [-Load "<shell command>"] [-Seconds 20]
+# Usage: pwsh docs/spikes/harness/measure-terminals.ps1 -Terminals 5 [-Load "<shell command>"] [-Seconds 20]
 param(
   [int]$Terminals = 1,
   [string]$Load = "",
   [int]$Seconds = 20,
-  [string]$Exe = "$PSScriptRoot\..\..\src-tauri\target\release\agiorgios.exe"
+  [string]$Exe = "$PSScriptRoot\..\..\..\src-tauri\target\release\agiorgios.exe"
 )
 
 $env:AGIORGIOS_SPIKE_TERMINALS = "$Terminals"
 $env:AGIORGIOS_SPIKE_LOAD = $Load
+if (-not (Test-Path $Exe)) { throw "App not found: $Exe (build it first)" }
 $app = Start-Process -FilePath (Resolve-Path $Exe) -PassThru
+if (-not $app) { throw "The app did not start" }
 Start-Sleep -Seconds $Seconds
 
 function Get-Descendants([int]$RootId) {

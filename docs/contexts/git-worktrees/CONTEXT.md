@@ -26,7 +26,7 @@ A separate folder for one branch, sharing the repo's `.git`. Disposable. Path: `
 - New branch: `git pull --ff-only` (on the base) → `git worktree add -b <branch> <path> <base>`
 - Existing branch: `git worktree add <path> <branch>`
 - Recreate from remote: `git fetch` → `git worktree add --track -b <branch> <path> origin/<branch>`
-- Remove: `git worktree remove <path>` (git refuses dirty folders; the app WIP-commits first)
+- Remove: `git worktree remove <path>` (git refuses dirty folders; the app WIP-commits first). Git deletes ignored files silently, so the app first lists them (`ignored_paths`) and removes through `worktree_remove_guarded`, which refuses until the loss is accepted. Terminals must be killed and have exited before removing (a live process turns the removal into a half-removed folder).
 - Push (user, manual): `git push -u origin <branch>` from inside the worktree
 
 ## Rules

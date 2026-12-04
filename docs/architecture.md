@@ -65,5 +65,7 @@ Details and numbers in [docs/spikes/2026-12-technical-risks.md](spikes/2026-12-t
 3. **Removing a folder in use**: git half-removes it (unregisters, then fails with "Permission denied").
    Kill the session's whole process tree, wait for exit, then remove; retry on "Permission denied".
    Processes spawned by the shell (dev servers) still need a job object: open until Save is built.
-4. **Gitignored files** are deleted **silently** by `git worktree remove`. Save must not do that blindly:
-   decide between warning, a per-repo preserve list and a per-repo preparation command (recommended).
+4. **Gitignored files** are deleted **silently** by `git worktree remove`. Resolved in the Rust layer
+   ([ADR 0008](adr/0008-ignored-files-and-preparation-command.md)): the guarded remove refuses until the user
+   accepts the listed loss, and a per-repo preparation command restores `.env` and dependencies on Resume.
+   The Save dialog and the preset field still have to be built.

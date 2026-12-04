@@ -1,0 +1,143 @@
+import { invoke } from "@tauri-apps/api/core";
+
+/** Where the session's branch comes from. */
+type BranchSource = { kind: "new" } | { kind: "existing" } | { kind: "remote"; remote: string };
+
+export interface NewSessionRequest {
+  /** The main repo folder; it stays on the base branch. */
+  repo: string;
+  /** The app's root folder; worktrees go under `<root>\wt\<workspace>`. */
+  root: string;
+  workspace: string;
+  /** Always typed by the user, never defaulted. */
+  base: string;
+  branch: string;
+  source?: BranchSource;
+  /** Open from the local base although `git pull --ff-only` failed. */
+  continueOnPullFailure?: boolean;
+}
+
+type PullOutcome = { kind: "ok" } | { kind: "skipped" } | { kind: "failed"; reason: string };
+
+export interface NewSessionResult {
+  worktree: string;
+  pull: PullOutcome;
+}
+
+/** Errors of New and Resume, as serialized by the Rust side. */
+type FunnelError =
+  | { kind: "invalidName"; name: string }
+  | { kind: "baseNotFound" }
+  | { kind: "repoNotOnBase"; current: string }
+  | { kind: "pullFailed"; reason: string }
+  | { kind: "branchExists" }
+  | { kind: "branchNotFound" }
+  | { kind: "branchCheckedOut"; path: string }
+  | { kind: "pathExists"; path: string }
+  | { kind: "git"; message: string };
+
+export interface ResumeRequest {
+  repo: string;
+  root: string;
+  workspace: string;
+  branch: string;
+  /** Used only when the local branch is gone. */
+  remote?: string;
+  /** The user's own preset command (never read from the repo); empty means none. */
+  prepareCommand?: string;
+}
+
+type PrepareOutcome =
+  { kind: "skipped" } | { kind: "ok"; output: string } | { kind: "failed"; reason: string };
+
+export interface ResumeResult {
+  worktree: string;
+  prepare: PrepareOutcome;
+}
+
+export interface SaveRequest {
+  repo: string;
+  worktree: string;
+  /** Used for the WIP commit message `wip: <name>`. */
+  sessionName: string;
+  /** The user saw the list of ignored files that will be deleted and agreed. */
+  acceptIgnoredLoss?: boolean;
+}
+
+export interface SaveResult {
+  /** A WIP commit was made. */
+  committed: boolean;
+}
+
+type SaveError =
+  | { kind: "ignoredFiles"; paths: string[] }
+  | { kind: "notAWorktree"; path: string }
+  | { kind: "git"; message: string };
+
+export interface HealthRequest {
+  repo: string;
+  worktree: string;
+  branch: string;
+  /** Current time in Unix seconds. */
+  nowUnix: number;
+}
+
+export interface SessionHealth {
+  worktreeExists: boolean;
+  /** The repo has a remote configured. */
+  hasRemote: boolean;
+  sizeBytes: number;
+  dirty: boolean;
+  unpushedCommits: number;
+  /** `hasRemote` and nothing unpushed, judged from local remote-tracking refs (no fetch). */
+  pushed: boolean;
+  daysIdle: number;
+}
+
+/** Pull the base, then open the worktree. Rejects with a {@link FunnelError}. */
+export function newSession(request: NewSessionRequest): Promise<NewSessionResult> {
+  return invoke<NewSessionResult>("new_session", { request });
+}
+
+/** Recreate the worktree at the same path and run the preparation command. No pull. */
+export function resumeSession(request: ResumeRequest): Promise<ResumeResult> {
+  return invoke<ResumeResult>("resume_session", { request });
+}
+
+/** Kill the session's process tree first. Rejects with a {@link SaveError}. */
+export function saveSession(request: SaveRequest): Promise<SaveResult> {
+  return invoke<SaveResult>("save_session", { request });
+}
+
+/** Read-only facts for the cleanup list. */
+export function sessionHealth(request: HealthRequest): Promise<SessionHealth> {
+  return invoke<SessionHealth>("session_health", { request });
+}
+
+const FUNNEL_ERROR_KINDS = [
+  "invalidName",
+  "baseNotFound",
+  "repoNotOnBase",
+  "pullFailed",
+  "branchExists",
+  "branchNotFound",
+  "branchCheckedOut",
+  "pathExists",
+  "git",
+];
+
+function kindOf(error: unknown): unknown {
+  return typeof error === "object" && error !== null
+    ? (error as { kind?: unknown }).kind
+    : undefined;
+}
+
+/** Narrows what a rejected New/Resume call carries (it is `unknown` in a `catch`). */
+export function isFunnelError(error: unknown): error is FunnelError {
+  return typeof kindOf(error) === "string" && FUNNEL_ERROR_KINDS.includes(kindOf(error) as string);
+}
+
+/** Narrows what a rejected Save/Health call carries. */
+export function isSaveError(error: unknown): error is SaveError {
+  return ["ignoredFiles", "notAWorktree", "git"].includes(kindOf(error) as string);
+}

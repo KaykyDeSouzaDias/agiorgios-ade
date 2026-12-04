@@ -1,9 +1,7 @@
 mod commands;
-// Tested but not yet exposed as commands: the sessions feature wires them next.
-#[allow(dead_code)]
 mod git;
-#[allow(dead_code)]
 mod prepare;
+mod proc;
 mod pty;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -15,6 +13,10 @@ pub fn run() {
             commands::pty_write,
             commands::pty_resize,
             commands::pty_kill,
+            commands::new_session,
+            commands::resume_session,
+            commands::save_session,
+            commands::session_health,
         ])
         .run(tauri::generate_context!())
         .expect("error while running the Agiorgios application");

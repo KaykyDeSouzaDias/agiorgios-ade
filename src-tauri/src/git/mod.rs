@@ -1,8 +1,16 @@
 //! Git driven through the `git` CLI, so behavior matches what the user sees in their own terminal.
 //! Every call passes an argument array; nothing is ever interpolated into a shell string.
 
+pub mod funnel;
+pub mod paths;
+pub mod save;
+#[cfg(test)]
+mod testutil;
+pub mod worktrees;
+
 use std::path::Path;
 use std::process::Command;
+use std::time::Duration;
 
 #[derive(Debug)]
 pub struct GitError(pub String);
@@ -15,11 +23,16 @@ impl std::fmt::Display for GitError {
 
 impl std::error::Error for GitError {}
 
+fn git_command(dir: &Path, args: &[&str]) -> Command {
+    let mut command = Command::new("git");
+    command.args(args).current_dir(dir);
+    crate::proc::no_window(&mut command);
+    command
+}
+
 /// Runs `git <args>` inside `dir` and returns trimmed stdout.
 pub fn run_git(dir: &Path, args: &[&str]) -> Result<String, GitError> {
-    let output = Command::new("git")
-        .args(args)
-        .current_dir(dir)
+    let output = git_command(dir, args)
         .output()
         .map_err(|e| GitError(format!("could not run git: {e}")))?;
     if output.status.success() {
@@ -28,6 +41,30 @@ pub fn run_git(dir: &Path, args: &[&str]) -> Result<String, GitError> {
         Err(GitError(
             String::from_utf8_lossy(&output.stderr).trim().to_string(),
         ))
+    }
+}
+
+/// Like [`run_git`] for commands that talk to a remote (`pull`, `fetch`): it must never wait for
+/// a password or an unknown-host prompt nobody can answer, and gives up after `timeout`.
+pub fn run_git_network(dir: &Path, args: &[&str], timeout: Duration) -> Result<String, GitError> {
+    let mut command = git_command(dir, args);
+    command
+        .env("GIT_TERMINAL_PROMPT", "0")
+        .env("GCM_INTERACTIVE", "never");
+    let user_ssh = std::env::var_os("GIT_SSH_COMMAND").is_some()
+        || run_git(dir, &["config", "--get", "core.sshCommand"]).is_ok();
+    if !user_ssh {
+        command.env("GIT_SSH_COMMAND", "ssh -o BatchMode=yes");
+    }
+    match crate::proc::run(command, timeout, 64 * 1024) {
+        Ok(out) if out.success => Ok(out.stdout.trim().to_string()),
+        Ok(out) => Err(GitError(out.stderr.trim().to_string())),
+        Err(crate::proc::RunError::TimedOut) => Err(GitError(format!(
+            "git {} timed out after {}s",
+            args.first().copied().unwrap_or(""),
+            timeout.as_secs()
+        ))),
+        Err(crate::proc::RunError::Spawn(e)) => Err(GitError(format!("could not run git: {e}"))),
     }
 }
 
@@ -63,6 +100,8 @@ pub fn ignored_paths(worktree: &Path) -> Result<Vec<String>, GitError> {
     let out = run_git(
         worktree,
         &[
+            "-c",
+            "core.quotePath=false",
             "ls-files",
             "--others",
             "--ignored",

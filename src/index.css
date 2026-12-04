@@ -3,44 +3,89 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/*
+ * Agiorgios design system tokens (docs/design-system.md, ADR 0009).
+ * Marble = light theme (:root). Nox = dark theme (.dark).
+ * Chromatic colors are panel fills only; text is pure black or white.
+ */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-card: var(--card);
-  --color-muted: var(--muted);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-border: var(--border);
-  --color-primary: var(--primary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
-  --radius-md: 0.5rem;
+  --color-*: initial;
+  --color-canvas: var(--canvas);
+  --color-ink: var(--ink);
+  --color-terminal: var(--terminal);
+  --color-crimson: var(--crimson);
+  --color-on-crimson: var(--on-crimson);
+  --color-gold: var(--gold);
+  --color-on-gold: var(--on-gold);
+  --color-steel: var(--steel);
+  --color-on-steel: var(--on-steel);
+  --color-marble: var(--marble);
+  --color-on-marble: var(--on-marble);
+  --color-on-terminal: var(--on-terminal);
+  --color-obsidian: var(--obsidian);
+  --color-on-obsidian: var(--on-obsidian);
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  --font-sans: Inter, "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", Consolas, monospace;
+
+  /* Type scale 15/18/23/35 with positive tracking that grows with size. */
+  --text-body: 15px;
+  --text-body--line-height: 1.4;
+  --text-body--letter-spacing: 0.01em;
+  --text-lead: 18px;
+  --text-lead--line-height: 1.35;
+  --text-lead--letter-spacing: 0.014em;
+  --text-title: 23px;
+  --text-title--line-height: 1.25;
+  --text-title--letter-spacing: 0.019em;
+  --text-display: 35px;
+  --text-display--line-height: 1.15;
+  --text-display--letter-spacing: 0.024em;
+
+  /* Base unit 6px; panel padding 25px; element gap 20px. */
+  --spacing: 6px;
+  --spacing-panel: 25px;
+  --spacing-element: 20px;
+
+  /* 0px panels, 5px buttons, pill tags only. */
+  --radius-*: initial;
+  --radius-none: 0px;
+  --radius-button: 5px;
+  --radius-pill: 9999px;
 }
 
 :root {
-  --background: #ffffff;
-  --foreground: #111418;
-  --card: #f6f7f9;
-  --muted: #eceef2;
-  --muted-foreground: #5b6472;
-  --border: #d9dde4;
-  --primary: #2563eb;
-  --primary-foreground: #ffffff;
-  --accent: #e8eefc;
-  --accent-foreground: #1e3a8a;
+  --canvas: #ffffff;
+  --ink: #000000;
+  --terminal: #0a0a0b;
+  --on-terminal: #ffffff;
+  --crimson: #b3202f;
+  --on-crimson: #ffffff;
+  --gold: #e3b23c;
+  --on-gold: #000000;
+  --steel: #a7b4c4;
+  --on-steel: #000000;
+  --marble: #f1ede4;
+  --on-marble: #000000;
+  --obsidian: #0a0a0b;
+  --on-obsidian: #ffffff;
 }
 
 .dark {
-  --background: #0e1116;
-  --foreground: #e6e9ee;
-  --card: #151a21;
-  --muted: #1c222b;
-  --muted-foreground: #8b95a5;
-  --border: #262d38;
-  --primary: #4f8cff;
-  --primary-foreground: #0b1020;
-  --accent: #1a2540;
-  --accent-foreground: #cfe0ff;
+  --canvas: #000000;
+  --ink: #ffffff;
+  --crimson: #8c1824;
+  --on-crimson: #ffffff;
+  --gold: #d9a92e;
+  --on-gold: #000000;
+  --steel: #3b4757;
+  --on-steel: #ffffff;
+  --marble: #e8e3d8;
+  --on-marble: #000000;
+  --obsidian: #14110f;
+  --on-obsidian: #ffffff;
 }
 
 html,
@@ -50,7 +95,20 @@ body,
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Inter, system-ui, sans-serif;
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+}
+
+/*
+ * Visible focus everywhere. The ring takes the text color of the surrounding surface
+ * (--surface-ink, set by Panel; the canvas default is --ink), which is at least 4.5:1 on that
+ * surface, so it meets the 3:1 non-text contrast rule even on a filled primary button.
+ */
+:focus-visible {
+  outline: 2px solid var(--surface-ink, var(--ink));
+  outline-offset: 2px;
 }

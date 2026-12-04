@@ -16,7 +16,7 @@ _Avoid_: Hard-coding `main`
 The repo folder stays on the base branch, untouched; every Session works in its own worktree.
 
 **Worktree**:
-A separate folder for one branch, sharing the repo's `.git`. Disposable. Path: `<root>\wt\<workspace>\<repo>-<branch>`.
+A separate folder for one branch, sharing the repo's `.git`. Disposable. Path: `<root>\wt\<workspace-slug>\<repo>-<branch>` ([ADR 0010](../../adr/0010-store-and-worktree-path.md)).
 
 **WIP commit**:
 `wip: <session name>`, made by the app on Save session when the folder is dirty. Undo before pushing with `git reset --soft HEAD~1`.

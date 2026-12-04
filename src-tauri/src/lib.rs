@@ -15,6 +15,9 @@ pub fn run() {
             commands::pty_write,
             commands::pty_resize,
             commands::pty_kill,
+            commands::diff_changed_files,
+            commands::diff_file,
+            commands::diff_fingerprint,
         ])
         .run(tauri::generate_context!())
         .expect("error while running the Agiorgios application");

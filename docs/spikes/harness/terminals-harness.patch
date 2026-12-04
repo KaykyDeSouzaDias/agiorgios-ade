@@ -1,0 +1,125 @@
+diff --git a/src-tauri/src/commands.rs b/src-tauri/src/commands.rs
+index 4874c86..08fc0c3 100644
+--- a/src-tauri/src/commands.rs
++++ b/src-tauri/src/commands.rs
+@@ -58,3 +58,21 @@ pub fn pty_resize(
+ pub fn pty_kill(manager: State<'_, PtyManager>, id: String) -> Result<(), String> {
+     manager.kill(&id)
+ }
++
++/// SPIKE (remove): terminal count and load command, read from the environment.
++#[derive(Clone, Serialize)]
++pub struct SpikeConfig {
++    terminals: u32,
++    load: String,
++}
++
++#[tauri::command]
++pub fn spike_config() -> SpikeConfig {
++    SpikeConfig {
++        terminals: std::env::var("AGIORGIOS_SPIKE_TERMINALS")
++            .ok()
++            .and_then(|v| v.parse().ok())
++            .unwrap_or(1),
++        load: std::env::var("AGIORGIOS_SPIKE_LOAD").unwrap_or_default(),
++    }
++}
+diff --git a/src-tauri/src/lib.rs b/src-tauri/src/lib.rs
+index 9c001fb..c0e0cd6 100644
+--- a/src-tauri/src/lib.rs
++++ b/src-tauri/src/lib.rs
+@@ -13,6 +13,7 @@ pub fn run() {
+             commands::pty_write,
+             commands::pty_resize,
+             commands::pty_kill,
++            commands::spike_config,
+         ])
+         .run(tauri::generate_context!())
+         .expect("error while running the Agiorgios application");
+diff --git a/src/App.tsx b/src/App.tsx
+index d3d9b7b..ef70738 100644
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -1,15 +1,30 @@
++import { useEffect, useState } from "react";
+ import { cn } from "@/lib/utils";
++import { spikeConfig } from "@/lib/pty";
+ import { TerminalPane } from "@/features/terminals/TerminalPane";
+ 
+-/** Skeleton shell: one real terminal. Sessions, workspaces and the diff panel come next. */
++/** SPIKE harness: N terminals in a grid, optionally running a load command. */
+ export default function App() {
++  const [config, setConfig] = useState<{ terminals: number; load: string } | null>(null);
++  useEffect(() => {
++    void spikeConfig().then(setConfig);
++  }, []);
++  const count = config?.terminals ?? 0;
++  const columns = Math.ceil(Math.sqrt(Math.max(count, 1)));
+   return (
+     <main className={cn("flex h-full flex-col")}>
+       <header className="flex h-10 items-center border-b border-border px-4 text-sm font-medium">
+-        Agiorgios
++        Agiorgios spike: {count} terminals
+       </header>
+-      <section className="min-h-0 flex-1 p-2">
+-        <TerminalPane />
++      <section
++        className="grid min-h-0 flex-1 gap-1 p-1"
++        style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}
++      >
++        {Array.from({ length: count }, (_, i) => (
++          <div key={i} className="min-h-0 min-w-0">
++            <TerminalPane initialInput={config?.load ? config.load + String.fromCharCode(13) : undefined} />
++          </div>
++        ))}
+       </section>
+     </main>
+   );
+diff --git a/src/features/terminals/TerminalPane.tsx b/src/features/terminals/TerminalPane.tsx
+index 27170fd..6d34c4b 100644
+--- a/src/features/terminals/TerminalPane.tsx
++++ b/src/features/terminals/TerminalPane.tsx
+@@ -6,10 +6,12 @@ import { killPty, onPtyData, resizePty, spawnPty, writePty } from "@/lib/pty";
+ 
+ interface TerminalPaneProps {
+   cwd?: string;
++  /** SPIKE: text typed into the shell right after it starts. */
++  initialInput?: string;
+ }
+ 
+ /** One real terminal: xterm.js on the front, a PTY on the Rust side. */
+-export function TerminalPane({ cwd }: TerminalPaneProps) {
++export function TerminalPane({ cwd, initialInput }: TerminalPaneProps) {
+   const host = useRef<HTMLDivElement>(null);
+ 
+   useEffect(() => {
+@@ -41,6 +43,7 @@ export function TerminalPane({ cwd }: TerminalPaneProps) {
+       unlisten = await onPtyData(id, (data) => term.write(data));
+       term.onData((data) => void writePty(id, data));
+       term.onResize(({ cols, rows }) => void resizePty(id, cols, rows));
++      if (initialInput) setTimeout(() => void writePty(id, initialInput), 1500);
+     })();
+ 
+     const observer = new ResizeObserver(() => fit.fit());
+@@ -53,7 +56,7 @@ export function TerminalPane({ cwd }: TerminalPaneProps) {
+       if (ptyId) void killPty(ptyId);
+       term.dispose();
+     };
+-  }, [cwd]);
++  }, [cwd, initialInput]);
+ 
+   return <div ref={host} className="h-full w-full" />;
+ }
+diff --git a/src/lib/pty.ts b/src/lib/pty.ts
+index c8bf451..a8a7a4a 100644
+--- a/src/lib/pty.ts
++++ b/src/lib/pty.ts
+@@ -67,3 +67,8 @@ export async function onPtyData(id: string, handler: Handler): Promise<UnlistenF
+   buffered.forEach(handler);
+   return () => release(id);
+ }
++
++/** SPIKE: terminal count and load command from the environment. */
++export function spikeConfig(): Promise<{ terminals: number; load: string }> {
++  return invoke("spike_config");
++}

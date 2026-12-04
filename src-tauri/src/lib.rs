@@ -1,7 +1,9 @@
 mod commands;
-// Tested but not yet exposed as commands: the sessions feature wires it next.
+// Tested but not yet exposed as commands: the sessions feature wires them next.
 #[allow(dead_code)]
 mod git;
+#[allow(dead_code)]
+mod prepare;
 mod pty;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]

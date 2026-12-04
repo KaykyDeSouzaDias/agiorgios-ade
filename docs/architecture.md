@@ -52,10 +52,20 @@ Sessions, workspaces and repo presets are versioned JSON files in the app data d
   open at once, the same branch refused in two worktrees, a dirty folder refused on remove, a WIP
   commit making it removable, and the folder reopened at the same path.
 
-## Open technical risks (first milestone)
+## Technical risks: results of the first spike
 
-1. **`claude --resume` after recreating the worktree at the same path** — Claude Code keys its history
-   by working directory. Must be confirmed with a real spike; if it fails, the session model needs another way to restore conversations.
-2. **Memory** with 1, 5 and 10 real ConPTY terminals.
-3. **Removing a folder in use on Windows** — terminals/processes must be closed before `git worktree remove`.
-4. **Gitignored files** (`.env`, `node_modules`) are lost with the worktree; a per-repo preparation script is likely needed on resume.
+Details and numbers in [docs/spikes/2026-12-technical-risks.md](spikes/2026-12-technical-risks.md).
+
+1. **Restoring `claude` conversations**: resolved. `claude --resume <id>` works from any directory, so the
+   app picks the id with `--session-id` and resumes by it ([ADR 0007](adr/0007-restore-by-session-id.md)).
+   The interactive TUI was not driven; add a test that detects a Claude Code update breaking this.
+2. **Memory**: ~190 MB fixed + ~55 MB per terminal (10 idle terminals: ~760 MB private). Sustained heavy
+   output on 10 terminals is CPU-bound (~3 cores in WebView2). Not a blocker; see the spike for mitigations.
+   The spike also found and fixed a startup race that left 4 of 5 shells blocked (`pty.ts` now subscribes first).
+3. **Removing a folder in use**: git half-removes it (unregisters, then fails with "Permission denied").
+   Kill the session's whole process tree, wait for exit, then remove; retry on "Permission denied".
+   Processes spawned by the shell (dev servers) still need a job object: open until Save is built.
+4. **Gitignored files** are deleted **silently** by `git worktree remove`. Resolved in the Rust layer
+   ([ADR 0008](adr/0008-ignored-files-and-preparation-command.md)): the guarded remove refuses until the user
+   accepts the listed loss, and a per-repo preparation command restores `.env` and dependencies on Resume.
+   The Save dialog and the preset field still have to be built.

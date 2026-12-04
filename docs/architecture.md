@@ -34,7 +34,7 @@ docs/                   # this documentation set (see docs/CLAUDE.md)
 - Git is driven through the **git CLI**, not a library: behavior must match what the user sees in
   their own terminal. Every call is argument-array based (no shell string interpolation).
 - Persisted state stores **references only** (session metadata, conversation ids), never transcripts or file contents.
-- The worktree path is deterministic: `<root>\wt\<workspace>\<repo>-<branch>`. Same session, same folder.
+- The worktree path is deterministic: `<root>\wt\<workspace-slug>\<repo>-<branch>` ([ADR 0010](adr/0010-store-and-worktree-path.md)). Same session, same folder.
 
 ## Persistence
 

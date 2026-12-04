@@ -270,7 +270,7 @@ mod tests {
         let result = new_session(&NewSessionRequest {
             repo: repo.path().to_path_buf(),
             root: root.path().to_path_buf(),
-            workspace: "work".into(),
+            workspace_slug: "work".into(),
             base: "main".into(),
             branch: "feature/x".into(),
             source: BranchSource::New,

@@ -8,7 +8,7 @@ export interface NewSessionRequest {
   repo: string;
   /** The app's root folder; worktrees go under `<root>\wt\<workspace>`. */
   root: string;
-  workspace: string;
+  workspaceSlug: string;
   /** Always typed by the user, never defaulted. */
   base: string;
   branch: string;
@@ -39,7 +39,7 @@ type FunnelError =
 export interface ResumeRequest {
   repo: string;
   root: string;
-  workspace: string;
+  workspaceSlug: string;
   branch: string;
   /** Used only when the local branch is gone. */
   remote?: string;

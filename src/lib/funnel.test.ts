@@ -18,7 +18,7 @@ describe("funnel wrappers", () => {
 
   it("newSession sends the typed request and returns the pull outcome", async () => {
     invoke.mockResolvedValue({ worktree: "C:/r/wt/w/api-x", pull: { kind: "ok" } });
-    const request = { repo: "C:/api", root: "C:/r", workspace: "w", base: "main", branch: "x" };
+    const request = { repo: "C:/api", root: "C:/r", workspaceSlug: "w", base: "main", branch: "x" };
 
     const result = await newSession(request);
 
@@ -32,7 +32,7 @@ describe("funnel wrappers", () => {
       reason: "not possible to fast-forward",
     });
     invoke.mockRejectedValue(typed);
-    const request = { repo: "r", root: "x", workspace: "w", base: "main", branch: "b" };
+    const request = { repo: "r", root: "x", workspaceSlug: "w", base: "main", branch: "b" };
 
     const error = await newSession(request).catch((e: unknown) => e);
     expect(error).toMatchObject({
@@ -46,7 +46,7 @@ describe("funnel wrappers", () => {
     await resumeSession({
       repo: "r",
       root: "x",
-      workspace: "w",
+      workspaceSlug: "w",
       branch: "b",
       prepareCommand: "pnpm i",
     });

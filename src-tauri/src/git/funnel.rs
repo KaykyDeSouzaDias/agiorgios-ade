@@ -2,21 +2,17 @@
 //! The app never merges and never pushes: the only thing it ever does to a base branch is a
 //! fast-forward-only pull, and a failure of that is shown to the user, not hidden.
 
-use super::paths::worktree_path;
 use super::worktrees::{check_branch_name, checked_out_at, local_branch_exists, remotes};
 use super::{GitError, run_git, run_git_network, worktree_add_existing, worktree_add_new};
 // Resume runs the user's preparation command, so this module depends on `prepare` on purpose.
 use crate::prepare;
+use crate::store::paths::worktree_path;
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 /// Longest a `pull` or `fetch` may take before it is stopped and reported.
 const NETWORK_TIMEOUT: Duration = Duration::from_secs(120);
-
-// TODO(paths unification): `paths::worktree_path` must match `store::paths::worktree_path` once the
-// store PR lands. Parity inputs to run through both: names with spaces, `a//b`, a leading dot or
-// dash, Windows reserved names (`con`, `nul`, `com1`) and an empty segment.
 
 /// Where the session's branch comes from.
 #[derive(Debug, Default, Deserialize)]
@@ -38,7 +34,8 @@ pub struct NewSessionRequest {
     pub repo: PathBuf,
     /// The app's root folder (worktrees go under `<root>\wt`).
     pub root: PathBuf,
-    pub workspace: String,
+    /// The workspace's immutable slug (`Workspace.slug`), not its display name.
+    pub workspace_slug: String,
     /// Always typed by the user, never defaulted.
     pub base: String,
     pub branch: String,
@@ -120,10 +117,10 @@ fn pull_base(repo: &Path) -> Result<PullOutcome, GitError> {
     )
 }
 
-fn repo_name(repo: &Path) -> String {
-    repo.file_name()
-        .map(|n| n.to_string_lossy().into_owned())
-        .unwrap_or_default()
+/// The one path function of the app (`store::paths`, ADR 0010): the workspace is its immutable
+/// slug, and branches that sanitize alike (`a/b`, `a-b`) share a folder.
+fn session_path(root: &Path, slug: &str, repo: &Path, branch: &str) -> PathBuf {
+    worktree_path(root, slug, &repo.to_string_lossy(), branch)
 }
 
 /// The remote must be one the repo already has configured.
@@ -208,7 +205,7 @@ pub fn new_session(req: &NewSessionRequest) -> Result<NewSessionResult, FunnelEr
         });
     }
     check_base(repo, &req.base)?;
-    let path = worktree_path(&req.root, &req.workspace, &repo_name(repo), &req.branch);
+    let path = session_path(&req.root, &req.workspace_slug, repo, &req.branch);
     check_free_path(&path)?;
     // Stale registrations (a folder deleted by hand) must not look like a branch in use.
     let _ = run_git(repo, &["worktree", "prune"]);
@@ -237,7 +234,8 @@ pub fn new_session(req: &NewSessionRequest) -> Result<NewSessionResult, FunnelEr
 pub struct ResumeRequest {
     pub repo: PathBuf,
     pub root: PathBuf,
-    pub workspace: String,
+    /// The workspace's immutable slug (`Workspace.slug`), not its display name.
+    pub workspace_slug: String,
     pub branch: String,
     /// Used only when the local branch is gone (for example deleted after a push).
     pub remote: Option<String>,
@@ -285,7 +283,7 @@ pub fn resume_session(req: &ResumeRequest) -> Result<ResumeResult, FunnelError> 
             name: req.branch.clone(),
         });
     }
-    let path = worktree_path(&req.root, &req.workspace, &repo_name(repo), &req.branch);
+    let path = session_path(&req.root, &req.workspace_slug, repo, &req.branch);
     check_free_path(&path)?;
     let _ = run_git(repo, &["worktree", "prune"]);
     match (local_branch_exists(repo, &req.branch), &req.remote) {
@@ -310,7 +308,7 @@ mod tests {
         NewSessionRequest {
             repo: repo.to_path_buf(),
             root: root.to_path_buf(),
-            workspace: "work".into(),
+            workspace_slug: "work".into(),
             base: "main".into(),
             branch: branch.into(),
             source: BranchSource::New,
@@ -322,7 +320,7 @@ mod tests {
         ResumeRequest {
             repo: repo.to_path_buf(),
             root: root.to_path_buf(),
-            workspace: "work".into(),
+            workspace_slug: "work".into(),
             branch: branch.into(),
             remote: None,
             prepare_command: String::new(),
@@ -336,12 +334,7 @@ mod tests {
 
         let result = new_session(&request(repo.path(), root.path(), "feature/rate-limit")).unwrap();
 
-        let expected = worktree_path(
-            root.path(),
-            "work",
-            &repo_name(repo.path()),
-            "feature/rate-limit",
-        );
+        let expected = session_path(root.path(), "work", repo.path(), "feature/rate-limit");
         assert_eq!(Path::new(&result.worktree), expected);
         assert_eq!(result.pull, PullOutcome::Skipped);
         assert_eq!(
@@ -369,7 +362,7 @@ mod tests {
         let result = new_session(&request(&repo, &root, "fix/a-b")).unwrap();
 
         assert!(Path::new(&result.worktree).join("a.txt").exists());
-        assert!(result.worktree.contains("my repo-fix-a-b"));
+        assert!(result.worktree.contains("my-repo-fix-a-b"));
     }
 
     #[test]
@@ -407,7 +400,7 @@ mod tests {
 
         let mut again = request(repo.path(), root.path(), "feature/x");
         again.source = BranchSource::Existing;
-        again.workspace = "other".into();
+        again.workspace_slug = "other".into();
         assert!(matches!(
             new_session(&again).unwrap_err(),
             FunnelError::BranchCheckedOut { .. }
@@ -544,7 +537,7 @@ mod tests {
         assert!(matches!(err.unwrap_err(), FunnelError::PathExists { .. }));
 
         let mut elsewhere = resume_request(repo.path(), root.path(), "feature/x");
-        elsewhere.workspace = "other".into();
+        elsewhere.workspace_slug = "other".into();
         assert!(matches!(
             resume_session(&elsewhere).unwrap_err(),
             FunnelError::BranchCheckedOut { .. }
@@ -677,5 +670,35 @@ mod tests {
         // The pull would fail (diverged), yet the more specific refusal is reported.
         let err = new_session(&request(remote.clone.path(), root.path(), "taken")).unwrap_err();
         assert_eq!(err, FunnelError::BranchExists);
+    }
+
+    #[test]
+    fn folder_names_follow_the_store_path_function_for_awkward_inputs() {
+        let root = Path::new("root");
+        let folder = |repo: &str, branch: &str| {
+            session_path(root, "work", Path::new(repo), branch)
+                .file_name()
+                .unwrap()
+                .to_string_lossy()
+                .into_owned()
+        };
+        assert_eq!(folder("C:/code/my repo", "fix/a b"), "my-repo-fix-a-b");
+        assert_eq!(folder("C:/code/api", "a//b"), "api-a-b");
+        assert_eq!(folder("C:/code/api", ".hidden"), "api-hidden");
+        assert_eq!(folder("C:/code/api", "-lead"), "api-lead");
+        assert_eq!(folder("C:/code/api", "con"), "api-_con");
+        assert_eq!(folder("C:/code/con", "x"), "_con-x");
+        assert_eq!(folder("C:/code/nul", "com1"), "_nul-_com1");
+        assert_eq!(folder("C:/code/api", ""), "api-_");
+        assert_eq!(folder("", "x"), "_-x");
+    }
+
+    #[test]
+    fn a_slash_branch_and_its_dashed_twin_are_the_same_folder_so_the_second_is_refused() {
+        let repo = repo();
+        let root = TempDir::new().unwrap();
+        new_session(&request(repo.path(), root.path(), "feature/x")).unwrap();
+        let err = new_session(&request(repo.path(), root.path(), "feature-x")).unwrap_err();
+        assert!(matches!(err, FunnelError::PathExists { .. }));
     }
 }

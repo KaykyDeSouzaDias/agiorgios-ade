@@ -2,7 +2,6 @@
 //! Every call passes an argument array; nothing is ever interpolated into a shell string.
 
 pub mod funnel;
-pub mod paths;
 pub mod save;
 #[cfg(test)]
 mod testutil;

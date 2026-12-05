@@ -1,15 +1,16 @@
 import { Code2, PanelRightClose, PanelRightOpen, Save } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { EmptyState } from "@/components/ui/empty-state";
 import { PillTag } from "@/components/ui/pill-tag";
 import { DiffPanel } from "@/features/diff/DiffPanel";
+import { useModalStore } from "@/features/shell/modal.store";
 import { TerminalPane } from "@/features/terminals/TerminalPane";
 import { useTerminalsStore } from "@/features/terminals/terminals.store";
 import { t } from "@/lib/i18n";
 import type { Session } from "@/lib/store";
 import { openInVscode, type EditorError } from "@/lib/system";
 import { cn } from "@/lib/utils";
+import { SavedSession } from "./SavedSession";
 import { useSessionTerminals, useWorktree } from "./useSessionTerminals";
 
 const TITLES = { claude: "sessions.page.claude", shell: "sessions.page.shell" } as const;
@@ -25,6 +26,7 @@ export function SessionPage({ session }: { session: Session }) {
   const worktree = useWorktree(session.id);
   useSessionTerminals(session.id, active, worktree);
   const panes = useTerminalsStore((s) => s.bySession[session.id]) ?? [];
+  const openModal = useModalStore((s) => s.open);
   const [diffOpen, setDiffOpen] = useState(true);
   const [editorError, setEditorError] = useState<string | null>(null);
   const showDiff = diffOpen && worktree !== null;
@@ -63,7 +65,10 @@ export function SessionPage({ session }: { session: Session }) {
               <DiffIcon aria-hidden="true" size={16} />
               {t(diffOpen ? "sessions.page.hideDiff" : "sessions.page.showDiff")}
             </Button>
-            <Button disabled>
+            <Button
+              disabled={!active}
+              onClick={() => openModal({ kind: "saveSession", sessionId: session.id })}
+            >
               <Save aria-hidden="true" size={16} />
               {t("sessions.page.save")}
             </Button>
@@ -91,9 +96,7 @@ export function SessionPage({ session }: { session: Session }) {
           {showDiff && <DiffPanel worktree={worktree} />}
         </div>
       ) : (
-        <div className="p-3">
-          <EmptyState>{t("sessions.page.savedBody")}</EmptyState>
-        </div>
+        <SavedSession session={session} />
       )}
     </div>
   );

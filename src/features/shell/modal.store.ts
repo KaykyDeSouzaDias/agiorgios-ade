@@ -6,6 +6,8 @@ type ModalState =
   | { kind: "editWorkspace"; id: string }
   /** `repo` preselects one of the workspace's presets. */
   | { kind: "newSession"; workspaceId: string; repo?: string }
+  | { kind: "saveSession"; sessionId: string }
+  | { kind: "deleteSession"; sessionId: string }
   | null;
 
 interface ModalStore {

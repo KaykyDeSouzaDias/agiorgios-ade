@@ -123,6 +123,16 @@ pub async fn git_branches(repo: String) -> Result<BranchList, FunnelError> {
     .await
 }
 
+/// What Save would delete along with the folder: git-ignored files and folders (`.env`, ...).
+#[tauri::command]
+pub async fn session_ignored_files(worktree: String) -> Result<Vec<String>, SaveError> {
+    blocking(
+        move || git::ignored_paths(Path::new(&worktree)).map_err(SaveError::from),
+        |message| SaveError::Git { message },
+    )
+    .await
+}
+
 /// The caller must have killed the session's process tree first.
 #[tauri::command]
 pub async fn save_session(request: SaveRequest) -> Result<SaveResult, SaveError> {

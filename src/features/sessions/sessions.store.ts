@@ -12,6 +12,8 @@ interface SessionsState {
   add: (session: Session) => void;
   /** The backend returned a newer copy of a session. */
   replace: (session: Session) => void;
+  /** The session was deleted: it leaves the list and, if open, the screen. */
+  remove: (id: string) => void;
 }
 
 export const useSessionsStore = create<SessionsState>((set) => ({
@@ -34,6 +36,12 @@ export const useSessionsStore = create<SessionsState>((set) => ({
 
   replace: (session) =>
     set((s) => ({ sessions: s.sessions.map((x) => (x.id === session.id ? session : x)) })),
+
+  remove: (id) =>
+    set((s) => ({
+      sessions: s.sessions.filter((x) => x.id !== id),
+      selectedId: s.selectedId === id ? null : s.selectedId,
+    })),
 
   add: (session) => set((s) => ({ sessions: [...s.sessions, session], selectedId: session.id })),
 }));

@@ -107,7 +107,12 @@ path in mono; "Abrir no VS Code", "Esconder/Mostrar diff", "Guardar sessão"), t
 the git shell, side by side) and, on the right, the live read-only diff (`src/features/diff`): changed files with
 A/M/D/R letters and +/− counts, and the selected file's hunks. The strip above shows one tab per session of the open
 workspace. The status bar shows the real terminal count and the memory of the app and its child processes.
-"Guardar sessão" stays disabled until the save slice.
+"Guardar sessão" opens the save dialog: how many changes go into the `wip: <name>` commit, the git-ignored files
+that go with the folder (the user must accept losing them), then the terminals close, the folder is removed and the
+branch stays. A saved session shows its branch, base, repo and conversation count with "Retomar sessão" (recreates the
+worktree at the same path, runs the preset's preparation command, reopens the terminals) and "Excluir sessão" (an alert
+dialog: only the record goes, the branch stays). Delete is offered for saved sessions only, so a folder is never
+removed by it.
 
 ## Naming
 

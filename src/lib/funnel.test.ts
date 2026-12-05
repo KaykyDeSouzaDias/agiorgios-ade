@@ -5,6 +5,7 @@ import {
   isSaveError,
   newSession,
   resumeSession,
+  sessionIgnoredFiles,
   saveSession,
   sessionHealth,
 } from "./funnel";
@@ -68,6 +69,12 @@ describe("funnel wrappers", () => {
     invoke.mockResolvedValue({ current: "main", branches: ["main"] });
     expect(await gitBranches("C:/api")).toEqual({ current: "main", branches: ["main"] });
     expect(invoke).toHaveBeenCalledWith("git_branches", { repo: "C:/api" });
+  });
+
+  it("sessionIgnoredFiles lists what Save would delete", async () => {
+    invoke.mockResolvedValue([".env"]);
+    expect(await sessionIgnoredFiles("C:/wt")).toEqual([".env"]);
+    expect(invoke).toHaveBeenCalledWith("session_ignored_files", { worktree: "C:/wt" });
   });
 
   it("recognises the typed errors and nothing else", () => {

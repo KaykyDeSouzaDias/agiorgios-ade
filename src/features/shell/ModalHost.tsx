@@ -1,6 +1,9 @@
+import { DeleteSessionModal } from "@/features/sessions/DeleteSessionModal";
 import { NewSessionModal } from "@/features/sessions/NewSessionModal";
 import { EditWorkspaceModal } from "@/features/workspaces/EditWorkspaceModal";
 import { NewWorkspaceModal } from "@/features/workspaces/NewWorkspaceModal";
+import { SaveSessionModal } from "@/features/sessions/SaveSessionModal";
+import { useSessionsStore } from "@/features/sessions/sessions.store";
 import { useWorkspacesStore } from "@/features/workspaces/workspaces.store";
 import { useModalStore } from "./modal.store";
 
@@ -16,6 +19,17 @@ export function ModalHost() {
     modal?.kind === "newSession" ? s.workspaces.find((w) => w.id === modal.workspaceId) : undefined,
   );
 
+  const target = useSessionsStore((s) =>
+    modal?.kind === "saveSession" || modal?.kind === "deleteSession"
+      ? s.sessions.find((x) => x.id === modal.sessionId)
+      : undefined,
+  );
+
+  if (target && modal?.kind === "saveSession")
+    return <SaveSessionModal session={target} onClose={close} />;
+  if (target && modal?.kind === "deleteSession") {
+    return <DeleteSessionModal session={target} onClose={close} />;
+  }
   if (modal?.kind === "newSession" && sessionWorkspace) {
     return (
       <NewSessionModal workspace={sessionWorkspace} initialRepo={modal.repo} onClose={close} />

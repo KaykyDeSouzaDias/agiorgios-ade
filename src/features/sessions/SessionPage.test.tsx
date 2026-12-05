@@ -25,6 +25,7 @@ vi.mock("@/features/diff/DiffPanel", () => ({
   ),
 }));
 
+import { useModalStore } from "@/features/shell/modal.store";
 import { useTerminalsStore } from "@/features/terminals/terminals.store";
 import { SessionPage } from "./SessionPage";
 import { useSessionsStore } from "./sessions.store";
@@ -105,16 +106,19 @@ describe("SessionPage", () => {
     await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("não existe mais"));
   });
 
-  it("keeps Guardar sessão off until its own slice", () => {
+  it("opens the save dialog from Guardar sessão", () => {
+    useModalStore.setState({ modal: null });
     render(<SessionPage session={session} />);
-    expect(screen.getByRole("button", { name: "Guardar sessão" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Guardar sessão" }));
+    expect(useModalStore.getState().modal).toEqual({ kind: "saveSession", sessionId: "s1" });
   });
 
-  it("shows a saved session without terminals or diff", async () => {
+  it("shows a saved session with Resume, without terminals or diff", async () => {
     render(<SessionPage session={{ ...session, status: "saved" }} />);
     expect(screen.getByText("Guardada")).toBeInTheDocument();
-    expect(screen.getByText(/Sessão guardada: a pasta foi removida/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Retomar sessão" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Abrir no VS Code" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Guardar sessão" })).toBeDisabled();
     await waitFor(() => expect(api.worktreePath).toHaveBeenCalled());
     expect(api.claudeCommand).not.toHaveBeenCalled();
   });

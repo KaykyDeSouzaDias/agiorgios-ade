@@ -1,4 +1,4 @@
-import { House, Plus } from "lucide-react";
+import { House, Pencil, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Panel } from "@/components/ui/panel";
 import { useWorkspacesStore } from "@/features/workspaces/workspaces.store";
@@ -47,13 +47,22 @@ export function WorkspaceRail() {
         ) : (
           <ul aria-label={t("shell.rail.list")} className="flex flex-col gap-0.5">
             {workspaces.map((workspace) => (
-              <li key={workspace.id}>
+              <li key={workspace.id} className="flex items-center gap-0.5">
                 <Button
                   variant="nav"
+                  className="min-w-0 flex-1"
                   aria-current={workspace.id === activeId ? "page" : undefined}
                   onClick={() => setActive(workspace.id)}
                 >
-                  {workspace.name}
+                  <span className="truncate">{workspace.name}</span>
+                </Button>
+                <Button
+                  variant="chrome"
+                  className="shrink-0"
+                  aria-label={t("workspaces.edit.open", { name: workspace.name })}
+                  onClick={() => openModal({ kind: "editWorkspace", id: workspace.id })}
+                >
+                  <Pencil aria-hidden="true" size={14} />
                 </Button>
               </li>
             ))}

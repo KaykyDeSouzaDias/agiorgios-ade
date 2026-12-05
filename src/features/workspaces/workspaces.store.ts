@@ -19,7 +19,7 @@ interface WorkspacesState {
   error: StoreError | null;
   load: () => Promise<void>;
   add: (input: NewWorkspace) => Promise<Workspace | null>;
-  update: (id: string, patch: WorkspacePatch) => Promise<void>;
+  update: (id: string, patch: WorkspacePatch) => Promise<Workspace | null>;
   remove: (id: string) => Promise<void>;
   /** Switching never touches terminals of other workspaces. `null` goes to the home screen. */
   setActive: (id: string | null) => void;
@@ -77,6 +77,7 @@ export const useWorkspacesStore = create<WorkspacesState>((set, get) => {
       if (updated) {
         set((s) => ({ workspaces: s.workspaces.map((w) => (w.id === id ? updated : w)) }));
       }
+      return updated;
     },
 
     remove: async (id) => {

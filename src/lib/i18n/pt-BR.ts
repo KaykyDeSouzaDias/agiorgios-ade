@@ -21,6 +21,12 @@ export const ptBR = {
   "workspaces.rule.free": "Livre",
   "workspaces.rule.carefulHint": "Agentes não fazem push nem abrem PR.",
   "workspaces.rule.freeHint": "Agentes podem dar push e abrir PR.",
+  "workspaces.edit.title": 'Editar "{name}"',
+  "workspaces.edit.description": "Renomeie o workspace ou mude a regra dos agentes.",
+  "workspaces.edit.slugHint":
+    "O slug não muda: ele faz parte do caminho das worktrees, e a sessão guardada volta para o mesmo lugar.",
+  "workspaces.edit.submit": "Salvar",
+  "workspaces.edit.open": "Editar {name}",
   "workspaces.new.title": "Novo workspace",
   "workspaces.new.description":
     "Área isolada com seus presets de repositório e regra de atuação para os agentes.",

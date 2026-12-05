@@ -6,13 +6,12 @@ import { pickFolder } from "@/lib/dialog";
 import { t } from "@/lib/i18n";
 import type { NewWorkspace } from "@/lib/store";
 import { describeStoreError } from "@/lib/storeErrors";
-import { cn } from "@/lib/utils";
+import { RuleField } from "./RuleField";
 import { PresetEditor, type PresetDraft } from "./PresetEditor";
 import { folderName, slugPreview } from "./slug";
 import { useWorkspacesStore } from "./workspaces.store";
 
 type Rule = NewWorkspace["rule"];
-const RULES: readonly Rule[] = ["careful", "free"];
 
 interface NewWorkspaceModalProps {
   onClose: () => void;
@@ -83,33 +82,7 @@ export function NewWorkspaceModal({ onClose }: NewWorkspaceModalProps) {
           <Field mono readOnly label={t("workspaces.new.slug")} value={slugPreview(name)} />
         </div>
 
-        <fieldset className="flex flex-col gap-1">
-          <legend className="mb-0.5 text-nav">{t("workspaces.new.rule")}</legend>
-          <div className="grid grid-cols-2 gap-1">
-            {RULES.map((value) => (
-              <label
-                key={value}
-                className={cn(
-                  "flex cursor-pointer items-center gap-1.5 rounded-card border bg-canvas p-2",
-                  rule === value ? "border-signal" : "border-edge",
-                )}
-              >
-                <input
-                  type="radio"
-                  name="workspace-rule"
-                  value={value}
-                  checked={rule === value}
-                  onChange={() => setRule(value)}
-                  className="accent-primary"
-                />
-                <span className="flex flex-col">
-                  <span className="text-nav">{t(`workspaces.rule.${value}`)}</span>
-                  <span className="text-caption text-fog">{t(`workspaces.rule.${value}Hint`)}</span>
-                </span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
+        <RuleField value={rule} onChange={setRule} />
 
         <section className="flex flex-col gap-1 border-t border-edge pt-2">
           <div className="flex items-center justify-between">

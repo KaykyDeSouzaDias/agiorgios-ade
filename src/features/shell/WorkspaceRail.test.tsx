@@ -47,6 +47,12 @@ describe("WorkspaceRail", () => {
     expect(useWorkspacesStore.getState().activeId).toBeNull();
   });
 
+  it("opens the edit dialog for that workspace from its pencil", () => {
+    render(<WorkspaceRail />);
+    fireEvent.click(screen.getByRole("button", { name: "Editar Pessoal" }));
+    expect(useModalStore.getState().modal).toEqual({ kind: "editWorkspace", id: "b" });
+  });
+
   it("opens the new workspace dialog from the plus button", () => {
     render(<WorkspaceRail />);
     fireEvent.click(screen.getByRole("button", { name: "Novo workspace" }));

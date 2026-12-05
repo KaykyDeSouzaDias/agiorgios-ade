@@ -114,14 +114,23 @@ export function WorkspaceRail() {
         )}
       </div>
 
-      <Button
-        disabled={activeId === null}
-        className="w-full"
-        onClick={() => activeId && openModal({ kind: "newSession", workspaceId: activeId })}
-      >
-        <Plus aria-hidden="true" size={16} />
-        {t("shell.rail.newSession")}
-      </Button>
+      <div className="flex flex-col gap-1">
+        <Button
+          disabled={activeId === null}
+          className="w-full"
+          onClick={() => activeId && openModal({ kind: "newSession", workspaceId: activeId })}
+        >
+          <Plus aria-hidden="true" size={16} />
+          {t("shell.rail.newSession")}
+        </Button>
+        <Button
+          variant="secondary"
+          className="w-full"
+          onClick={() => openModal({ kind: "cleanup" })}
+        >
+          {t("cleanup.open")}
+        </Button>
+      </div>
     </Panel>
   );
 }

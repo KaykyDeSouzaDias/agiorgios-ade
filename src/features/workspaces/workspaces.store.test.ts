@@ -76,7 +76,8 @@ describe("workspaces store", () => {
     api.createWorkspace.mockResolvedValueOnce(ws("a")).mockResolvedValueOnce(ws("b"));
     await state().add({ name: "a", rule: "careful" });
     await state().add({ name: "b", rule: "careful" });
-    expect(state().activeId).toBe("a");
+    expect(state().activeId).toBe("b");
+    state().setActive("a");
 
     api.updateWorkspace.mockResolvedValue({ ...ws("a"), rule: "free" });
     await state().update("a", { rule: "free" });
@@ -86,6 +87,18 @@ describe("workspaces store", () => {
     await state().remove("a");
     expect(state().workspaces.map((w) => w.id)).toEqual(["b"]);
     expect(state().activeId).toBe("b");
+  });
+
+  it("goes home with a null active workspace and clears errors on demand", () => {
+    useWorkspacesStore.setState({
+      workspaces: [ws("a")],
+      activeId: "a",
+      error: { kind: "io", message: "x" },
+    });
+    state().setActive(null);
+    expect(selectActiveWorkspace(state())).toBeNull();
+    state().clearError();
+    expect(state().error).toBeNull();
   });
 
   it("keeps the workspace when the backend refuses to delete it", async () => {

@@ -31,6 +31,7 @@ docs/                   # this documentation set (see docs/CLAUDE.md)
 
 - The frontend **never** spawns processes or reads the disk directly. Everything goes through a
   Tauri command in `commands.rs`, which is the audited surface (see [[open-source]] on security).
+- The one exception is the native folder picker (`tauri-plugin-dialog`, permission `dialog:allow-open` only), wrapped in `src/lib/dialog.ts`. It returns a path the user chose; it reads nothing.
 - Git is driven through the **git CLI**, not a library: behavior must match what the user sees in
   their own terminal. Every call is argument-array based (no shell string interpolation).
 - Persisted state stores **references only** (session metadata, conversation ids), never transcripts or file contents.

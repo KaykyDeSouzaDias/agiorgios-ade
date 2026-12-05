@@ -1,0 +1,16 @@
+import { create } from "zustand";
+
+/** Which dialog is open. One at a time; later slices add their own kinds. */
+type ModalState = { kind: "newWorkspace" } | { kind: "editWorkspace"; id: string } | null;
+
+interface ModalStore {
+  modal: ModalState;
+  open: (modal: NonNullable<ModalState>) => void;
+  close: () => void;
+}
+
+export const useModalStore = create<ModalStore>((set) => ({
+  modal: null,
+  open: (modal) => set({ modal }),
+  close: () => set({ modal: null }),
+}));

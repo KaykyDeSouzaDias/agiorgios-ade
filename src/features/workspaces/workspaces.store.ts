@@ -19,10 +19,11 @@ interface WorkspacesState {
   error: StoreError | null;
   load: () => Promise<void>;
   add: (input: NewWorkspace) => Promise<Workspace | null>;
-  update: (id: string, patch: WorkspacePatch) => Promise<void>;
+  update: (id: string, patch: WorkspacePatch) => Promise<Workspace | null>;
   remove: (id: string) => Promise<void>;
-  /** Switching never touches terminals of other workspaces. */
-  setActive: (id: string) => void;
+  /** Switching never touches terminals of other workspaces. `null` goes to the home screen. */
+  setActive: (id: string | null) => void;
+  clearError: () => void;
 }
 
 function toStoreError(err: unknown): StoreError {
@@ -65,7 +66,7 @@ export const useWorkspacesStore = create<WorkspacesState>((set, get) => {
       if (workspace) {
         set((s) => ({
           workspaces: [...s.workspaces, workspace],
-          activeId: s.activeId ?? workspace.id,
+          activeId: workspace.id,
         }));
       }
       return workspace;
@@ -76,6 +77,7 @@ export const useWorkspacesStore = create<WorkspacesState>((set, get) => {
       if (updated) {
         set((s) => ({ workspaces: s.workspaces.map((w) => (w.id === id ? updated : w)) }));
       }
+      return updated;
     },
 
     remove: async (id) => {
@@ -92,6 +94,7 @@ export const useWorkspacesStore = create<WorkspacesState>((set, get) => {
     },
 
     setActive: (id) => set({ activeId: id }),
+    clearError: () => set({ error: null }),
   };
 });
 

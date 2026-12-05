@@ -1,11 +1,13 @@
 import { Minus, Square, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Panel } from "@/components/ui/panel";
+import { selectActiveWorkspace, useWorkspacesStore } from "@/features/workspaces/workspaces.store";
 import { closeWindow, minimizeWindow, toggleMaximizeWindow } from "@/lib/appWindow";
 import { t } from "@/lib/i18n";
 
 /** Custom title bar (the native one is off): brand on the left, window controls on the right. Drags the window. */
 export function TitleBar() {
+  const workspace = useWorkspacesStore(selectActiveWorkspace);
   return (
     <Panel
       as="header"
@@ -17,6 +19,11 @@ export function TitleBar() {
       <div data-tauri-drag-region className="flex items-center gap-1">
         <span aria-hidden="true" className="pointer-events-none size-1 rounded-pill bg-signal" />
         <p className="pointer-events-none text-nav">{t("app.name")}</p>
+        {workspace && (
+          <p className="pointer-events-none text-caption text-fog">
+            · {workspace.name} ({t(`workspaces.rule.${workspace.rule}`)})
+          </p>
+        )}
       </div>
       <div role="group" aria-label={t("shell.titlebar.controls")} className="flex items-center">
         <Button

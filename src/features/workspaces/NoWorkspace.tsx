@@ -1,5 +1,6 @@
 import { FolderOpen, Plus, ShieldCheck, SquareTerminal } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useModalStore } from "@/features/shell/modal.store";
 import { t } from "@/lib/i18n";
 import { InsightCard } from "./InsightCard";
 import { SaintGeorgeArt } from "./SaintGeorgeArt";
@@ -12,6 +13,7 @@ const INSIGHTS = [
 
 /** Home with no workspace open: Saint George, what to do next, and three local facts. */
 export function NoWorkspace() {
+  const openModal = useModalStore((s) => s.open);
   return (
     <div className="flex min-h-full flex-col">
       <SaintGeorgeArt />
@@ -23,7 +25,7 @@ export function NoWorkspace() {
             <p className="text-body-relaxed text-fog text-pretty">{t("workspaces.none.body")}</p>
           </div>
 
-          <Button disabled>
+          <Button onClick={() => openModal({ kind: "newWorkspace" })}>
             <Plus aria-hidden="true" size={16} />
             {t("workspaces.none.create")}
           </Button>

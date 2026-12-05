@@ -1,91 +1,78 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
-@custom-variant dark (&:is(.dark *));
-
 /*
- * Agiorgios design system tokens (docs/design-system.md, ADR 0009).
- * Marble = light theme (:root). Nox = dark theme (.dark).
- * Chromatic colors are panel fills only; text is pure black or white.
+ * Agiorgios design system tokens (docs/design-system.md, ADR 0011): Graphite Red, a single dark theme.
+ * Surfaces are layered (void -> canvas -> surface) and separated by 1px edges; red is the brand accent.
  */
 @theme inline {
   --color-*: initial;
-  --color-canvas: var(--canvas);
-  --color-ink: var(--ink);
-  --color-terminal: var(--terminal);
-  --color-crimson: var(--crimson);
-  --color-on-crimson: var(--on-crimson);
-  --color-gold: var(--gold);
-  --color-on-gold: var(--on-gold);
-  --color-steel: var(--steel);
-  --color-on-steel: var(--on-steel);
-  --color-marble: var(--marble);
-  --color-on-marble: var(--on-marble);
-  --color-on-terminal: var(--on-terminal);
-  --color-obsidian: var(--obsidian);
-  --color-on-obsidian: var(--on-obsidian);
+  --color-void: #000000;
+  --color-canvas: #0a0a0a;
+  --color-surface: #171717;
+  --color-edge: #262626;
+  --color-edge-strong: #464646;
+  --color-ink: #fafafa;
+  --color-paper: #e5e5e5;
+  --color-on-paper: #171717;
+  --color-fog: #a1a1a1;
+  --color-ash: #737373;
+  --color-primary: #b91c1c;
+  --color-on-primary: #fafafa;
+  --color-signal: #ef4444;
+  --color-ok: #3fb950;
+  --color-warn: #ffb931;
+  --color-danger: #ef4444;
   --color-transparent: transparent;
   --color-current: currentColor;
 
   --font-sans: Inter, "Segoe UI", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", Consolas, monospace;
 
-  /* Type scale 15/18/23/35 with positive tracking that grows with size. */
-  --text-body: 15px;
-  --text-body--line-height: 1.4;
-  --text-body--letter-spacing: 0.01em;
-  --text-lead: 18px;
-  --text-lead--line-height: 1.35;
-  --text-lead--letter-spacing: 0.014em;
-  --text-title: 23px;
-  --text-title--line-height: 1.25;
-  --text-title--letter-spacing: 0.019em;
-  --text-display: 35px;
-  --text-display--line-height: 1.15;
-  --text-display--letter-spacing: 0.024em;
+  --text-micro: 10px;
+  --text-micro--line-height: 20px;
+  --text-micro--font-weight: 700;
+  --text-caption: 12px;
+  --text-caption--line-height: 16px;
+  --text-nav: 14px;
+  --text-nav--line-height: 20px;
+  --text-nav--font-weight: 500;
+  --text-body: 16px;
+  --text-body--line-height: 20px;
+  --text-body-relaxed: 16px;
+  --text-body-relaxed--line-height: 24px;
+  --text-subheading: 20px;
+  --text-subheading--line-height: 28px;
+  --text-subheading--font-weight: 500;
+  --text-feature: 24px;
+  --text-feature--line-height: 28px;
+  --text-feature--font-weight: 600;
+  --text-section: 36px;
+  --text-section--line-height: 40px;
+  --text-section--font-weight: 500;
+  --text-section--letter-spacing: -0.5px;
+  --text-display: 60px;
+  --text-display--line-height: 60px;
+  --text-display--font-weight: 500;
+  --text-display--letter-spacing: -1.5px;
+  --text-mono: 13px;
+  --text-mono--line-height: 20px;
 
-  /* Base unit 6px; panel padding 25px; element gap 20px. */
-  --spacing: 6px;
-  --spacing-panel: 25px;
-  --spacing-element: 20px;
+  /* Base unit 8px: p-1 = 8, p-2 = 16, p-3 = 24, p-4 = 32. */
+  --spacing: 8px;
 
-  /* 0px panels, 5px buttons, pill tags only. */
   --radius-*: initial;
-  --radius-none: 0px;
-  --radius-button: 5px;
+  --radius-sm: 4px;
+  --radius-button: 8px;
+  --radius-card: 10px;
+  --radius-badge: 20px;
   --radius-pill: 9999px;
-}
 
-:root {
-  --canvas: #ffffff;
-  --ink: #000000;
-  --terminal: #0a0a0b;
-  --on-terminal: #ffffff;
-  --crimson: #b3202f;
-  --on-crimson: #ffffff;
-  --gold: #e3b23c;
-  --on-gold: #000000;
-  --steel: #a7b4c4;
-  --on-steel: #000000;
-  --marble: #f1ede4;
-  --on-marble: #000000;
-  --obsidian: #0a0a0b;
-  --on-obsidian: #ffffff;
-}
+  /* The only shadow: modals and raised controls. */
+  --shadow-*: initial;
+  --shadow-raised: 0 4px 4px rgba(0, 0, 0, 0.25);
 
-.dark {
-  --canvas: #000000;
-  --ink: #ffffff;
-  --crimson: #8c1824;
-  --on-crimson: #ffffff;
-  --gold: #d9a92e;
-  --on-gold: #000000;
-  --steel: #3b4757;
-  --on-steel: #ffffff;
-  --marble: #e8e3d8;
-  --on-marble: #000000;
-  --obsidian: #14110f;
-  --on-obsidian: #ffffff;
+  --ease-state: ease-out;
 }
 
 html,
@@ -95,20 +82,59 @@ body,
 }
 
 body {
-  background: var(--canvas);
-  color: var(--ink);
+  background: var(--color-canvas);
+  color: var(--color-ink);
   font-family: var(--font-sans);
-  font-size: 15px;
-  font-weight: 400;
-  letter-spacing: 0.01em;
+  font-size: 16px;
+  line-height: 20px;
+}
+
+/* Visible focus everywhere: a 2px Cloud White ring, at least 15:1 on every surface. */
+:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
 }
 
 /*
- * Visible focus everywhere. The ring takes the text color of the surrounding surface
- * (--surface-ink, set by Panel; the canvas default is --ink), which is at least 4.5:1 on that
- * surface, so it meets the 3:1 non-text contrast rule even on a filled primary button.
+ * Minimal scrollbar for scroll containers (the work area, the session tabs): 6px, no arrows or track,
+ * a rounded Steel Border thumb that brightens to Fog on hover. WebView2 (Chromium) draws it.
  */
-:focus-visible {
-  outline: 2px solid var(--surface-ink, var(--ink));
-  outline-offset: 2px;
+@utility scrollbar-minimal {
+  &::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  &::-webkit-scrollbar-track,
+  &::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+  &::-webkit-scrollbar-thumb {
+    background: var(--color-edge-strong);
+    border-radius: 9999px;
+  }
+  &::-webkit-scrollbar-thumb:hover {
+    background: var(--color-fog);
+  }
+  &::-webkit-scrollbar-button {
+    display: none;
+  }
+}
+
+/* State changes (hover, focus, tab switch) take 100ms; reduced motion turns them off. */
+button,
+a,
+[role="tab"] {
+  transition:
+    background-color 100ms ease-out,
+    border-color 100ms ease-out,
+    color 100ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }

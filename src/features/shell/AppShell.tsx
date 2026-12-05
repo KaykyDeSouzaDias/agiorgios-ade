@@ -1,58 +1,56 @@
-import type { ReactNode } from "react";
-import { Button } from "@/components/ui/button";
-import { EmptyState } from "@/components/ui/empty-state";
+import { useState, type ReactNode } from "react";
 import { Panel } from "@/components/ui/panel";
-import { PillTag } from "@/components/ui/pill-tag";
-import { t } from "@/lib/i18n";
-import { Frieze } from "./Frieze";
-import { ThemeToggle } from "./ThemeToggle";
+import { cn } from "@/lib/utils";
+import { SessionStrip } from "./SessionStrip";
+import { StatusBar } from "./StatusBar";
+import { TitleBar } from "./TitleBar";
+import { WorkspaceRail } from "./WorkspaceRail";
+
+interface AppShellProps {
+  children: ReactNode;
+  /** Terminals running now, shown in the status bar. */
+  activeTerminals?: number;
+}
 
 /**
- * Temple layout (docs/design-system.md): pediment (top bar), colonnade (workspace rail),
- * frieze (session tiles) above the cella (terminal area), stylobate (status band).
- * Regions are full-bleed tiles; the canvas shows through as a 6px gutter. The colonnade rail is 240px.
- * Deliberate padding deviations from the 25px panel rule: the stylobate is a thin band (py-2) and the
- * cella holds a terminal that needs the room (p-1).
+ * App shell (docs/design-system.md): a flush title bar, 240px rail and status bar around one card.
+ * The card holds the session strip and the work area; it keeps 8px of canvas around it. The rail can
+ * be collapsed from the strip, giving the card the full width.
  */
-export function AppShell({ children }: { children: ReactNode }) {
+export function AppShell({ children, activeTerminals = 0 }: AppShellProps) {
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+
   return (
-    <div className="grid h-full grid-rows-[auto_minmax(0,1fr)_auto] gap-1 bg-canvas text-ink">
-      <Panel as="header" tone="crimson" className="flex items-center gap-element">
-        <h1 className="text-title">{t("app.name")}</h1>
-        <PillTag>{t("app.stage")}</PillTag>
-        <p className="flex-1 text-lead">{t("shell.pediment.workspace")}</p>
-        <ThemeToggle />
-      </Panel>
+    <div className="grid h-full grid-rows-[auto_minmax(0,1fr)_auto] bg-canvas text-ink">
+      <TitleBar />
 
-      <div className="grid min-h-0 grid-cols-[240px_minmax(0,1fr)] gap-1">
-        <Panel
-          as="nav"
-          tone="steel"
-          aria-label={t("shell.colonnade.label")}
-          className="flex flex-col gap-element"
-        >
-          <h2 className="text-lead uppercase">{t("shell.colonnade.label")}</h2>
-          <EmptyState>{t("shell.colonnade.empty")}</EmptyState>
-          <Button disabled>{t("shell.colonnade.newSession")}</Button>
-        </Panel>
-
-        <div className="flex min-h-0 flex-col gap-1">
-          <Frieze />
+      <div
+        className={cn(
+          "grid min-h-0",
+          sidebarOpen ? "grid-cols-[240px_minmax(0,1fr)]" : "grid-cols-1",
+        )}
+      >
+        {sidebarOpen && <WorkspaceRail />}
+        <div className="grid min-h-0 min-w-0 bg-canvas p-1">
           <Panel
             as="main"
-            tone="terminal"
+            tone="void"
+            card
             flush
-            aria-label={t("shell.cella.label")}
-            className="min-h-0 flex-1 p-1"
+            className="grid min-h-0 grid-rows-[auto_minmax(0,1fr)] overflow-hidden"
           >
-            {children}
+            <SessionStrip
+              sidebarOpen={sidebarOpen}
+              onToggleSidebar={() => setSidebarOpen((open) => !open)}
+            />
+            <div className="scrollbar-minimal min-h-0 overflow-x-hidden overflow-y-auto">
+              {children}
+            </div>
           </Panel>
         </div>
       </div>
 
-      <Panel as="footer" tone="gold" className="py-2">
-        <p className="text-body">{t("shell.stylobate.status")}</p>
-      </Panel>
+      <StatusBar activeTerminals={activeTerminals} />
     </div>
   );
 }

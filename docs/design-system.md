@@ -1,75 +1,99 @@
-# Design system
+# Design system: Graphite Red
 
-Flat, editorial, and architectural. Structure borrows from Swiss editorial mosaics; identity comes from
-Agios Georgios (Saint George) and Greek temples. Decision record: [ADR 0009](adr/0009-design-system.md).
-Tokens live in `src/index.css`; primitives in `src/components/ui`; strings in `src/lib/i18n`.
+A dark, precise workspace: layered near-black surfaces, 1px graphite borders, Inter and JetBrains Mono,
+and red as the brand accent. Designed in Google Stitch. Decision record:
+[ADR 0011](adr/0011-graphite-red-design-system.md). Tokens live in `src/index.css`; primitives in
+`src/components/ui`; strings in `src/lib/i18n`.
 
 ## Principles
 
-- **Flat.** No shadows, gradients or blur. Hierarchy is color and scale, never elevation.
-- **Full-bleed tiles.** Regions are panels that touch; the canvas shows through as a 6px gutter. No
-  centered max-width containers.
-- **Color lives in panels.** Chromatic colors are panel fills only, never text, borders or button fills.
-- **Pure text.** `#000` on Marble, `#fff` on Nox. No near-black.
-- **One typeface, one weight.** Inter, weight 400. Bold (700) only for rare micro-labels.
-- **Warm and cool alternate** when panels sit side by side (crimson/gold with steel).
+- **One dark theme.** No light mode for now.
+- **Flush frame, one card.** The title bar, rail and status bar are flush with the window and separated by
+  1px `edge` borders. The work area is the only card (10px radius, 1px `edge` border) with 8px of canvas
+  around it. Depth comes from surface layering (`void` → `canvas` → `surface`) and borders, not shadows;
+  the single shadow is for modals and raised controls.
+- **Red with restraint.** `primary` and `signal` mark the brand, active state and key highlights.
+  The main action is Paper White, not red.
+- **Compact and technical.** 8px unit, dense controls, `font-mono` for anything the user may copy
+  (terminals, diffs, branches, worktree paths).
+- **Portuguese, direct.** All copy is pt-BR and keeps the product glossary (Workspace, Sessão ativa/guardada,
+  Worktree, Branch base, Pane, Terminal de git, Commit WIP, Comando de preparação, Limpeza de pastas).
 
 ## Tokens
 
-| Token      | Marble (light) | Nox (dark) | Text on it (Marble / Nox) | Contrast (Marble / Nox) |
-| ---------- | -------------- | ---------- | ------------------------- | ----------------------- |
-| `canvas`   | `#ffffff`      | `#000000`  | `#000` / `#fff`           | 21.0 / 21.0             |
-| `crimson`  | `#b3202f`      | `#8c1824`  | `#fff` / `#fff`           | 6.64 / 9.25             |
-| `gold`     | `#e3b23c`      | `#d9a92e`  | `#000` / `#000`           | 10.70 / 9.66            |
-| `steel`    | `#a7b4c4`      | `#3b4757`  | `#000` / `#fff`           | 9.97 / 9.44             |
-| `marble`   | `#f1ede4`      | `#e8e3d8`  | `#000` / `#000`           | 17.97 / 16.41           |
-| `obsidian` | `#0a0a0b`      | `#14110f`  | `#fff` / `#fff`           | 19.79 / 18.80           |
-| `terminal` | `#0a0a0b`      | `#0a0a0b`  | `#fff`                    | 19.79                   |
+| Token (`bg-*`, `text-*`, `border-*`) | Value                             | Use                                                    |
+| ------------------------------------ | --------------------------------- | ------------------------------------------------------ |
+| `void`                               | `#000000`                         | terminals, session strip                               |
+| `canvas`                             | `#0a0a0a`                         | app background, workspace rail                         |
+| `surface`                            | `#171717`                         | header, status bar, cards, secondary buttons           |
+| `edge`                               | `#262626`                         | 1px borders between regions and around cards           |
+| `edge-strong`                        | `#464646`                         | selected or hovered borders                            |
+| `ink`                                | `#fafafa`                         | primary text                                           |
+| `fog`                                | `#a1a1a1`                         | secondary text (AA on every surface)                   |
+| `ash`                                | `#737373`                         | disabled or decorative only; below AA, never for text  |
+| `paper` / `on-paper`                 | `#e5e5e5` / `#171717`             | main action button                                     |
+| `primary` / `on-primary`             | `#b91c1c` / `#fafafa`             | brand fills                                            |
+| `signal`                             | `#ef4444`                         | links, active icons and indicators, focus of attention |
+| `ok` / `warn` / `danger`             | `#3fb950` / `#ffb931` / `#ef4444` | status (diff A/M/D, clean/dirty, errors)               |
 
-Every pair is at least WCAG AA (4.5:1) for text; `src/lib/tokens.test.ts` fails if a token change breaks it.
-Use `bg-crimson text-on-crimson` (same for the others), or the `Panel` component.
+`src/lib/tokens.test.ts` fails if a token change breaks contrast: AAA for `ink`, AA for `fog`, `signal`,
+`primary` and `paper` pairs, and 3:1 for the focus ring.
 
-- **Type**: `text-body` 15px (0.01em), `text-lead` 18px (0.014em), `text-title` 23px (0.019em),
-  `text-display` 35px (0.024em). Tracking is always positive and grows with size.
-- **Spacing**: base unit 6px (`--spacing`), `p-panel` 25px, `gap-element` 20px, `gap-1` 6px gutter.
-- **Radius**: `rounded-none` panels, `rounded-button` 5px, `rounded-pill` 9999px (pill tags only).
-- **Focus**: every focusable element gets a 2px outline in the text color of the surrounding surface
-  (`--surface-ink`, set by `Panel`; the canvas default is `--ink`). That color is at least 4.5:1 on its
-  panel, so the ring meets the 3:1 non-text rule even around a filled primary button. `tokens.test.ts` checks every tone in both themes.
-- **Rail**: the colonnade is 240px wide (`grid-cols-[240px_...]`), guarded by a test. Not a rem multiple.
-- **Padding exceptions**: panels use 25px; the stylobate band (`py-2`) and the cella (`p-1`, it holds a terminal) are deliberate exceptions.
-- **Theme persistence**: the choice is kept in `localStorage["agiorgios.theme"]` (fallback `prefers-color-scheme`, then Marble) and applied before the first render (`src/lib/theme.ts`). Moving it into the Rust store is a later option.
-- **Terminal**: `src/lib/terminalTheme.ts` is the xterm theme; terminals stay dark in both themes.
+- **Type** (Inter, tracking 0 unless noted): `text-micro` 10/700 uppercase labels, `text-caption` 12,
+  `text-nav` 14/500, `text-body` 16, `text-subheading` 20/500, `text-feature` 24/600,
+  `text-section` 36/500 (−0.5px), `text-display` 60/500 (−1.5px), `text-mono` 13 (JetBrains Mono).
+- **Spacing**: `--spacing` is 8px, so `p-1` = 8, `p-2` = 16, `p-3` = 24, `p-4` = 32. Rail: 240px, guarded by a test.
+- **Radius**: `rounded-sm` 4, `rounded-button` 8, `rounded-card` 10 (panels, modals, inputs), `rounded-badge` 20, `rounded-pill`.
+- **Shadow**: `shadow-raised` (`0 4px 4px rgba(0,0,0,.25)`) only on modals and raised controls.
+- **Motion**: 100ms ease-out on hover, focus and tab changes; progress steps 200ms linear. All of it is
+  disabled under `prefers-reduced-motion: reduce` (global rule in `index.css`).
+- **Focus**: every focusable element gets a 2px `ink` outline with 2px offset. Do not remove outlines.
+- **Scrollbar**: scroll containers (the work area, the session tabs) use `scrollbar-minimal`: 6px, no track or
+  arrows, a rounded `edge-strong` thumb that turns `fog` on hover. The work area scrolls vertically only.
+- **Terminal**: `src/lib/terminalTheme.ts` is the xterm theme (True Black, Cloud White, red cursor).
 
 ## Components (`src/components/ui`)
 
-- `Button`: `primary` (ink fill, canvas text) and `ghost` (text only, underline on hover).
-- `PillTag`: bold uppercase micro-label with a 1px outline; the only pill shape.
-- `Panel`: full-bleed tile with a `tone` (crimson, gold, steel, marble, obsidian, terminal); `as` picks the element.
-- `Divider`: Greek-key (meander) SVG line, decorative.
-- `EmptyState`: meander plus one sentence. Meanders appear only as dividers and in empty states.
+- `Button`: `primary` (Paper White), `secondary` (surface + edge), `brand` (red), `ghost` (text only), `icon` (round 32px), `chrome` (square 32px, for window controls and toolbars) and `nav` (full-width rail item, red outline when `aria-current="page"`); icon-only buttons need an `aria-label`. 32px high. A disabled `primary` is muted (canvas fill, `fog` text, edge border), not Paper White. Icons come from `lucide-react`.
+- `PillTag`: small caption-size pill with a 1px outline; `neutral` (stage badge) or `brand` (red).
+- `Panel`: a surface (`void`, `canvas` or `surface`) with `p-2` padding; `flush` drops the padding and `card` adds the 1px `edge` border and `rounded-card`. Borders between flush panels are set by the layout.
+- `EmptyState`: one quiet sentence in `fog`.
 
-## Layout metaphor (`src/features/shell`)
+Still to build, with the first feature that needs them: tabs (session strip), modal (standard and alert),
+selectable table (cleanup list). The strip's tablist is an empty container until sessions exist.
 
-| Region    | Element                  | Role                                       | Tone       |
-| --------- | ------------------------ | ------------------------------------------ | ---------- |
-| Pediment  | top bar                  | app name, stage tag, workspace, theme      | crimson    |
-| Colonnade | left rail                | workspaces, the vertical rhythm of columns | steel      |
-| Frieze    | tile row above the cella | session tiles (metopes)                    | gold/steel |
-| Cella     | main area                | the terminals                              | terminal   |
-| Stylobate | bottom band              | status                                     | gold       |
+## Layout (`src/features/shell`)
+
+| Region        | Element                  | Role                                                                                 | Surface   |
+| ------------- | ------------------------ | ------------------------------------------------------------------------------------ | --------- |
+| Title bar     | top, flush               | brand dot and name, window controls (minimize, maximize, close)                      | `surface` |
+| Rail          | left, 240px, flush       | Início, workspaces with "+", Nova sessão; collapsible                                | `surface` |
+| Work card     | main, 8px from the edges | session strip on top, then the work area (terminals, diff, home)                     | `void`    |
+| Session strip | top of the card          | 40px bar: rail toggle (40px), then session tabs; filled dot = active, hollow = saved | `surface` |
+| Status bar    | bottom, flush            | `ok` dot, "Pronto · N terminais · 190 MB"; "Local-first · Git manual"                | `surface` |
+
+The window is frameless (`decorations: false`): the title bar draws the controls through the typed
+wrappers in `src/lib/appWindow.ts` and is a drag region (`data-tauri-drag-region`). The matching
+permissions are in `src-tauri/capabilities/default.json`. The rail toggle in the session strip collapses
+the rail so the card takes the full width; it is not persisted yet. Controls are on the 8px grid
+(32px square, `px-2 py-1` bars) rather than the 4px steps of the Stitch export.
+
+**Home, no workspace open** (`NoWorkspace`, in `src/features/workspaces`): Início is the current page in
+the rail; the card shows Saint George as ASCII art (white with red accents, pinned to the top; the text
+lives in `georgeAscii.ts`, `⟦ ⟧` marks the red runs; it never scrolls, a narrow window crops it evenly on both sides), the eyebrow "Início · Local-first", the `text-section`
+title "Nenhum workspace aberto", a `fog` explanation, "Novo workspace", and three `InsightCard`s (disk,
+sessions, Git control). The create buttons stay disabled until the create-workspace flow exists.
 
 ## Naming
 
-Code keeps the domain terms from `CONTEXT-MAP.md` (Workspace, Session, Pane). Temple names are
-layout region names only. God-flavored wording (for example Workspaces as "pantheons") may appear
-solely as optional pt-BR copy in `src/lib/i18n`, never in identifiers.
+Code keeps the domain terms from `CONTEXT-MAP.md` (Workspace, Session, Pane). Layout regions are
+described by what they are (title bar, rail, work card, session strip, status bar).
 
 ## Do / don't
 
-- Do use `Panel` tones for emphasis; don't add borders, shadows or tinted text for it.
-- Do keep text pure black or white; don't use grey text. Use scale or weight (rarely) instead.
+- Do use 1px `edge` borders and surface layering for structure; don't add shadows to cards or panels.
+- Don't use meanders or temple clip-art; the Saint George ASCII art on the home screen is the one illustration.
+- Do keep red for brand and active state; don't use it for every button.
 - Do add every user-facing string to `src/lib/i18n/pt-BR.ts`; don't inline strings in components.
-- Do keep keyboard access and visible focus; don't remove outlines.
-- Don't use the meander as a background fill, border-image or ornament elsewhere; no columns, statues or clip-art.
-- Don't use negative letter-spacing or sizes outside the 15/18/23/35 scale.
+- Do use `font-mono` for terminals, diffs, branches and paths.
+- Don't use `ash` for text; don't invent radii, sizes or colors outside the tokens.

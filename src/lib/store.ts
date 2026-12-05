@@ -111,3 +111,7 @@ export const deleteSession = (id: string) => invoke<null>("store_delete_session"
 
 export const worktreePath = (sessionId: string) =>
   invoke<string>("store_worktree_path", { sessionId });
+
+/** Where a session's worktree would go, before the session exists. */
+export const previewWorktree = (workspaceId: string, repo: string, branch: string) =>
+  invoke<string>("store_preview_worktree", { workspaceId, repo, branch });

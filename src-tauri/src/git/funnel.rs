@@ -32,7 +32,9 @@ pub enum BranchSource {
 pub struct NewSessionRequest {
     /// The main repo folder; it stays on the base branch.
     pub repo: PathBuf,
-    /// The app's root folder (worktrees go under `<root>\wt`).
+    /// The app's root folder (worktrees go under `<root>\wt`). The command sets it from the store,
+    /// so the frontend never sends it.
+    #[serde(default)]
     pub root: PathBuf,
     /// The workspace's immutable slug (`Workspace.slug`), not its display name.
     pub workspace_slug: String,
@@ -233,6 +235,8 @@ pub fn new_session(req: &NewSessionRequest) -> Result<NewSessionResult, FunnelEr
 #[serde(rename_all = "camelCase")]
 pub struct ResumeRequest {
     pub repo: PathBuf,
+    /// Set by the command from the store, like in [`NewSessionRequest`].
+    #[serde(default)]
     pub root: PathBuf,
     /// The workspace's immutable slug (`Workspace.slug`), not its display name.
     pub workspace_slug: String,

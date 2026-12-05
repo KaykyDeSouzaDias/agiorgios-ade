@@ -90,3 +90,44 @@ pub fn remotes(repo: &Path) -> Result<Vec<String>, GitError> {
         .map(str::to_owned)
         .collect())
 }
+
+/// Local branches and the one the repo folder has checked out (empty on a detached HEAD).
+#[derive(Debug, serde::Serialize, PartialEq)]
+pub struct BranchList {
+    pub current: String,
+    pub branches: Vec<String>,
+}
+
+/// What the New session form offers as base and existing branches. Branches already open in a
+/// worktree are still listed; the funnel refuses them with a precise error.
+pub fn branch_list(repo: &Path) -> Result<BranchList, GitError> {
+    let names = run_git(
+        repo,
+        &["for-each-ref", "--format=%(refname:short)", "refs/heads"],
+    )?;
+    Ok(BranchList {
+        current: run_git(repo, &["branch", "--show-current"])?,
+        branches: names.lines().map(str::to_owned).collect(),
+    })
+}
+
+#[cfg(test)]
+mod branch_list_tests {
+    use super::*;
+    use crate::git::testutil::{git, repo};
+
+    #[test]
+    fn lists_local_branches_and_the_current_one() {
+        let dir = repo();
+        git(dir.path(), &["branch", "feat/x"]);
+        let list = branch_list(dir.path()).unwrap();
+        assert_eq!(list.current, "main");
+        assert_eq!(list.branches, vec!["feat/x", "main"]);
+    }
+
+    #[test]
+    fn fails_outside_a_repo() {
+        let dir = tempfile::TempDir::new().unwrap();
+        assert!(branch_list(dir.path()).is_err());
+    }
+}

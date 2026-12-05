@@ -30,7 +30,13 @@ export function WorkspaceRepos({ workspace }: { workspace: Workspace }) {
                   ? t("workspaces.home.script", { command: preset.preparationCommand })
                   : t("workspaces.home.noScript")}
               </span>
-              <Button variant="ghost" disabled className="h-auto shrink-0 px-0 text-signal">
+              <Button
+                variant="ghost"
+                className="h-auto shrink-0 px-0 text-signal"
+                onClick={() =>
+                  openModal({ kind: "newSession", workspaceId: workspace.id, repo: preset.path })
+                }
+              >
                 {t("workspaces.home.openSession")}
               </Button>
             </div>

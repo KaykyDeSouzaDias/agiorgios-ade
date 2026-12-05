@@ -29,6 +29,16 @@ describe("WorkspaceRail", () => {
     });
   });
 
+  it("opens the New session dialog for the open workspace, and is off with none open", () => {
+    const { unmount } = render(<WorkspaceRail />);
+    fireEvent.click(screen.getByRole("button", { name: "Nova sessão" }));
+    expect(useModalStore.getState().modal).toEqual({ kind: "newSession", workspaceId: "a" });
+    unmount();
+    useWorkspacesStore.setState({ activeId: null });
+    render(<WorkspaceRail />);
+    expect(screen.getByRole("button", { name: "Nova sessão" })).toBeDisabled();
+  });
+
   it("lists workspaces and outlines the active one", () => {
     render(<WorkspaceRail />);
     expect(screen.getByRole("button", { name: /^Trabalho/ })).toHaveAttribute(

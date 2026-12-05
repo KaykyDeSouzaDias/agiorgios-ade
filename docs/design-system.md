@@ -95,6 +95,13 @@ Header (name, rule pill, open-session pill, "Nova sessão"), three insight cards
 presets with a "Configurar" button. Cards without a data source yet show "—" and the chart draws only its axes;
 real data is tracked in issue #9.
 
+**New session** (`NewSessionModal`, in `src/features/sessions`): a standard modal opened from the rail, the workspace
+page or a repo card ("Abrir sessão →" preselects that repo). Repository (workspace presets, or "Outra pasta…" with an
+optional "save as preset"), branch source (new branch typed, or an existing one picked), the base branch (the one the
+repo folder is on; it is pulled with `--ff-only`), an optional session name (defaults to the branch) and a preview of
+the worktree path. A branch that already exists, or already has a session in that repo, is refused as you type; a
+failed pull offers "Abrir com a base local". The initial terminals (Claude, shell) arrive with the session screen.
+
 ## Naming
 
 Code keeps the domain terms from `CONTEXT-MAP.md` (Workspace, Session, Pane). Layout regions are

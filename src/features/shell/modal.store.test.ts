@@ -8,4 +8,14 @@ describe("modal store", () => {
     useModalStore.getState().close();
     expect(useModalStore.getState().modal).toBeNull();
   });
+
+  it("carries the workspace and an optional repo for a new session", () => {
+    useModalStore.getState().open({ kind: "newSession", workspaceId: "w1", repo: "C:\\api" });
+    expect(useModalStore.getState().modal).toEqual({
+      kind: "newSession",
+      workspaceId: "w1",
+      repo: "C:\\api",
+    });
+    useModalStore.getState().close();
+  });
 });

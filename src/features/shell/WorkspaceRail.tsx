@@ -107,7 +107,11 @@ export function WorkspaceRail() {
         )}
       </div>
 
-      <Button disabled className="w-full">
+      <Button
+        disabled={activeId === null}
+        className="w-full"
+        onClick={() => activeId && openModal({ kind: "newSession", workspaceId: activeId })}
+      >
         <Plus aria-hidden="true" size={16} />
         {t("shell.rail.newSession")}
       </Button>

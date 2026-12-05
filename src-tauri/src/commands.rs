@@ -6,6 +6,7 @@ use crate::git::funnel::{
     FunnelError, NewSessionRequest, NewSessionResult, ResumeRequest, ResumeResult,
 };
 use crate::git::save::{HealthRequest, SaveError, SaveRequest, SaveResult, SessionHealth};
+use crate::git::worktrees::{self, BranchList};
 use crate::pty::{PtyManager, default_shell};
 use crate::store::{
     NewSession, NewWorkspace, Session, SessionPatch, Store, StoreData, StoreError, Workspace,
@@ -87,7 +88,11 @@ where
 }
 
 #[tauri::command]
-pub async fn new_session(request: NewSessionRequest) -> Result<NewSessionResult, FunnelError> {
+pub async fn new_session(
+    store: State<'_, Store>,
+    mut request: NewSessionRequest,
+) -> Result<NewSessionResult, FunnelError> {
+    request.root = store.root().to_path_buf();
     blocking(
         move || git::funnel::new_session(&request),
         |message| FunnelError::Git { message },
@@ -96,9 +101,23 @@ pub async fn new_session(request: NewSessionRequest) -> Result<NewSessionResult,
 }
 
 #[tauri::command]
-pub async fn resume_session(request: ResumeRequest) -> Result<ResumeResult, FunnelError> {
+pub async fn resume_session(
+    store: State<'_, Store>,
+    mut request: ResumeRequest,
+) -> Result<ResumeResult, FunnelError> {
+    request.root = store.root().to_path_buf();
     blocking(
         move || git::funnel::resume_session(&request),
+        |message| FunnelError::Git { message },
+    )
+    .await
+}
+
+/// Local branches of a repo folder, for the New session form.
+#[tauri::command]
+pub async fn git_branches(repo: String) -> Result<BranchList, FunnelError> {
+    blocking(
+        move || worktrees::branch_list(Path::new(&repo)).map_err(FunnelError::from),
         |message| FunnelError::Git { message },
     )
     .await
@@ -210,5 +229,17 @@ pub fn store_worktree_path(
 ) -> Result<String, StoreError> {
     store
         .worktree_path(&session_id)
+        .map(|p| p.display().to_string())
+}
+
+#[tauri::command]
+pub fn store_preview_worktree(
+    store: State<'_, Store>,
+    workspace_id: String,
+    repo: String,
+    branch: String,
+) -> Result<String, StoreError> {
+    store
+        .preview_worktree_path(&workspace_id, &repo, &branch)
         .map(|p| p.display().to_string())
 }

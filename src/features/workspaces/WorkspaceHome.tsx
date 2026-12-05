@@ -1,51 +1,101 @@
-import { EmptyState } from "@/components/ui/empty-state";
+import { CircleCheck, FolderOpen, Plus, Terminal } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Panel } from "@/components/ui/panel";
 import { PillTag } from "@/components/ui/pill-tag";
+import { sessionsOfWorkspace, useSessionsStore } from "@/features/sessions/sessions.store";
 import { t } from "@/lib/i18n";
 import type { Workspace } from "@/lib/store";
+import { ActivityChart } from "./ActivityChart";
+import { InsightCard } from "./InsightCard";
+import { WorkspaceRepos } from "./WorkspaceRepos";
+
+const NO_DATA = "—";
 
 /**
- * The workspace's own page: what it is and, below, its sessions. It holds no terminals; those live
- * only inside a session (docs/contexts/sessions).
+ * The workspace's own page: what it is, a few numbers and its repositories. It holds no terminals;
+ * those live only inside a session. Cards without a data source yet show "—" (see the real-data issue).
  */
 export function WorkspaceHome({ workspace }: { workspace: Workspace }) {
+  const all = useSessionsStore((s) => s.sessions);
+  const own = sessionsOfWorkspace(all, workspace.id);
+  const active = own.filter((s) => s.status === "active").length;
+  const saved = own.length - active;
+
   return (
     <div className="flex flex-col gap-3 p-3">
-      <header className="flex flex-col gap-1 border-b border-edge pb-2">
-        <div className="flex flex-wrap items-center gap-1">
-          <h1 className="text-feature">{workspace.name}</h1>
-          <PillTag tone="neutral">{t(`workspaces.rule.${workspace.rule}`)}</PillTag>
-          <span className="text-mono text-fog">{workspace.slug}</span>
+      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-edge pb-2">
+        <div className="flex flex-col gap-1">
+          <div className="flex flex-wrap items-center gap-1">
+            <h1 className="text-section">{workspace.name}</h1>
+            <PillTag tone="neutral" className="text-ink">
+              {t(`workspaces.rule.${workspace.rule}`)}
+            </PillTag>
+            <PillTag>
+              {active === 1
+                ? t("workspaces.home.openOne")
+                : t("workspaces.home.openMany", { count: active })}
+            </PillTag>
+          </div>
+          <p className="text-body text-fog text-pretty">
+            {own.length === 0
+              ? t("workspaces.home.emptyBody")
+              : t("workspaces.home.body", { active, saved })}
+          </p>
         </div>
-        <p className="text-nav text-fog">{t(`workspaces.rule.${workspace.rule}Hint`)}</p>
+        <Button disabled className="shrink-0">
+          <Plus aria-hidden="true" size={16} />
+          {t("shell.rail.newSession")}
+        </Button>
       </header>
 
-      <section aria-labelledby="ws-sessions" className="flex flex-col gap-1">
-        <h2 id="ws-sessions" className="text-nav">
-          {t("workspaces.home.sessions")}
-        </h2>
-        <EmptyState>{t("workspaces.home.noSessions")}</EmptyState>
-      </section>
+      <div className="grid grid-cols-3 gap-2">
+        <InsightCard
+          icon={CircleCheck}
+          iconClass="text-signal"
+          label={t("workspaces.home.done.label")}
+          value={NO_DATA}
+          text={t("workspaces.home.done.text", { active, saved })}
+        />
+        <InsightCard
+          icon={Terminal}
+          iconClass="text-ink"
+          label={t("workspaces.home.time.label")}
+          value={NO_DATA}
+          text={t("workspaces.home.time.text")}
+        />
+        <InsightCard
+          icon={FolderOpen}
+          iconClass="text-ok"
+          label={t("workspaces.home.disk.label")}
+          value={active === 0 ? "0 MB" : NO_DATA}
+          text={t("workspaces.home.disk.text", { count: workspace.presets.length })}
+        />
+      </div>
 
-      <section aria-labelledby="ws-repos" className="flex flex-col gap-1">
-        <h2 id="ws-repos" className="text-nav">
-          {t("workspaces.new.presets")}
-        </h2>
-        {workspace.presets.length === 0 ? (
-          <EmptyState>{t("workspaces.home.noRepos")}</EmptyState>
-        ) : (
-          <ul className="flex flex-col gap-1">
-            {workspace.presets.map((preset) => (
-              <li
-                key={preset.path}
-                className="flex items-center justify-between gap-2 rounded-card border border-edge bg-canvas px-2 py-1"
-              >
-                <span className="text-nav">{preset.name}</span>
-                <span className="truncate text-mono text-fog">{preset.path}</span>
+      <div className="grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-2">
+        <Panel tone="canvas" card className="flex flex-col justify-between gap-2">
+          <div className="flex flex-col">
+            <h2 className="text-subheading">{t("workspaces.chart.title")}</h2>
+            <span className="text-caption text-fog">{t("workspaces.chart.subtitle")}</span>
+            <ul className="mt-1 flex items-center gap-2 text-caption text-fog">
+              <li className="flex items-center gap-1">
+                <span aria-hidden="true" className="size-1 rounded-sm bg-signal" />
+                {t("workspaces.chart.claude")}
               </li>
-            ))}
-          </ul>
-        )}
-      </section>
+              <li className="flex items-center gap-1">
+                <span aria-hidden="true" className="size-1 rounded-sm bg-paper" />
+                {t("workspaces.chart.others")}
+              </li>
+            </ul>
+          </div>
+          <ActivityChart />
+          <div className="flex items-center justify-between gap-1 border-t border-edge pt-1 text-mono text-fog">
+            <span>{t("workspaces.chart.peak", { value: NO_DATA })}</span>
+            <span>{t("workspaces.chart.commits", { value: NO_DATA })}</span>
+          </div>
+        </Panel>
+        <WorkspaceRepos workspace={workspace} />
+      </div>
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { useSessionsStore } from "@/features/sessions/sessions.store";
+import { useTerminalsStore } from "@/features/terminals/terminals.store";
 import { useWorkspacesStore } from "@/features/workspaces/workspaces.store";
 import type { Session, Workspace } from "@/lib/store";
 import { WorkspaceRail } from "./WorkspaceRail";
@@ -114,5 +115,30 @@ describe("WorkspaceRail sessions", () => {
     render(<WorkspaceRail />);
     expect(screen.queryByRole("list", { name: /^Sessões de/ })).toBeNull();
     expect(screen.queryByText("Nenhuma sessão ainda.")).toBeNull();
+  });
+
+  it("lists Todas (N panes) under the open workspace only while terminals run, and opens the mosaic", () => {
+    const { unmount } = render(<WorkspaceRail />);
+    expect(screen.queryByRole("button", { name: /Todas/ })).toBeNull();
+    unmount();
+
+    useSessionsStore.setState({ sessions: [session("a", "w1", "API", "active", 1)] });
+    useTerminalsStore.setState({
+      bySession: {
+        a: [
+          { id: "a:claude", kind: "claude" },
+          { id: "a:shell", kind: "shell" },
+        ],
+      },
+    });
+    render(<WorkspaceRail />);
+    fireEvent.click(screen.getByRole("button", { name: "Todas (2 panes)" }));
+    expect(useSessionsStore.getState().mosaic).toBe(true);
+    expect(screen.getByRole("button", { name: "Todas (2 panes)" })).toHaveAttribute(
+      "aria-current",
+      "true",
+    );
+    useTerminalsStore.setState({ bySession: {} });
+    useSessionsStore.setState({ mosaic: false });
   });
 });

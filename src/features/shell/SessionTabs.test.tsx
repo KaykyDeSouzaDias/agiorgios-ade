@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { useSessionsStore } from "@/features/sessions/sessions.store";
+import { useTerminalsStore } from "@/features/terminals/terminals.store";
 import { useWorkspacesStore } from "@/features/workspaces/workspaces.store";
 import type { Session } from "@/lib/store";
 import { SessionTabs } from "./SessionTabs";
@@ -54,6 +55,27 @@ describe("SessionTabs", () => {
     fireEvent.click(screen.getByRole("tab", { name: "sessão b" }));
     expect(useWorkspacesStore.getState().activeId).toBe("w2");
     expect(useSessionsStore.getState().selectedId).toBe("b");
+  });
+
+  it("shows Todas (N panes) first only while terminals run, and opens the mosaic", () => {
+    const { unmount } = render(<SessionTabs />);
+    expect(screen.queryByRole("tab", { name: /Todas/ })).toBeNull();
+    unmount();
+
+    useTerminalsStore.setState({
+      bySession: {
+        a: [
+          { id: "a:claude", kind: "claude" },
+          { id: "a:shell", kind: "shell" },
+        ],
+      },
+    });
+    useSessionsStore.setState({ openTabs: ["a"] });
+    render(<SessionTabs />);
+    expect(screen.getAllByRole("tab")[0]).toHaveTextContent("Todas (2 panes)");
+    fireEvent.click(screen.getByRole("tab", { name: "Todas (2 panes)" }));
+    expect(useSessionsStore.getState().mosaic).toBe(true);
+    useTerminalsStore.setState({ bySession: {} });
   });
 
   it("closes a tab without touching the session", () => {

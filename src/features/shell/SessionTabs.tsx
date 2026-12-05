@@ -1,4 +1,6 @@
 import { X } from "lucide-react";
+import { mosaicPanes } from "@/features/mosaic/mosaicPanes";
+import { useTerminalsStore } from "@/features/terminals/terminals.store";
 import { useSessionsStore } from "@/features/sessions/sessions.store";
 import { useWorkspacesStore } from "@/features/workspaces/workspaces.store";
 import { t } from "@/lib/i18n";
@@ -16,9 +18,27 @@ export function SessionTabs() {
   const closeTab = useSessionsStore((s) => s.closeTab);
   const setActive = useWorkspacesStore((s) => s.setActive);
   const tabs = openTabs.flatMap((id) => sessions.find((s) => s.id === id) ?? []);
+  const mosaic = useSessionsStore((s) => s.mosaic);
+  const showMosaic = useSessionsStore((s) => s.showMosaic);
+  const bySession = useTerminalsStore((s) => s.bySession);
+  const running = mosaicPanes(sessions, bySession).length;
 
   return (
     <>
+      {running > 0 && (
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mosaic}
+          onClick={showMosaic}
+          className={cn(
+            "flex items-center border-r border-edge px-1.5 text-nav",
+            mosaic ? "bg-void text-ink" : "text-fog hover:bg-canvas",
+          )}
+        >
+          {t("mosaic.tab", { count: running })}
+        </button>
+      )}
       {tabs.map((session) => {
         const selected = session.id === selectedId;
         return (

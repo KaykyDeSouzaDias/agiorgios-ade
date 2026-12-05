@@ -116,6 +116,24 @@ describe("sessions store", () => {
     expect(useSessionsStore.getState().openTabs).toEqual([]);
   });
 
+  it("the mosaic replaces the open session but keeps the tabs, and picking a session leaves it", () => {
+    useSessionsStore.setState({ openTabs: ["a"], selectedId: "a" });
+    useSessionsStore.getState().showMosaic();
+    expect(useSessionsStore.getState()).toMatchObject({
+      mosaic: true,
+      selectedId: null,
+      openTabs: ["a"],
+    });
+    useSessionsStore.getState().select("a");
+    expect(useSessionsStore.getState().mosaic).toBe(false);
+    useSessionsStore.getState().showMosaic();
+    useSessionsStore.getState().select(null);
+    expect(useSessionsStore.getState().mosaic).toBe(false);
+    useSessionsStore.getState().showMosaic();
+    useSessionsStore.getState().add(session("n", "w1"));
+    expect(useSessionsStore.getState().mosaic).toBe(false);
+  });
+
   it("lists one workspace's sessions oldest first", () => {
     const all = [session("late", "w1", 20), session("other", "w2", 5), session("early", "w1", 10)];
     expect(sessionsOfWorkspace(all, "w1").map((s) => s.id)).toEqual(["early", "late"]);

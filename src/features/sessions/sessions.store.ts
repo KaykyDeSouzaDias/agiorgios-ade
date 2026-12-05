@@ -11,9 +11,13 @@ interface SessionsState {
    * the session and stays when they go to Início or a workspace page; it does not follow the open workspace.
    */
   openTabs: string[];
+  /** The "Todas" mosaic is the open page (no session is selected while it is). */
+  mosaic: boolean;
   load: () => Promise<void>;
   /** Opens the session's page (and its tab); `null` leaves the page but keeps every tab. */
   select: (id: string | null) => void;
+  /** Opens the mosaic of every running terminal; tabs stay. */
+  showMosaic: () => void;
   /** Removes a tab; if it was the open page, the page closes too. */
   closeTab: (id: string) => void;
   /** A session that was just created: it joins the list and opens. */
@@ -28,6 +32,7 @@ export const useSessionsStore = create<SessionsState>((set) => ({
   sessions: [],
   selectedId: null,
   openTabs: [],
+  mosaic: false,
 
   load: async () => {
     try {
@@ -46,8 +51,11 @@ export const useSessionsStore = create<SessionsState>((set) => ({
   select: (id) =>
     set((s) => ({
       selectedId: id,
+      mosaic: false,
       openTabs: id && !s.openTabs.includes(id) ? [...s.openTabs, id] : s.openTabs,
     })),
+
+  showMosaic: () => set({ mosaic: true, selectedId: null }),
 
   closeTab: (id) =>
     set((s) => ({
@@ -69,6 +77,7 @@ export const useSessionsStore = create<SessionsState>((set) => ({
     set((s) => ({
       sessions: [...s.sessions, session],
       selectedId: session.id,
+      mosaic: false,
       openTabs: [...s.openTabs, session.id],
     })),
 }));

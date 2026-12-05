@@ -1,0 +1,34 @@
+import { updateSession, type Session } from "@/lib/store";
+import { paneId } from "@/features/terminals/terminals.store";
+import { useSessionsStore } from "./sessions.store";
+
+/** One id per session while its first start is being recorded (React may run the effect twice). */
+const pending = new Map<string, Promise<string>>();
+
+async function create(session: Session): Promise<string> {
+  const id = crypto.randomUUID();
+  const conversations = [
+    ...session.conversations,
+    { paneId: paneId(session.id, "claude"), id, kind: "claude" as const },
+  ];
+  try {
+    useSessionsStore.getState().replace(await updateSession(session.id, { conversations }));
+  } catch {
+    // The terminal still starts; only a later Resume would not find the conversation.
+  }
+  return `claude --session-id ${id}`;
+}
+
+/**
+ * The command that starts Claude Code in a session's terminal: resume the conversation the session
+ * already has (ADR 0007), or begin one under a fresh id that is stored with the session first.
+ */
+export function claudeCommand(session: Session): Promise<string> {
+  const known = session.conversations.find((c) => c.kind === "claude");
+  if (known) return Promise.resolve(`claude --resume ${known.id}`);
+  const inFlight = pending.get(session.id);
+  if (inFlight) return inFlight;
+  const started = create(session).finally(() => pending.delete(session.id));
+  pending.set(session.id, started);
+  return started;
+}

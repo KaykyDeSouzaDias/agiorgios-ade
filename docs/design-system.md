@@ -102,6 +102,13 @@ repo folder is on; it is pulled with `--ff-only`), an optional session name (def
 the worktree path. A branch that already exists, or already has a session in that repo, is refused as you type; a
 failed pull offers "Abrir com a base local". The initial terminals (Claude, shell) arrive with the session screen.
 
+**Session screen** (`SessionPage`, in `src/features/sessions`): a header (name, status pill, branch and worktree
+path in mono; "Abrir no VS Code", "Esconder/Mostrar diff", "Guardar sessão"), then the terminals (Claude Code and
+the git shell, side by side) and, on the right, the live read-only diff (`src/features/diff`): changed files with
+A/M/D/R letters and +/− counts, and the selected file's hunks. The strip above shows one tab per session of the open
+workspace. The status bar shows the real terminal count and the memory of the app and its child processes.
+"Guardar sessão" stays disabled until the save slice.
+
 ## Naming
 
 Code keeps the domain terms from `CONTEXT-MAP.md` (Workspace, Session, Pane). Layout regions are

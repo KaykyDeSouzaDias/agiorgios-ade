@@ -243,3 +243,24 @@ pub fn store_preview_worktree(
         .preview_worktree_path(&workspace_id, &repo, &branch)
         .map(|p| p.display().to_string())
 }
+
+/// Resident memory of the app and the processes it started, in bytes (for the status bar).
+#[tauri::command]
+pub async fn app_memory() -> Result<u64, String> {
+    tauri::async_runtime::spawn_blocking(crate::memory::app_memory_bytes)
+        .await
+        .map_err(|e| e.to_string())
+}
+
+/// Opens the session's worktree in VS Code. It takes the session id, not a path, so the frontend
+/// can only open folders the app itself created.
+#[tauri::command]
+pub fn open_in_vscode(store: State<'_, Store>, session_id: String) -> Result<(), String> {
+    let path = store
+        .worktree_path(&session_id)
+        .map_err(|e| format!("{e:?}"))?;
+    if !path.is_dir() {
+        return Err("worktree-missing".into());
+    }
+    crate::editor::open_in_vscode(&path)
+}

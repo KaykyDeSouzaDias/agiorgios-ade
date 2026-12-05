@@ -1,6 +1,7 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import App from "./App";
+import { useSessionsStore } from "@/features/sessions/sessions.store";
 import { useWorkspacesStore } from "@/features/workspaces/workspaces.store";
 
 afterEach(() => useWorkspacesStore.setState({ workspaces: [], activeId: null }));
@@ -40,5 +41,37 @@ describe("App", () => {
     render(<App />);
     expect(screen.getByText("Nenhum repositório cadastrado.")).toBeInTheDocument();
     expect(screen.getByText("Livre")).toBeInTheDocument();
+  });
+
+  it("shows the selected session instead of the workspace page, with tabs in the strip", () => {
+    useWorkspacesStore.setState({
+      workspaces: [{ id: "w1", name: "Trabalho", slug: "trabalho", rule: "free", presets: [] }],
+      activeId: "w1",
+    });
+    useSessionsStore.setState({
+      sessions: [
+        {
+          id: "s1",
+          workspaceId: "w1",
+          name: "Rate limit",
+          repo: "C:/api",
+          branch: "feat/x",
+          baseBranch: "main",
+          status: "saved",
+          conversations: [],
+          notes: "",
+          createdAt: 1,
+          updatedAt: 1,
+        },
+      ],
+      selectedId: "s1",
+    });
+    render(<App />);
+    expect(screen.getByRole("heading", { level: 1, name: "Rate limit" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Rate limit", selected: true })).toBeInTheDocument();
+    expect(screen.queryByText("0 sessões abertas")).toBeNull();
+    fireEvent.click(screen.getByRole("tab", { name: "Rate limit" }));
+    expect(useSessionsStore.getState().selectedId).toBe("s1");
+    useSessionsStore.setState({ sessions: [], selectedId: null });
   });
 });

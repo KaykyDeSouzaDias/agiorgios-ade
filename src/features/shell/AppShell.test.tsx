@@ -83,10 +83,10 @@ describe("AppShell", () => {
     expect(screen.getByRole("banner")).toHaveAttribute("data-tauri-drag-region");
   });
 
-  it("marks Início as the current page and keeps creation disabled for now", () => {
+  it("marks Início as the current page while no workspace is open", () => {
     render(<AppShell>x</AppShell>);
     expect(screen.getByRole("button", { name: "Início" })).toHaveAttribute("aria-current", "page");
-    expect(screen.getByRole("button", { name: "Novo workspace" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Novo workspace" })).toBeEnabled();
     expect(screen.getByRole("button", { name: "Nova sessão" })).toBeDisabled();
     expect(screen.getByText("Nenhum workspace ainda.")).toBeInTheDocument();
   });

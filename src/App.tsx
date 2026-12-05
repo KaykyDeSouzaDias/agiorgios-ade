@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { AppShell } from "@/features/shell/AppShell";
 import { TerminalPane } from "@/features/terminals/TerminalPane";
+import { ModalHost } from "@/features/shell/ModalHost";
 import { NoWorkspace } from "@/features/workspaces/NoWorkspace";
 import { useWorkspacesStore } from "@/features/workspaces/workspaces.store";
 
@@ -22,6 +23,7 @@ export default function App() {
       ) : (
         <NoWorkspace />
       )}
+      <ModalHost />
     </AppShell>
   );
 }

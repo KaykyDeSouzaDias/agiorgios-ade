@@ -7,6 +7,7 @@ type ModalState =
   /** `repo` preselects one of the workspace's presets. */
   | { kind: "newSession"; workspaceId: string; repo?: string }
   | { kind: "saveSession"; sessionId: string }
+  | { kind: "cleanup" }
   | { kind: "deleteSession"; sessionId: string }
   | null;
 

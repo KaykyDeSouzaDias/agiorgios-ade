@@ -39,6 +39,12 @@ describe("WorkspaceRail", () => {
     expect(screen.getByRole("button", { name: "Nova sessão" })).toBeDisabled();
   });
 
+  it("opens the cleanup dialog from Limpeza de pastas", () => {
+    render(<WorkspaceRail />);
+    fireEvent.click(screen.getByRole("button", { name: "Limpeza de pastas" }));
+    expect(useModalStore.getState().modal).toEqual({ kind: "cleanup" });
+  });
+
   it("lists workspaces and outlines the active one", () => {
     render(<WorkspaceRail />);
     expect(screen.getByRole("button", { name: /^Trabalho/ })).toHaveAttribute(

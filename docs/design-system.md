@@ -122,6 +122,13 @@ header opens that session. The header counts "N / 10 panes recomendados" and tur
 terminals were not started in this run are counted in a note, not started. The approval card of the design is out of the
 MVP for now.
 
+**Cleanup** (`CleanupModal`, in `src/features/cleanup`): "Limpeza de pastas" at the bottom of the rail opens a wide
+dialog with a selectable table of every active session's folder: session and branch, size, state ("limpa" or "N
+alterações: vira commit WIP"), pushed or not, and days idle. It pre-selects rows that are clean, pushed and idle for 3
+days or more; the footer sums "N selecionadas · X MB a liberar" and "Guardar selecionadas" saves them one by one (the
+same Save as the single dialog: terminals closed, WIP commit, folder removed, branch kept). Rows with git-ignored files
+need one checkbox accepting their loss; a row that fails stays with its message. It reads git only, nothing is fetched.
+
 ## Naming
 
 Code keeps the domain terms from `CONTEXT-MAP.md` (Workspace, Session, Pane). Layout regions are

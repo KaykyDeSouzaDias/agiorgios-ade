@@ -187,7 +187,7 @@ describe("NewSessionModal", () => {
     });
   });
 
-  it("starts on the preset the user came from", async () => {
+  it("starts on the preset the user came from", () => {
     setUp(vi.fn(), "D:\\other");
     expect(screen.getByLabelText("Repositório")).toHaveValue("D:\\other");
   });

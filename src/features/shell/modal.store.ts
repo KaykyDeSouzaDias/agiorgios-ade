@@ -1,7 +1,12 @@
 import { create } from "zustand";
 
 /** Which dialog is open. One at a time; later slices add their own kinds. */
-type ModalState = { kind: "newWorkspace" } | { kind: "editWorkspace"; id: string } | null;
+type ModalState =
+  | { kind: "newWorkspace" }
+  | { kind: "editWorkspace"; id: string }
+  /** `repo` preselects one of the workspace's presets. */
+  | { kind: "newSession"; workspaceId: string; repo?: string }
+  | null;
 
 interface ModalStore {
   modal: ModalState;

@@ -43,7 +43,19 @@ describe("WorkspaceHome", () => {
     expect(screen.getByText("Cuidadoso")).toBeInTheDocument();
     expect(screen.getByText("0 sessões abertas")).toBeInTheDocument();
     expect(screen.getByText(/Nenhuma sessão ativa neste workspace no momento/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Nova sessão" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Nova sessão" })).toBeEnabled();
+  });
+
+  it("opens the New session dialog from the header and from a repo card", () => {
+    render(<WorkspaceHome workspace={workspace} />);
+    fireEvent.click(screen.getByRole("button", { name: "Nova sessão" }));
+    expect(useModalStore.getState().modal).toEqual({ kind: "newSession", workspaceId: "w1" });
+    fireEvent.click(screen.getAllByRole("button", { name: "Abrir sessão →" })[1] as HTMLElement);
+    expect(useModalStore.getState().modal).toEqual({
+      kind: "newSession",
+      workspaceId: "w1",
+      repo: "C:\\repos\\agiorgios-desktop",
+    });
   });
 
   it("counts real sessions, singular and plural", () => {

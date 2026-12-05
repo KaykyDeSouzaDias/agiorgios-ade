@@ -6,8 +6,6 @@ type BranchSource = { kind: "new" } | { kind: "existing" } | { kind: "remote"; r
 export interface NewSessionRequest {
   /** The main repo folder; it stays on the base branch. */
   repo: string;
-  /** The app's root folder; worktrees go under `<root>\wt\<workspace>`. */
-  root: string;
   workspaceSlug: string;
   /** Always typed by the user, never defaulted. */
   base: string;
@@ -25,7 +23,7 @@ export interface NewSessionResult {
 }
 
 /** Errors of New and Resume, as serialized by the Rust side. */
-type FunnelError =
+export type FunnelError =
   | { kind: "invalidName"; name: string }
   | { kind: "baseNotFound" }
   | { kind: "repoNotOnBase"; current: string }
@@ -38,7 +36,6 @@ type FunnelError =
 
 export interface ResumeRequest {
   repo: string;
-  root: string;
   workspaceSlug: string;
   branch: string;
   /** Used only when the local branch is gone. */
@@ -92,6 +89,17 @@ export interface SessionHealth {
   /** `hasRemote` and nothing unpushed, judged from local remote-tracking refs (no fetch). */
   pushed: boolean;
   daysIdle: number;
+}
+
+/** Local branches of a repo folder and the one it has checked out. */
+export interface BranchList {
+  current: string;
+  branches: string[];
+}
+
+/** Rejects with a {@link FunnelError} when the folder is not a git repo. */
+export function gitBranches(repo: string): Promise<BranchList> {
+  return invoke<BranchList>("git_branches", { repo });
 }
 
 /** Pull the base, then open the worktree. Rejects with a {@link FunnelError}. */

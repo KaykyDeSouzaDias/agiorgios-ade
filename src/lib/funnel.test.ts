@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  gitBranches,
   isFunnelError,
   isSaveError,
   newSession,
@@ -18,7 +19,7 @@ describe("funnel wrappers", () => {
 
   it("newSession sends the typed request and returns the pull outcome", async () => {
     invoke.mockResolvedValue({ worktree: "C:/r/wt/w/api-x", pull: { kind: "ok" } });
-    const request = { repo: "C:/api", root: "C:/r", workspaceSlug: "w", base: "main", branch: "x" };
+    const request = { repo: "C:/api", workspaceSlug: "w", base: "main", branch: "x" };
 
     const result = await newSession(request);
 
@@ -32,7 +33,7 @@ describe("funnel wrappers", () => {
       reason: "not possible to fast-forward",
     });
     invoke.mockRejectedValue(typed);
-    const request = { repo: "r", root: "x", workspaceSlug: "w", base: "main", branch: "b" };
+    const request = { repo: "r", workspaceSlug: "w", base: "main", branch: "b" };
 
     const error = await newSession(request).catch((e: unknown) => e);
     expect(error).toMatchObject({
@@ -45,7 +46,7 @@ describe("funnel wrappers", () => {
     invoke.mockResolvedValue({});
     await resumeSession({
       repo: "r",
-      root: "x",
+
       workspaceSlug: "w",
       branch: "b",
       prepareCommand: "pnpm i",
@@ -61,6 +62,12 @@ describe("funnel wrappers", () => {
     expect(invoke.mock.calls[1]?.[1]).toEqual({
       request: { repo: "r", worktree: "t", sessionName: "n", acceptIgnoredLoss: true },
     });
+  });
+
+  it("gitBranches asks for the repo's local branches", async () => {
+    invoke.mockResolvedValue({ current: "main", branches: ["main"] });
+    expect(await gitBranches("C:/api")).toEqual({ current: "main", branches: ["main"] });
+    expect(invoke).toHaveBeenCalledWith("git_branches", { repo: "C:/api" });
   });
 
   it("recognises the typed errors and nothing else", () => {

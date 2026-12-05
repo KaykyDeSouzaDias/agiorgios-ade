@@ -23,6 +23,7 @@ pub fn run() {
             commands::pty_kill,
             commands::new_session,
             commands::resume_session,
+            commands::git_branches,
             commands::save_session,
             commands::session_health,
             commands::diff_changed_files,
@@ -36,6 +37,7 @@ pub fn run() {
             commands::store_update_session,
             commands::store_delete_session,
             commands::store_worktree_path,
+            commands::store_preview_worktree,
         ])
         .run(tauri::generate_context!())
         .expect("error while running the Agiorgios application");

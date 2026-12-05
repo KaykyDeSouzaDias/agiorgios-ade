@@ -107,4 +107,14 @@ describe("ModalHost", () => {
     render(<ModalHost />);
     expect(screen.getByRole("dialog", { name: "Novo workspace" })).toBeInTheDocument();
   });
+
+  it("renders the new session dialog for a known workspace only", () => {
+    useModalStore.setState({ modal: { kind: "newSession", workspaceId: "w1" } });
+    const { rerender } = render(<ModalHost />);
+    expect(screen.getByRole("dialog", { name: "Nova sessão" })).toBeInTheDocument();
+
+    useModalStore.setState({ modal: { kind: "newSession", workspaceId: "gone" } });
+    rerender(<ModalHost />);
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
 });

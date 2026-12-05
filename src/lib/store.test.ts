@@ -19,6 +19,7 @@ describe("store wrappers", () => {
     await store.updateSession("s1", { notes: "x" });
     await store.deleteSession("s1");
     await store.worktreePath("s1");
+    await store.previewWorktree("w1", "C:\api", "b");
     expect(invoke.mock.calls).toEqual([
       ["store_snapshot"],
       ["store_create_workspace", { input: { name: "Work", rule: "careful" } }],
@@ -28,6 +29,7 @@ describe("store wrappers", () => {
       ["store_update_session", { id: "s1", patch: { notes: "x" } }],
       ["store_delete_session", { id: "s1" }],
       ["store_worktree_path", { sessionId: "s1" }],
+      ["store_preview_worktree", { workspaceId: "w1", repo: "C:\api", branch: "b" }],
     ]);
   });
 

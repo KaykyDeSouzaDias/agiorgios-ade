@@ -8,6 +8,8 @@ interface SessionsState {
   selectedId: string | null;
   load: () => Promise<void>;
   select: (id: string | null) => void;
+  /** A session that was just created: it joins the list and opens. */
+  add: (session: Session) => void;
 }
 
 export const useSessionsStore = create<SessionsState>((set) => ({
@@ -27,6 +29,8 @@ export const useSessionsStore = create<SessionsState>((set) => ({
   },
 
   select: (id) => set({ selectedId: id }),
+
+  add: (session) => set((s) => ({ sessions: [...s.sessions, session], selectedId: session.id })),
 }));
 
 /** Sessions of one workspace, oldest first (the order of their tabs). */

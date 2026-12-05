@@ -61,6 +61,13 @@ describe("sessions store", () => {
     expect(useSessionsStore.getState().sessions).toHaveLength(1);
   });
 
+  it("adds a new session and opens it", () => {
+    useSessionsStore.setState({ sessions: [session("a", "w1")] });
+    useSessionsStore.getState().add(session("b", "w1"));
+    expect(useSessionsStore.getState().sessions.map((s) => s.id)).toEqual(["a", "b"]);
+    expect(useSessionsStore.getState().selectedId).toBe("b");
+  });
+
   it("lists one workspace's sessions oldest first", () => {
     const all = [session("late", "w1", 20), session("other", "w2", 5), session("early", "w1", 10)];
     expect(sessionsOfWorkspace(all, "w1").map((s) => s.id)).toEqual(["early", "late"]);

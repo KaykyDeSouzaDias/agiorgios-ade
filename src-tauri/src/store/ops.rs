@@ -6,7 +6,7 @@ use super::file;
 use super::model::*;
 use super::paths::{branch_key, repo_key, unique_slug, worktree_path};
 use super::validate;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -40,6 +40,11 @@ impl Store {
             dir,
             lock: Mutex::new(()),
         }
+    }
+
+    /// The app data directory: worktrees live under `<root>\wt`.
+    pub fn root(&self) -> &Path {
+        &self.dir
     }
 
     fn path(&self) -> PathBuf {
@@ -204,6 +209,24 @@ impl Store {
                 return Err(StoreError::not_found("session", id));
             }
             Ok(())
+        })
+    }
+
+    /// Where a session of `workspace_id` on `repo` and `branch` would put its worktree, for the
+    /// New session form to preview.
+    pub fn preview_worktree_path(
+        &self,
+        workspace_id: &str,
+        repo: &str,
+        branch: &str,
+    ) -> Result<PathBuf, StoreError> {
+        self.read(|data| {
+            let ws = data
+                .workspaces
+                .iter()
+                .find(|w| w.id == workspace_id)
+                .ok_or_else(|| StoreError::not_found("workspace", workspace_id))?;
+            Ok(worktree_path(&self.dir, &ws.slug, repo, branch))
         })
     }
 
@@ -451,6 +474,21 @@ mod tests {
         store.update_workspace(&ws.id, rename).unwrap();
         assert_eq!(store.worktree_path(&s.id).unwrap(), expected);
         assert!(store.worktree_path("nope").is_err());
+    }
+
+    #[test]
+    fn previews_the_path_before_the_session_exists() {
+        let (dir, store) = store();
+        let ws = store.create_workspace(new_ws("Work")).unwrap();
+        let path = store
+            .preview_worktree_path(&ws.id, r"C:\code\api", "feature/x")
+            .unwrap();
+        assert_eq!(
+            path,
+            dir.path().join("wt").join("work").join("api-feature-x")
+        );
+        assert_eq!(store.root(), dir.path());
+        assert!(store.preview_worktree_path("nope", r"C:\api", "x").is_err());
     }
 
     #[test]

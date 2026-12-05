@@ -2,6 +2,7 @@ import { CircleCheck, FolderOpen, Plus, Terminal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Panel } from "@/components/ui/panel";
 import { PillTag } from "@/components/ui/pill-tag";
+import { useModalStore } from "@/features/shell/modal.store";
 import { sessionsOfWorkspace, useSessionsStore } from "@/features/sessions/sessions.store";
 import { t } from "@/lib/i18n";
 import type { Workspace } from "@/lib/store";
@@ -17,6 +18,7 @@ const NO_DATA = "—";
  */
 export function WorkspaceHome({ workspace }: { workspace: Workspace }) {
   const all = useSessionsStore((s) => s.sessions);
+  const openModal = useModalStore((s) => s.open);
   const own = sessionsOfWorkspace(all, workspace.id);
   const active = own.filter((s) => s.status === "active").length;
   const saved = own.length - active;
@@ -42,7 +44,10 @@ export function WorkspaceHome({ workspace }: { workspace: Workspace }) {
               : t("workspaces.home.body", { active, saved })}
           </p>
         </div>
-        <Button disabled className="shrink-0">
+        <Button
+          className="shrink-0"
+          onClick={() => openModal({ kind: "newSession", workspaceId: workspace.id })}
+        >
           <Plus aria-hidden="true" size={16} />
           {t("shell.rail.newSession")}
         </Button>

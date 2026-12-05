@@ -1,0 +1,118 @@
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it } from "vitest";
+import { useSessionsStore } from "@/features/sessions/sessions.store";
+import { useWorkspacesStore } from "@/features/workspaces/workspaces.store";
+import type { Session, Workspace } from "@/lib/store";
+import { WorkspaceRail } from "./WorkspaceRail";
+
+const ws = (id: string, name: string): Workspace => ({
+  id,
+  name,
+  slug: id,
+  rule: "careful",
+  presets: [],
+});
+
+const session = (
+  id: string,
+  workspaceId: string,
+  name: string,
+  status: Session["status"],
+  createdAt: number,
+): Session => ({
+  id,
+  workspaceId,
+  name,
+  repo: "C:\\repos\\api",
+  branch: `feat/${id}`,
+  baseBranch: "main",
+  status,
+  conversations: [],
+  notes: "",
+  createdAt,
+  updatedAt: createdAt,
+});
+
+describe("WorkspaceRail sessions", () => {
+  beforeEach(() => {
+    useWorkspacesStore.setState({
+      workspaces: [ws("w1", "Trabalho"), ws("w2", "Pessoal")],
+      activeId: "w1",
+    });
+    useSessionsStore.setState({
+      selectedId: null,
+      sessions: [
+        session("s2", "w1", "Refatoração PTY", "saved", 2),
+        session("s1", "w1", "API Auth JWT", "active", 1),
+        session("s3", "w2", "Blog", "active", 3),
+      ],
+    });
+  });
+
+  it("counts the sessions of each workspace next to its name", () => {
+    render(<WorkspaceRail />);
+    expect(screen.getByRole("button", { name: /^Trabalho\s*2$/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Pessoal\s*1$/ })).toBeInTheDocument();
+  });
+
+  it("lists the open workspace's sessions underneath, oldest first, and only those", () => {
+    render(<WorkspaceRail />);
+    const group = screen.getByRole("list", { name: "Sessões de Trabalho" });
+    const names = within(group)
+      .getAllByRole("button")
+      .map((b) => b.textContent);
+    expect(names).toEqual(["API Auth JWT", "Refatoração PTY"]);
+    expect(screen.queryByRole("button", { name: "Blog" })).toBeNull();
+  });
+
+  it("marks active sessions with a filled dot and saved ones with a hollow dot", () => {
+    render(<WorkspaceRail />);
+    const dot = (name: string) =>
+      screen.getByRole("button", { name }).querySelector("[data-status]")?.className ?? "";
+    expect(dot("API Auth JWT")).toContain("bg-ok");
+    expect(dot("Refatoração PTY")).toContain("border-fog");
+  });
+
+  it("keeps the workspace selected while one of its sessions is open", () => {
+    render(<WorkspaceRail />);
+    fireEvent.click(screen.getByRole("button", { name: "API Auth JWT" }));
+    expect(useSessionsStore.getState().selectedId).toBe("s1");
+    expect(screen.getByRole("button", { name: "API Auth JWT" })).toHaveAttribute(
+      "aria-current",
+      "true",
+    );
+    expect(screen.getByRole("button", { name: /^Trabalho\s*2$/ })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+  });
+
+  it("goes back to the workspace page when its own button is clicked", () => {
+    useSessionsStore.setState({ selectedId: "s1" });
+    render(<WorkspaceRail />);
+    fireEvent.click(screen.getByRole("button", { name: /^Trabalho\s*2$/ }));
+    expect(useSessionsStore.getState().selectedId).toBeNull();
+    expect(useWorkspacesStore.getState().activeId).toBe("w1");
+  });
+
+  it("opens another workspace and shows its sessions instead", () => {
+    render(<WorkspaceRail />);
+    fireEvent.click(screen.getByRole("button", { name: /^Pessoal\s*1$/ }));
+    expect(screen.getByRole("list", { name: "Sessões de Pessoal" })).toBeInTheDocument();
+    expect(screen.queryByRole("list", { name: "Sessões de Trabalho" })).toBeNull();
+  });
+
+  it("says so when the open workspace has no sessions", () => {
+    useSessionsStore.setState({ sessions: [] });
+    render(<WorkspaceRail />);
+    expect(screen.getByText("Nenhuma sessão ainda.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Trabalho\s*0$/ })).toBeInTheDocument();
+  });
+
+  it("shows no session list at Início", () => {
+    useWorkspacesStore.setState({ activeId: null });
+    render(<WorkspaceRail />);
+    expect(screen.queryByRole("list", { name: /^Sessões de/ })).toBeNull();
+    expect(screen.queryByText("Nenhuma sessão ainda.")).toBeNull();
+  });
+});

@@ -1,35 +1,68 @@
-import { beforeEach, describe, expect, it } from "vitest";
-import { useSessionsStore } from "./sessions.store";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { Session } from "@/lib/store";
 
-const input = { name: "rate limit", repo: "api", branch: "feature/rate-limit" };
+const api = vi.hoisted(() => ({ loadStore: vi.fn() }));
+vi.mock("@/lib/store", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@/lib/store")),
+  ...api,
+}));
+
+import { sessionsOfWorkspace, useSessionsStore } from "./sessions.store";
+
+const session = (id: string, workspaceId: string, createdAt = 1): Session => ({
+  id,
+  workspaceId,
+  name: id,
+  repo: "C:\\repos\\api",
+  branch: `feat/${id}`,
+  baseBranch: "main",
+  status: "active",
+  conversations: [],
+  notes: "",
+  createdAt,
+  updatedAt: createdAt,
+});
 
 describe("sessions store", () => {
-  beforeEach(() => useSessionsStore.setState({ sessions: [] }));
+  beforeEach(() => {
+    api.loadStore.mockReset();
+    useSessionsStore.setState({ sessions: [], selectedId: null });
+  });
 
-  it("adds a session as active", () => {
-    const session = useSessionsStore.getState().addSession(input);
-    expect(session.status).toBe("active");
+  it("loads the sessions from the backend store", async () => {
+    api.loadStore.mockResolvedValue({
+      schemaVersion: 2,
+      workspaces: [],
+      sessions: [session("a", "w1")],
+    });
+    await useSessionsStore.getState().load();
+    expect(useSessionsStore.getState().sessions.map((s) => s.id)).toEqual(["a"]);
+  });
+
+  it("keeps the selection while it exists and drops it when the session is gone", async () => {
+    api.loadStore.mockResolvedValue({
+      schemaVersion: 2,
+      workspaces: [],
+      sessions: [session("a", "w1")],
+    });
+    useSessionsStore.getState().select("a");
+    await useSessionsStore.getState().load();
+    expect(useSessionsStore.getState().selectedId).toBe("a");
+
+    api.loadStore.mockResolvedValue({ schemaVersion: 2, workspaces: [], sessions: [] });
+    await useSessionsStore.getState().load();
+    expect(useSessionsStore.getState().selectedId).toBeNull();
+  });
+
+  it("keeps what it had when the read fails", async () => {
+    useSessionsStore.setState({ sessions: [session("a", "w1")] });
+    api.loadStore.mockRejectedValue({ kind: "io", message: "x" });
+    await useSessionsStore.getState().load();
     expect(useSessionsStore.getState().sessions).toHaveLength(1);
   });
 
-  it("does not create a second session for the same repo and branch", () => {
-    const first = useSessionsStore.getState().addSession(input);
-    const second = useSessionsStore.getState().addSession({ ...input, name: "other" });
-    expect(second.id).toBe(first.id);
-    expect(useSessionsStore.getState().sessions).toHaveLength(1);
-  });
-
-  it("keeps the session when it is saved, and brings it back on resume", () => {
-    const { id } = useSessionsStore.getState().addSession(input);
-    useSessionsStore.getState().saveSession(id);
-    expect(useSessionsStore.getState().sessions[0]?.status).toBe("saved");
-    useSessionsStore.getState().resumeSession(id);
-    expect(useSessionsStore.getState().sessions[0]?.status).toBe("active");
-  });
-
-  it("forgets a session only when it is deleted", () => {
-    const { id } = useSessionsStore.getState().addSession(input);
-    useSessionsStore.getState().deleteSession(id);
-    expect(useSessionsStore.getState().sessions).toHaveLength(0);
+  it("lists one workspace's sessions oldest first", () => {
+    const all = [session("late", "w1", 20), session("other", "w2", 5), session("early", "w1", 10)];
+    expect(sessionsOfWorkspace(all, "w1").map((s) => s.id)).toEqual(["early", "late"]);
   });
 });

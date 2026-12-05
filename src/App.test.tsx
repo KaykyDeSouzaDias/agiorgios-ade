@@ -26,10 +26,7 @@ describe("App", () => {
     });
     render(<App />);
     expect(screen.getByRole("heading", { level: 1, name: "Trabalho" })).toBeInTheDocument();
-    expect(screen.getByText("trabalho")).toBeInTheDocument();
-    expect(
-      screen.getByText("Nenhuma sessão neste workspace ainda.", { exact: false }),
-    ).toBeInTheDocument();
+    expect(screen.getByText("0 sessões abertas")).toBeInTheDocument();
     expect(screen.getByText("C:\\repos\\api")).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Nenhum workspace aberto" })).toBeNull();
     expect(document.querySelector(".xterm")).toBeNull();

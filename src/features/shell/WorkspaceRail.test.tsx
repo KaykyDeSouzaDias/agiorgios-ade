@@ -31,17 +31,17 @@ describe("WorkspaceRail", () => {
 
   it("lists workspaces and outlines the active one", () => {
     render(<WorkspaceRail />);
-    expect(screen.getByRole("button", { name: "Trabalho" })).toHaveAttribute(
+    expect(screen.getByRole("button", { name: /^Trabalho/ })).toHaveAttribute(
       "aria-current",
       "page",
     );
-    expect(screen.getByRole("button", { name: "Pessoal" })).not.toHaveAttribute("aria-current");
+    expect(screen.getByRole("button", { name: /^Pessoal/ })).not.toHaveAttribute("aria-current");
     expect(screen.getByRole("button", { name: "Início" })).not.toHaveAttribute("aria-current");
   });
 
   it("switches workspace and goes home", () => {
     render(<WorkspaceRail />);
-    fireEvent.click(screen.getByRole("button", { name: "Pessoal" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Pessoal/ }));
     expect(useWorkspacesStore.getState().activeId).toBe("b");
     fireEvent.click(screen.getByRole("button", { name: "Início" }));
     expect(useWorkspacesStore.getState().activeId).toBeNull();

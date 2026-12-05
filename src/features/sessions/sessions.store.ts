@@ -1,45 +1,37 @@
 import { create } from "zustand";
-
-/**
- * A session persists; its worktree does not (see docs/contexts/sessions).
- * "active" = has a folder and terminals; "saved" = branch and context only.
- */
-type SessionStatus = "active" | "saved";
-
-export interface Session {
-  id: string;
-  name: string;
-  repo: string;
-  branch: string;
-  status: SessionStatus;
-}
+import { loadStore, type Session } from "@/lib/store";
 
 interface SessionsState {
+  /** Every session of every workspace, as the backend stores them. */
   sessions: Session[];
-  addSession: (input: Omit<Session, "id" | "status">) => Session;
-  saveSession: (id: string) => void;
-  resumeSession: (id: string) => void;
-  deleteSession: (id: string) => void;
+  /** The session whose page is open, or null while a workspace page (or Início) is shown. */
+  selectedId: string | null;
+  load: () => Promise<void>;
+  select: (id: string | null) => void;
 }
 
-function setStatus(sessions: Session[], id: string, status: SessionStatus): Session[] {
-  return sessions.map((s) => (s.id === id ? { ...s, status } : s));
-}
-
-export const useSessionsStore = create<SessionsState>((set, get) => ({
+export const useSessionsStore = create<SessionsState>((set) => ({
   sessions: [],
+  selectedId: null,
 
-  addSession: (input) => {
-    const duplicate = get().sessions.find(
-      (s) => s.repo === input.repo && s.branch === input.branch,
-    );
-    if (duplicate) return duplicate;
-    const session: Session = { ...input, id: crypto.randomUUID(), status: "active" };
-    set((state) => ({ sessions: [...state.sessions, session] }));
-    return session;
+  load: async () => {
+    try {
+      const data = await loadStore();
+      set((s) => ({
+        sessions: data.sessions,
+        selectedId: data.sessions.some((x) => x.id === s.selectedId) ? s.selectedId : null,
+      }));
+    } catch {
+      // The workspaces store already reports a failed read; the rail just shows no sessions.
+    }
   },
 
-  saveSession: (id) => set((state) => ({ sessions: setStatus(state.sessions, id, "saved") })),
-  resumeSession: (id) => set((state) => ({ sessions: setStatus(state.sessions, id, "active") })),
-  deleteSession: (id) => set((state) => ({ sessions: state.sessions.filter((s) => s.id !== id) })),
+  select: (id) => set({ selectedId: id }),
 }));
+
+/** Sessions of one workspace, oldest first (the order of their tabs). */
+export function sessionsOfWorkspace(sessions: Session[], workspaceId: string): Session[] {
+  return sessions
+    .filter((s) => s.workspaceId === workspaceId)
+    .sort((a, b) => a.createdAt - b.createdAt);
+}

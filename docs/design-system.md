@@ -84,6 +84,17 @@ lives in `georgeAscii.ts`, `⟦ ⟧` marks the red runs; it never scrolls, a nar
 title "Nenhum workspace aberto", a `fog` explanation, "Novo workspace", and three `InsightCard`s (disk,
 sessions, Git control). The create buttons stay disabled until the create-workspace flow exists.
 
+**Rail, open workspace** (`WorkspaceRail`, `SessionLinks`): the open workspace stays outlined in red whether its own
+page or one of its sessions is showing, with its session count in mono on the right. Its sessions are listed
+underneath (filled dot = active, hollow = saved; "Nenhuma sessão ainda." when there are none) so the user can jump
+to a session, or click the workspace to go back to its page. Only the open workspace is expanded. A pencil next to
+each workspace opens the edit dialog.
+
+**Workspace page** (`WorkspaceHome`, in `src/features/workspaces`): no terminals, those live only inside a session.
+Header (name, rule pill, open-session pill, "Nova sessão"), three insight cards, the activity chart and the repo
+presets with a "Configurar" button. Cards without a data source yet show "—" and the chart draws only its axes;
+real data is tracked in issue #9.
+
 ## Naming
 
 Code keeps the domain terms from `CONTEXT-MAP.md` (Workspace, Session, Pane). Layout regions are

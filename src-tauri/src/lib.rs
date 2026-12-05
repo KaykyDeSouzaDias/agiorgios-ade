@@ -1,3 +1,4 @@
+mod claude;
 mod commands;
 mod editor;
 mod git;
@@ -26,6 +27,7 @@ pub fn run() {
             commands::new_session,
             commands::resume_session,
             commands::git_branches,
+            commands::session_ignored_files,
             commands::save_session,
             commands::session_health,
             commands::diff_changed_files,
@@ -41,6 +43,7 @@ pub fn run() {
             commands::store_worktree_path,
             commands::store_preview_worktree,
             commands::app_memory,
+            commands::claude_conversation_exists,
             commands::open_in_vscode,
         ])
         .run(tauri::generate_context!())

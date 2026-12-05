@@ -24,6 +24,8 @@ export function useWorktree(sessionId: string): string | null {
 /** Starts the terminals of an active session, once per run of the app, in its worktree. */
 export function useSessionTerminals(sessionId: string, active: boolean, worktree: string | null) {
   const start = useTerminalsStore((s) => s.start);
+  // When the panes are closed under an active session (a failed save), they start again.
+  const running = useTerminalsStore((s) => s.bySession[sessionId] !== undefined);
 
   useEffect(() => {
     if (!active || !worktree) return;
@@ -37,5 +39,5 @@ export function useSessionTerminals(sessionId: string, active: boolean, worktree
     return () => {
       current = false;
     };
-  }, [sessionId, active, worktree, start]);
+  }, [sessionId, active, worktree, start, running]);
 }

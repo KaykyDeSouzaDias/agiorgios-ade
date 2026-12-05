@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { appMemory, openInVscode } from "./system";
+import { appMemory, claudeConversationExists, openInVscode } from "./system";
 
 const invoke = vi.hoisted(() => vi.fn());
 vi.mock("@tauri-apps/api/core", () => ({ invoke }));
@@ -11,6 +11,12 @@ describe("system wrappers", () => {
     invoke.mockResolvedValue(190_000_000);
     expect(await appMemory()).toBe(190_000_000);
     expect(invoke).toHaveBeenCalledWith("app_memory");
+  });
+
+  it("asks whether a Claude conversation was saved", async () => {
+    invoke.mockResolvedValue(true);
+    expect(await claudeConversationExists("abc")).toBe(true);
+    expect(invoke).toHaveBeenCalledWith("claude_conversation_exists", { id: "abc" });
   });
 
   it("asks to open a session's worktree by its id", async () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { FunnelError } from "./funnel";
-import { describeFunnelError } from "./funnelErrors";
+import type { FunnelError, SaveError } from "./funnel";
+import { describeFunnelError, describeSaveError } from "./funnelErrors";
 
 describe("describeFunnelError", () => {
   const cases: [FunnelError, string][] = [
@@ -21,5 +21,17 @@ describe("describeFunnelError", () => {
 
   it("does not print an empty branch name", () => {
     expect(describeFunnelError({ kind: "repoNotOnBase", current: "" })).toContain("?");
+  });
+});
+
+describe("describeSaveError", () => {
+  const cases: [SaveError, string][] = [
+    [{ kind: "ignoredFiles", paths: [".env", "node_modules/"] }, "2 arquivos"],
+    [{ kind: "notAWorktree", path: "C:/x" }, "C:/x"],
+    [{ kind: "git", message: "boom" }, "boom"],
+  ];
+
+  it.each(cases)("describes %j", (error, expected) => {
+    expect(describeSaveError(error)).toContain(expected);
   });
 });

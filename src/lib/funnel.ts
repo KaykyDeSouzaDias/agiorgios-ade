@@ -66,7 +66,7 @@ export interface SaveResult {
   committed: boolean;
 }
 
-type SaveError =
+export type SaveError =
   | { kind: "ignoredFiles"; paths: string[] }
   | { kind: "notAWorktree"; path: string }
   | { kind: "git"; message: string };
@@ -115,6 +115,11 @@ export function resumeSession(request: ResumeRequest): Promise<ResumeResult> {
 /** Kill the session's process tree first. Rejects with a {@link SaveError}. */
 export function saveSession(request: SaveRequest): Promise<SaveResult> {
   return invoke<SaveResult>("save_session", { request });
+}
+
+/** Git-ignored files the folder holds: what Save would delete with it. */
+export function sessionIgnoredFiles(worktree: string): Promise<string[]> {
+  return invoke<string[]>("session_ignored_files", { worktree });
 }
 
 /** Read-only facts for the cleanup list. */

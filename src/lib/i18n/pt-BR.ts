@@ -14,6 +14,7 @@ export const ptBR = {
   "shell.rail.noSessions": "Nenhuma sessão ainda.",
   "shell.rail.sessionsOf": "Sessões de {name}",
   "shell.sessions.label": "Sessões do workspace",
+  "shell.sessions.closeTab": "Fechar a aba {name}",
   "shell.sessions.toggleRail": "Minimizar ou maximizar menu lateral",
   "shell.status.ready": "Pronto · {count} terminais · {memory}",
   "shell.status.principles": "Local-first · Git manual",
@@ -109,8 +110,6 @@ export const ptBR = {
   "sessions.page.hideDiff": "Esconder diff",
   "sessions.page.showDiff": "Mostrar diff",
   "sessions.page.save": "Guardar sessão",
-  "sessions.page.savedBody":
-    "Sessão guardada: a pasta foi removida e a conversa continua salva. Retomar chega na próxima etapa.",
   "sessions.page.editor.vscode-not-found":
     "Não encontrei o VS Code. Instale-o ou ponha o comando code no PATH.",
   "sessions.page.editor.worktree-missing": "A pasta da sessão não existe mais.",
@@ -122,6 +121,38 @@ export const ptBR = {
   "diff.binary": "Arquivo binário.",
   "diff.empty": "Sem diferenças para mostrar.",
   "diff.truncated": "Diff cortado: o arquivo é grande demais para mostrar inteiro.",
+  "sessions.save.title": "Guardar sessão",
+  "sessions.save.description": "Fecha os terminais de “{name}” e remove a pasta da worktree.",
+  "sessions.save.loading": "Verificando a pasta…",
+  "sessions.save.clean": "Nenhuma alteração pendente: nada para commitar.",
+  "sessions.save.wip": "{count} arquivo(s) alterado(s) vão para um commit WIP: “wip: {name}”.",
+  "sessions.save.kept": "A branch {branch} e as conversas continuam guardadas.",
+  "sessions.save.ignoredTitle": "Estes arquivos ignorados pelo git serão apagados com a pasta",
+  "sessions.save.more": "…e mais {count}",
+  "sessions.save.accept":
+    "Entendo. O comando de preparação do preset pode trazê-los de volta ao retomar.",
+  "sessions.save.submit": "Guardar sessão",
+  "sessions.save.saving": "Guardando…",
+  "sessions.saved.title": "Sessão guardada",
+  "sessions.saved.body":
+    "A pasta foi removida. A branch e a conversa com o Claude continuam salvas; retomar recria a pasta no mesmo lugar.",
+  "sessions.saved.branch": "Branch",
+  "sessions.saved.base": "Base",
+  "sessions.saved.repo": "Repositório",
+  "sessions.saved.conversations": "Conversas",
+  "sessions.saved.resume": "Retomar sessão",
+  "sessions.saved.resuming": "Retomando…",
+  "sessions.saved.delete": "Excluir sessão",
+  "sessions.resume.prepareFailed":
+    "A sessão foi retomada, mas o comando de preparação falhou: {reason}",
+  "sessions.delete.title": "Excluir “{name}”?",
+  "sessions.delete.description": "Só o registro da sessão é removido.",
+  "sessions.delete.body":
+    "A branch {branch} continua no repositório e as conversas continuam no Claude Code. Esta ação não pode ser desfeita.",
+  "sessions.delete.submit": "Excluir sessão",
+  "errors.save.ignoredFiles":
+    "A pasta ganhou {count} arquivos ignorados desde a verificação. Revise e confirme de novo.",
+  "errors.save.notAWorktree": "{path} não é uma worktree deste repositório; nada foi tocado.",
   "errors.funnel.invalidName": "“{name}” não é um nome válido.",
   "errors.funnel.baseNotFound": "A branch base não existe neste repositório.",
   "errors.funnel.repoNotOnBase":

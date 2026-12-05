@@ -1,0 +1,74 @@
+import { fireEvent, render, screen } from "@testing-library/react";
+import { beforeEach, describe, expect, it } from "vitest";
+import { useSessionsStore } from "@/features/sessions/sessions.store";
+import { useWorkspacesStore } from "@/features/workspaces/workspaces.store";
+import type { Session } from "@/lib/store";
+import { SessionTabs } from "./SessionTabs";
+
+const session = (
+  id: string,
+  workspaceId: string,
+  status: Session["status"] = "active",
+): Session => ({
+  id,
+  workspaceId,
+  name: `sessão ${id}`,
+  repo: "C:/api",
+  branch: `feat/${id}`,
+  baseBranch: "main",
+  status,
+  conversations: [],
+  notes: "",
+  createdAt: 1,
+  updatedAt: 1,
+});
+
+describe("SessionTabs", () => {
+  beforeEach(() => {
+    useWorkspacesStore.setState({ workspaces: [], activeId: "w1", error: null });
+    useSessionsStore.setState({
+      sessions: [session("a", "w1"), session("b", "w2", "saved"), session("c", "w1")],
+      selectedId: null,
+      openTabs: [],
+    });
+  });
+
+  it("shows no tab for a session the user has not opened, even in the open workspace", () => {
+    render(<SessionTabs />);
+    expect(screen.queryAllByRole("tab")).toHaveLength(0);
+  });
+
+  it("keeps the opened tabs of any workspace, also while no page is selected", () => {
+    useSessionsStore.setState({ openTabs: ["a", "b"], selectedId: null });
+    render(<SessionTabs />);
+    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual([
+      "sessão a",
+      "sessão b",
+    ]);
+    expect(screen.getByRole("tab", { name: "sessão a" })).toHaveAttribute("aria-selected", "false");
+  });
+
+  it("opens the tab's session and switches to its workspace", () => {
+    useSessionsStore.setState({ openTabs: ["a", "b"], selectedId: "a" });
+    render(<SessionTabs />);
+    fireEvent.click(screen.getByRole("tab", { name: "sessão b" }));
+    expect(useWorkspacesStore.getState().activeId).toBe("w2");
+    expect(useSessionsStore.getState().selectedId).toBe("b");
+  });
+
+  it("closes a tab without touching the session", () => {
+    useSessionsStore.setState({ openTabs: ["a"], selectedId: "a" });
+    render(<SessionTabs />);
+    fireEvent.click(screen.getByRole("button", { name: "Fechar a aba sessão a" }));
+    expect(useSessionsStore.getState().openTabs).toEqual([]);
+    expect(useSessionsStore.getState().sessions).toHaveLength(3);
+  });
+
+  it("marks active and saved sessions differently", () => {
+    useSessionsStore.setState({ openTabs: ["a", "b"] });
+    const { container } = render(<SessionTabs />);
+    expect(
+      [...container.querySelectorAll("[data-status]")].map((d) => d.getAttribute("data-status")),
+    ).toEqual(["active", "saved"]);
+  });
+});

@@ -42,7 +42,7 @@ docs/                   # this documentation set (see docs/CLAUDE.md)
 Terminals outlive the page that shows them (`src/features/terminals/registry.ts`): each pane keeps its xterm and
 PTY while the user looks at another session or a workspace page, and only closing the session's panes kills them.
 An active session opens two panes in its worktree: Claude Code (typed as `claude --session-id <uuid>` the first
-time, `claude --resume <uuid>` afterwards, ADR 0007) and a git shell. "Abrir no VS Code" takes the session id, not a
+time; `claude --resume <uuid>` afterwards, ADR 0007, but only when `claude_conversation_exists` finds its transcript: Claude saves one after the first message, so an id never used is started again with `--session-id`) and a git shell. "Abrir no VS Code" takes the session id, not a
 path, so the frontend can only open folders the app created. The status bar memory is the app process plus every
 process below it (`sysinfo`, `src-tauri/src/memory.rs`).
 

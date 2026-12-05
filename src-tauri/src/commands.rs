@@ -123,6 +123,16 @@ pub async fn git_branches(repo: String) -> Result<BranchList, FunnelError> {
     .await
 }
 
+/// What Save would delete along with the folder: git-ignored files and folders (`.env`, ...).
+#[tauri::command]
+pub async fn session_ignored_files(worktree: String) -> Result<Vec<String>, SaveError> {
+    blocking(
+        move || git::ignored_paths(Path::new(&worktree)).map_err(SaveError::from),
+        |message| SaveError::Git { message },
+    )
+    .await
+}
+
 /// The caller must have killed the session's process tree first.
 #[tauri::command]
 pub async fn save_session(request: SaveRequest) -> Result<SaveResult, SaveError> {
@@ -263,4 +273,12 @@ pub fn open_in_vscode(store: State<'_, Store>, session_id: String) -> Result<(),
         return Err("worktree-missing".into());
     }
     crate::editor::open_in_vscode(&path)
+}
+
+/// Whether Claude Code has saved a transcript for this conversation id (so `--resume` can work).
+#[tauri::command]
+pub async fn claude_conversation_exists(id: String) -> Result<bool, String> {
+    tauri::async_runtime::spawn_blocking(move || crate::claude::conversation_exists(&id))
+        .await
+        .map_err(|e| e.to_string())
 }

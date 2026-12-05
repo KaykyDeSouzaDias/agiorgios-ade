@@ -102,6 +102,13 @@ export const ptBR = {
   "sessions.new.exists": "Essa branch já existe. Use “Branch existente”.",
   "sessions.new.storeFailed":
     "A worktree foi criada em {path}, mas a sessão não foi registrada: {message}",
+  "mosaic.tab": "Todas ({count} panes)",
+  "mosaic.title": "Todas — Mosaico de terminais",
+  "mosaic.count": "{count} / {max} panes recomendados",
+  "mosaic.idle": "{count} sessão(ões) ativa(s) ainda sem terminais abertos: abra-as para ver aqui.",
+  "mosaic.open": "Abrir a sessão {name}",
+  "mosaic.kind.claude": "claude",
+  "mosaic.kind.shell": "shell (git)",
   "sessions.page.active": "Ativa",
   "sessions.page.saved": "Guardada",
   "sessions.page.claude": "Claude Code",

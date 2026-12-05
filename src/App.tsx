@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { AppShell } from "@/features/shell/AppShell";
 import { ModalHost } from "@/features/shell/ModalHost";
+import { MosaicPage } from "@/features/mosaic/MosaicPage";
 import { SessionPage } from "@/features/sessions/SessionPage";
 import { useSessionsStore } from "@/features/sessions/sessions.store";
 import { NoWorkspace } from "@/features/workspaces/NoWorkspace";
@@ -12,6 +13,7 @@ export default function App() {
   const load = useWorkspacesStore((s) => s.load);
   const loadSessions = useSessionsStore((s) => s.load);
   const active = useWorkspacesStore(selectActiveWorkspace);
+  const mosaic = useSessionsStore((s) => s.mosaic);
   const session = useSessionsStore((s) => s.sessions.find((x) => x.id === s.selectedId));
 
   useEffect(() => {
@@ -22,7 +24,9 @@ export default function App() {
   return (
     <AppShell>
       {active ? (
-        session ? (
+        mosaic ? (
+          <MosaicPage />
+        ) : session ? (
           <SessionPage key={session.id} session={session} />
         ) : (
           <WorkspaceHome workspace={active} />

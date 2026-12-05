@@ -75,4 +75,17 @@ describe("App", () => {
     expect(useSessionsStore.getState().selectedId).toBe("s1");
     useSessionsStore.setState({ sessions: [], selectedId: null, openTabs: [] });
   });
+
+  it("shows the mosaic of running terminals when it is the open page", () => {
+    useWorkspacesStore.setState({
+      workspaces: [{ id: "w1", name: "T", slug: "t", rule: "free", presets: [] }],
+      activeId: "w1",
+    });
+    useSessionsStore.setState({ mosaic: true });
+    render(<App />);
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Todas — Mosaico de terminais" }),
+    ).toBeInTheDocument();
+    useSessionsStore.setState({ mosaic: false });
+  });
 });

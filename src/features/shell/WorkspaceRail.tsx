@@ -1,7 +1,9 @@
 import { House, Pencil, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Panel } from "@/components/ui/panel";
+import { mosaicPanes } from "@/features/mosaic/mosaicPanes";
 import { sessionsOfWorkspace, useSessionsStore } from "@/features/sessions/sessions.store";
+import { useTerminalsStore } from "@/features/terminals/terminals.store";
 import { useWorkspacesStore } from "@/features/workspaces/workspaces.store";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -20,6 +22,10 @@ export function WorkspaceRail() {
   const sessions = useSessionsStore((s) => s.sessions);
   const selectedId = useSessionsStore((s) => s.selectedId);
   const select = useSessionsStore((s) => s.select);
+  const mosaic = useSessionsStore((s) => s.mosaic);
+  const showMosaic = useSessionsStore((s) => s.showMosaic);
+  const bySession = useTerminalsStore((s) => s.bySession);
+  const running = mosaicPanes(sessions, bySession).length;
   const openModal = useModalStore((s) => s.open);
 
   const open = (id: string | null) => {
@@ -98,6 +104,7 @@ export function WorkspaceRail() {
                       sessions={own}
                       selectedId={selectedId}
                       onSelect={select}
+                      mosaic={{ count: running, selected: mosaic, onOpen: showMosaic }}
                     />
                   )}
                 </li>

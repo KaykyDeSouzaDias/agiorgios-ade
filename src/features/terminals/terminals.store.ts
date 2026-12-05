@@ -3,7 +3,7 @@ import { closePane, openPane } from "./registry";
 
 export type PaneKind = "claude" | "shell";
 
-interface Pane {
+export interface Pane {
   id: string;
   kind: PaneKind;
 }

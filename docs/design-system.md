@@ -115,6 +115,13 @@ worktree at the same path, runs the preset's preparation command, reopens the te
 dialog: only the record goes, the branch stays). Delete is offered for saved sessions only, so a folder is never
 removed by it.
 
+**Mosaic "Todas"** (`MosaicPage`, in `src/features/mosaic`): the first tab of the strip ("Todas (N panes)") and the
+first link under the open workspace in the rail, shown only while terminals run. One card per running terminal of every
+active session (Claude and the git shell), each with the session name, a kind pill and the branch; clicking a card's
+header opens that session. The header counts "N / 10 panes recomendados" and turns `warn` past 10. Sessions whose
+terminals were not started in this run are counted in a note, not started. The approval card of the design is out of the
+MVP for now.
+
 ## Naming
 
 Code keeps the domain terms from `CONTEXT-MAP.md` (Workspace, Session, Pane). Layout regions are

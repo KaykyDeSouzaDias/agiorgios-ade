@@ -1,6 +1,6 @@
 # 0009: A flat, editorial design system drawn from Agios Georgios and Greek architecture
 
-Status: Accepted
+Status: Superseded by [0011](0011-graphite-red-design-system.md)
 Date: 2026-12-03
 
 ## Context

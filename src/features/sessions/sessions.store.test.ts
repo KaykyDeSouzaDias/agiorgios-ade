@@ -26,7 +26,7 @@ const session = (id: string, workspaceId: string, createdAt = 1): Session => ({
 describe("sessions store", () => {
   beforeEach(() => {
     api.loadStore.mockReset();
-    useSessionsStore.setState({ sessions: [], selectedId: null });
+    useSessionsStore.setState({ sessions: [], selectedId: null, openTabs: [] });
   });
 
   it("loads the sessions from the backend store", async () => {
@@ -84,6 +84,36 @@ describe("sessions store", () => {
     useSessionsStore.getState().remove("a");
     expect(useSessionsStore.getState().sessions).toEqual([]);
     expect(useSessionsStore.getState().selectedId).toBeNull();
+  });
+
+  it("opens a tab when a session is picked, keeps it after leaving, and never opens it twice", () => {
+    const { select } = useSessionsStore.getState();
+    select("a");
+    select("b");
+    select("a");
+    select(null);
+    expect(useSessionsStore.getState().selectedId).toBeNull();
+    expect(useSessionsStore.getState().openTabs).toEqual(["a", "b"]);
+  });
+
+  it("closing the open tab closes the page, closing another leaves it", () => {
+    useSessionsStore.setState({ openTabs: ["a", "b"], selectedId: "a" });
+    useSessionsStore.getState().closeTab("b");
+    expect(useSessionsStore.getState()).toMatchObject({ openTabs: ["a"], selectedId: "a" });
+    useSessionsStore.getState().closeTab("a");
+    expect(useSessionsStore.getState()).toMatchObject({ openTabs: [], selectedId: null });
+  });
+
+  it("a created session opens a tab; a deleted or vanished one loses it", async () => {
+    useSessionsStore.getState().add(session("a", "w1"));
+    expect(useSessionsStore.getState().openTabs).toEqual(["a"]);
+    useSessionsStore.getState().add(session("b", "w1"));
+    useSessionsStore.getState().remove("a");
+    expect(useSessionsStore.getState().openTabs).toEqual(["b"]);
+
+    api.loadStore.mockResolvedValue({ schemaVersion: 2, workspaces: [], sessions: [] });
+    await useSessionsStore.getState().load();
+    expect(useSessionsStore.getState().openTabs).toEqual([]);
   });
 
   it("lists one workspace's sessions oldest first", () => {

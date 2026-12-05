@@ -1,3 +1,4 @@
+mod claude;
 mod commands;
 mod editor;
 mod git;
@@ -42,6 +43,7 @@ pub fn run() {
             commands::store_worktree_path,
             commands::store_preview_worktree,
             commands::app_memory,
+            commands::claude_conversation_exists,
             commands::open_in_vscode,
         ])
         .run(tauri::generate_context!())

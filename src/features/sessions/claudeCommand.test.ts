@@ -6,6 +6,8 @@ vi.mock("@/lib/store", async () => ({
   ...(await vi.importActual<Record<string, unknown>>("@/lib/store")),
   updateSession: api.updateSession,
 }));
+const system = vi.hoisted(() => ({ claudeConversationExists: vi.fn() }));
+vi.mock("@/lib/system", () => system);
 vi.mock("@/features/terminals/registry", () => ({ openPane: vi.fn(), closePane: vi.fn() }));
 
 import { claudeCommand } from "./claudeCommand";
@@ -28,6 +30,7 @@ const base: Session = {
 describe("claudeCommand", () => {
   beforeEach(() => {
     api.updateSession.mockReset();
+    system.claudeConversationExists.mockReset().mockResolvedValue(true);
     useSessionsStore.setState({ sessions: [base], selectedId: null });
   });
 
@@ -38,6 +41,25 @@ describe("claudeCommand", () => {
     };
     expect(await claudeCommand(session)).toBe("claude --resume abc");
     expect(api.updateSession).not.toHaveBeenCalled();
+  });
+
+  it("starts the same id again when Claude never saved a transcript for it", async () => {
+    system.claudeConversationExists.mockResolvedValue(false);
+    const session = {
+      ...base,
+      conversations: [{ paneId: "s1:claude", id: "abc", kind: "claude" as const }],
+    };
+    expect(await claudeCommand(session)).toBe("claude --session-id abc");
+    expect(api.updateSession).not.toHaveBeenCalled();
+  });
+
+  it("resumes when the check itself fails", async () => {
+    system.claudeConversationExists.mockRejectedValue("x");
+    const session = {
+      ...base,
+      conversations: [{ paneId: "s1:claude", id: "abc", kind: "claude" as const }],
+    };
+    expect(await claudeCommand(session)).toBe("claude --resume abc");
   });
 
   it("begins a conversation under a fresh id and stores it with the session first", async () => {

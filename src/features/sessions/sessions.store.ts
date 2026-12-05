@@ -6,8 +6,16 @@ interface SessionsState {
   sessions: Session[];
   /** The session whose page is open, or null while a workspace page (or Início) is shown. */
   selectedId: string | null;
+  /**
+   * Sessions with a tab in the strip, in the order they were opened. A tab opens when the user picks
+   * the session and stays when they go to Início or a workspace page; it does not follow the open workspace.
+   */
+  openTabs: string[];
   load: () => Promise<void>;
+  /** Opens the session's page (and its tab); `null` leaves the page but keeps every tab. */
   select: (id: string | null) => void;
+  /** Removes a tab; if it was the open page, the page closes too. */
+  closeTab: (id: string) => void;
   /** A session that was just created: it joins the list and opens. */
   add: (session: Session) => void;
   /** The backend returned a newer copy of a session. */
@@ -19,20 +27,33 @@ interface SessionsState {
 export const useSessionsStore = create<SessionsState>((set) => ({
   sessions: [],
   selectedId: null,
+  openTabs: [],
 
   load: async () => {
     try {
       const data = await loadStore();
+      const exists = (id: string | null) => data.sessions.some((x) => x.id === id);
       set((s) => ({
         sessions: data.sessions,
-        selectedId: data.sessions.some((x) => x.id === s.selectedId) ? s.selectedId : null,
+        selectedId: exists(s.selectedId) ? s.selectedId : null,
+        openTabs: s.openTabs.filter(exists),
       }));
     } catch {
       // The workspaces store already reports a failed read; the rail just shows no sessions.
     }
   },
 
-  select: (id) => set({ selectedId: id }),
+  select: (id) =>
+    set((s) => ({
+      selectedId: id,
+      openTabs: id && !s.openTabs.includes(id) ? [...s.openTabs, id] : s.openTabs,
+    })),
+
+  closeTab: (id) =>
+    set((s) => ({
+      openTabs: s.openTabs.filter((x) => x !== id),
+      selectedId: s.selectedId === id ? null : s.selectedId,
+    })),
 
   replace: (session) =>
     set((s) => ({ sessions: s.sessions.map((x) => (x.id === session.id ? session : x)) })),
@@ -41,9 +62,15 @@ export const useSessionsStore = create<SessionsState>((set) => ({
     set((s) => ({
       sessions: s.sessions.filter((x) => x.id !== id),
       selectedId: s.selectedId === id ? null : s.selectedId,
+      openTabs: s.openTabs.filter((x) => x !== id),
     })),
 
-  add: (session) => set((s) => ({ sessions: [...s.sessions, session], selectedId: session.id })),
+  add: (session) =>
+    set((s) => ({
+      sessions: [...s.sessions, session],
+      selectedId: session.id,
+      openTabs: [...s.openTabs, session.id],
+    })),
 }));
 
 /** Sessions of one workspace, oldest first (the order of their tabs). */

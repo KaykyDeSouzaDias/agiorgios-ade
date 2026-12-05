@@ -105,8 +105,9 @@ failed pull offers "Abrir com a base local". The initial terminals (Claude, shel
 **Session screen** (`SessionPage`, in `src/features/sessions`): a header (name, status pill, branch and worktree
 path in mono; "Abrir no VS Code", "Esconder/Mostrar diff", "Guardar sessão"), then the terminals (Claude Code and
 the git shell, side by side) and, on the right, the live read-only diff (`src/features/diff`): changed files with
-A/M/D/R letters and +/− counts, and the selected file's hunks. The strip above shows one tab per session of the open
-workspace. The status bar shows the real terminal count and the memory of the app and its child processes.
+A/M/D/R letters and +/− counts, and the selected file's hunks. The strip above shows one tab per session the user opened, from any
+workspace: a tab opens when the session is picked and stays while the user visits Início or a workspace page; its X closes
+only the tab. The status bar shows the real terminal count and the memory of the app and its child processes.
 "Guardar sessão" opens the save dialog: how many changes go into the `wip: <name>` commit, the git-ignored files
 that go with the folder (the user must accept losing them), then the terminals close, the folder is removed and the
 branch stays. A saved session shows its branch, base, repo and conversation count with "Retomar sessão" (recreates the

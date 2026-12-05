@@ -274,3 +274,11 @@ pub fn open_in_vscode(store: State<'_, Store>, session_id: String) -> Result<(),
     }
     crate::editor::open_in_vscode(&path)
 }
+
+/// Whether Claude Code has saved a transcript for this conversation id (so `--resume` can work).
+#[tauri::command]
+pub async fn claude_conversation_exists(id: String) -> Result<bool, String> {
+    tauri::async_runtime::spawn_blocking(move || crate::claude::conversation_exists(&id))
+        .await
+        .map_err(|e| e.to_string())
+}

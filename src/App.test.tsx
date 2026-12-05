@@ -65,6 +65,7 @@ describe("App", () => {
         },
       ],
       selectedId: "s1",
+      openTabs: ["s1"],
     });
     render(<App />);
     expect(screen.getByRole("heading", { level: 1, name: "Rate limit" })).toBeInTheDocument();
@@ -72,6 +73,6 @@ describe("App", () => {
     expect(screen.queryByText("0 sessões abertas")).toBeNull();
     fireEvent.click(screen.getByRole("tab", { name: "Rate limit" }));
     expect(useSessionsStore.getState().selectedId).toBe("s1");
-    useSessionsStore.setState({ sessions: [], selectedId: null });
+    useSessionsStore.setState({ sessions: [], selectedId: null, openTabs: [] });
   });
 });

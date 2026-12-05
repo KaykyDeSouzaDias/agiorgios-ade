@@ -14,6 +14,7 @@ export const ptBR = {
   "shell.rail.noSessions": "Nenhuma sessão ainda.",
   "shell.rail.sessionsOf": "Sessões de {name}",
   "shell.sessions.label": "Sessões do workspace",
+  "shell.sessions.closeTab": "Fechar a aba {name}",
   "shell.sessions.toggleRail": "Minimizar ou maximizar menu lateral",
   "shell.status.ready": "Pronto · {count} terminais · {memory}",
   "shell.status.principles": "Local-first · Git manual",

@@ -3,6 +3,10 @@ import { invoke } from "@tauri-apps/api/core";
 /** Resident memory of the app and the processes it started, in bytes; 0 when unknown. */
 export const appMemory = () => invoke<number>("app_memory");
 
+/** Whether Claude Code saved a transcript for the conversation, so `--resume` has something to open. */
+export const claudeConversationExists = (id: string) =>
+  invoke<boolean>("claude_conversation_exists", { id });
+
 /** Why VS Code could not be opened; the Rust side rejects with one of these codes. */
 export type EditorError = "worktree-missing" | "vscode-not-found";
 

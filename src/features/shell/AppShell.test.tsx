@@ -1,6 +1,7 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { readFileSync } from "node:fs";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { useTerminalsStore } from "@/features/terminals/terminals.store";
 import { AppShell } from "./AppShell";
 
 const win = vi.hoisted(() => ({
@@ -9,8 +10,14 @@ const win = vi.hoisted(() => ({
   closeWindow: vi.fn(),
 }));
 vi.mock("@/lib/appWindow", () => win);
+const system = vi.hoisted(() => ({ appMemory: vi.fn() }));
+vi.mock("@/lib/system", () => system);
 
 describe("AppShell", () => {
+  beforeEach(() => {
+    system.appMemory.mockReset().mockResolvedValue(0);
+  });
+
   it("renders title bar, rail, work card, session strip and status bar", () => {
     render(
       <AppShell>
@@ -21,13 +28,32 @@ describe("AppShell", () => {
     expect(screen.getByRole("navigation", { name: "Workspaces" })).toBeInTheDocument();
     expect(screen.getByRole("tablist", { name: "Sessões do workspace" })).toBeInTheDocument();
     expect(screen.getByRole("main")).toContainElement(screen.getByTestId("content"));
-    expect(screen.getByRole("contentinfo")).toHaveTextContent("Pronto · 0 terminais · 190 MB");
+    expect(screen.getByRole("contentinfo")).toHaveTextContent("Pronto · 0 terminais · —");
     expect(screen.getByRole("contentinfo")).toHaveTextContent("Local-first · Git manual");
   });
 
-  it("shows the terminal count in the status bar", () => {
-    render(<AppShell activeTerminals={3}>x</AppShell>);
+  it("shows the terminal count and the measured memory in the status bar", async () => {
+    system.appMemory.mockResolvedValue(190 * 1_048_576);
+    useTerminalsStore.setState({
+      bySession: {
+        a: [
+          { id: "a:claude", kind: "claude" },
+          { id: "a:shell", kind: "shell" },
+        ],
+        b: [{ id: "b:shell", kind: "shell" }],
+      },
+    });
+    render(<AppShell>x</AppShell>);
     expect(screen.getByRole("contentinfo")).toHaveTextContent("3 terminais");
+    expect(await screen.findByText(/190 MB/)).toBeInTheDocument();
+    useTerminalsStore.setState({ bySession: {} });
+  });
+
+  it("shows no memory figure when the measurement fails", async () => {
+    system.appMemory.mockRejectedValue("x");
+    render(<AppShell>x</AppShell>);
+    await waitFor(() => expect(system.appMemory).toHaveBeenCalled());
+    expect(screen.getByRole("contentinfo")).toHaveTextContent("· —");
   });
 
   it("keeps the title bar, rail and status bar flush and only the work card rounded", () => {

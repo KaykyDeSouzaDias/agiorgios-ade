@@ -37,6 +37,15 @@ docs/                   # this documentation set (see docs/CLAUDE.md)
 - Persisted state stores **references only** (session metadata, conversation ids), never transcripts or file contents.
 - The worktree path is deterministic: `<root>\wt\<workspace-slug>\<repo>-<branch>` ([ADR 0010](adr/0010-store-and-worktree-path.md)). Same session, same folder.
 
+## Terminals in the UI
+
+Terminals outlive the page that shows them (`src/features/terminals/registry.ts`): each pane keeps its xterm and
+PTY while the user looks at another session or a workspace page, and only closing the session's panes kills them.
+An active session opens two panes in its worktree: Claude Code (typed as `claude --session-id <uuid>` the first
+time, `claude --resume <uuid>` afterwards, ADR 0007) and a git shell. "Abrir no VS Code" takes the session id, not a
+path, so the frontend can only open folders the app created. The status bar memory is the app process plus every
+process below it (`sysinfo`, `src-tauri/src/memory.rs`).
+
 ## Persistence
 
 Sessions, workspaces and repo presets are versioned JSON files in the app data directory, with a

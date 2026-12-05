@@ -10,6 +10,8 @@ interface SessionsState {
   select: (id: string | null) => void;
   /** A session that was just created: it joins the list and opens. */
   add: (session: Session) => void;
+  /** The backend returned a newer copy of a session. */
+  replace: (session: Session) => void;
 }
 
 export const useSessionsStore = create<SessionsState>((set) => ({
@@ -29,6 +31,9 @@ export const useSessionsStore = create<SessionsState>((set) => ({
   },
 
   select: (id) => set({ selectedId: id }),
+
+  replace: (session) =>
+    set((s) => ({ sessions: s.sessions.map((x) => (x.id === session.id ? session : x)) })),
 
   add: (session) => set((s) => ({ sessions: [...s.sessions, session], selectedId: session.id })),
 }));

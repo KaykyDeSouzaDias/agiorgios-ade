@@ -1,5 +1,7 @@
 mod commands;
+mod editor;
 mod git;
+mod memory;
 mod prepare;
 mod proc;
 mod pty;
@@ -38,6 +40,8 @@ pub fn run() {
             commands::store_delete_session,
             commands::store_worktree_path,
             commands::store_preview_worktree,
+            commands::app_memory,
+            commands::open_in_vscode,
         ])
         .run(tauri::generate_context!())
         .expect("error while running the Agiorgios application");

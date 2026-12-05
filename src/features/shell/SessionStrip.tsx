@@ -1,6 +1,7 @@
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { t } from "@/lib/i18n";
+import { SessionTabs } from "./SessionTabs";
 
 interface SessionStripProps {
   sidebarOpen: boolean;
@@ -25,7 +26,9 @@ export function SessionStrip({ sidebarOpen, onToggleSidebar }: SessionStripProps
         role="tablist"
         aria-label={t("shell.sessions.label")}
         className="scrollbar-minimal flex items-stretch overflow-x-auto"
-      />
+      >
+        <SessionTabs />
+      </div>
     </div>
   );
 }

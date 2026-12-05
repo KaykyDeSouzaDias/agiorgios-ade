@@ -1,0 +1,169 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const xterm = vi.hoisted(() => {
+  const instances: {
+    write: ReturnType<typeof vi.fn>;
+    dispose: ReturnType<typeof vi.fn>;
+    onData: (cb: (d: string) => void) => void;
+    onResize: (cb: (s: { cols: number; rows: number }) => void) => void;
+    emitData: (d: string) => void;
+    emitResize: (cols: number, rows: number) => void;
+  }[] = [];
+  const fits = { fit: vi.fn() };
+  return { instances, fits };
+});
+
+vi.mock("@xterm/xterm", () => ({
+  Terminal: class {
+    cols = 80;
+    rows = 24;
+    write = vi.fn();
+    dispose = vi.fn();
+    loadAddon = vi.fn();
+    open = vi.fn();
+    private dataCb: (d: string) => void = () => undefined;
+    private resizeCb: (s: { cols: number; rows: number }) => void = () => undefined;
+    onData = (cb: (d: string) => void) => {
+      this.dataCb = cb;
+    };
+    onResize = (cb: (s: { cols: number; rows: number }) => void) => {
+      this.resizeCb = cb;
+    };
+    emitData = (d: string) => this.dataCb(d);
+    emitResize = (cols: number, rows: number) => this.resizeCb({ cols, rows });
+    constructor() {
+      xterm.instances.push(this);
+    }
+  },
+}));
+vi.mock("@xterm/addon-fit", () => ({
+  FitAddon: class {
+    fit = xterm.fits.fit;
+  },
+}));
+
+const pty = vi.hoisted(() => ({
+  spawnPty: vi.fn(),
+  onPtyData: vi.fn(),
+  writePty: vi.fn(),
+  resizePty: vi.fn(),
+  killPty: vi.fn(),
+}));
+vi.mock("@/lib/pty", () => pty);
+
+class FakeObserver {
+  static last: FakeObserver | null = null;
+  disconnect = vi.fn();
+  observe = vi.fn();
+  callback: () => void;
+  constructor(callback: () => void) {
+    this.callback = callback;
+    FakeObserver.last = this;
+  }
+}
+vi.stubGlobal("ResizeObserver", FakeObserver);
+
+import { attachPane, closePane, openPane } from "./registry";
+
+const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+const sized = (el: HTMLElement) => {
+  Object.defineProperty(el, "clientWidth", { value: 400 });
+  Object.defineProperty(el, "clientHeight", { value: 300 });
+};
+
+describe("terminal registry", () => {
+  let unlisten: ReturnType<typeof vi.fn>;
+  beforeEach(() => {
+    xterm.instances.length = 0;
+    xterm.fits.fit.mockReset();
+    Object.values(pty).forEach((m) => m.mockReset());
+    unlisten = vi.fn();
+    pty.spawnPty.mockResolvedValue("pty-1");
+    pty.onPtyData.mockResolvedValue(unlisten);
+    pty.writePty.mockResolvedValue(undefined);
+    pty.killPty.mockResolvedValue(undefined);
+  });
+
+  it("starts a PTY in the cwd, wires input and resize, and types the startup command", async () => {
+    openPane({ id: "t1", cwd: "C:/wt", startup: "claude --resume x" });
+    await flush();
+
+    expect(pty.spawnPty).toHaveBeenCalledWith({ cwd: "C:/wt", cols: 80, rows: 24 });
+    expect(pty.writePty).toHaveBeenCalledWith("pty-1", "claude --resume x\r");
+    const term = xterm.instances[0];
+    term?.emitData("ls\r");
+    term?.emitResize(100, 30);
+    expect(pty.writePty).toHaveBeenCalledWith("pty-1", "ls\r");
+    expect(pty.resizePty).toHaveBeenCalledWith("pty-1", 100, 30);
+    const output = pty.onPtyData.mock.calls[0]?.[1] as (d: string) => void;
+    output("hello");
+    expect(term?.write).toHaveBeenCalledWith("hello");
+    closePane("t1");
+  });
+
+  it("starts nothing twice for the same id and types no startup when there is none", async () => {
+    openPane({ id: "t2", cwd: "C:/wt" });
+    openPane({ id: "t2", cwd: "C:/wt" });
+    await flush();
+    expect(xterm.instances).toHaveLength(1);
+    expect(pty.spawnPty).toHaveBeenCalledTimes(1);
+    expect(pty.writePty).not.toHaveBeenCalled();
+    closePane("t2");
+  });
+
+  it("keeps the terminal alive across pages: detaching does not kill it", async () => {
+    openPane({ id: "t3", cwd: "C:/wt" });
+    await flush();
+    const first = document.createElement("div");
+    sized(first);
+    const detach = attachPane("t3", first);
+    expect(first.children).toHaveLength(1);
+    expect(xterm.fits.fit).toHaveBeenCalled();
+
+    detach();
+    expect(first.children).toHaveLength(0);
+    expect(FakeObserver.last?.disconnect).toHaveBeenCalled();
+    expect(pty.killPty).not.toHaveBeenCalled();
+
+    const second = document.createElement("div");
+    attachPane("t3", second);
+    expect(second.children).toHaveLength(1);
+    expect(xterm.fits.fit).toHaveBeenCalledTimes(1); // the 0x0 host is not fitted
+    closePane("t3");
+  });
+
+  it("refits when the host is resized, and ignores an unknown pane", async () => {
+    openPane({ id: "t4", cwd: "C:/wt" });
+    await flush();
+    const host = document.createElement("div");
+    sized(host);
+    attachPane("t4", host);
+    FakeObserver.last?.callback();
+    expect(xterm.fits.fit).toHaveBeenCalledTimes(2);
+    const detachUnknown = attachPane("nope", host);
+    detachUnknown();
+    expect(host.children).toHaveLength(1);
+    closePane("t4");
+  });
+
+  it("closing kills the PTY and disposes the terminal; closing twice is harmless", async () => {
+    openPane({ id: "t5", cwd: "C:/wt" });
+    await flush();
+    closePane("t5");
+    closePane("t5");
+    expect(unlisten).toHaveBeenCalledTimes(1);
+    expect(pty.killPty).toHaveBeenCalledWith("pty-1");
+    expect(xterm.instances[0]?.dispose).toHaveBeenCalled();
+  });
+
+  it("kills a PTY that finishes starting after the pane was closed", async () => {
+    let resolve: (id: string) => void = () => undefined;
+    pty.spawnPty.mockReturnValue(new Promise<string>((r) => (resolve = r)));
+    openPane({ id: "t6", cwd: "C:/wt" });
+    closePane("t6");
+    resolve("late");
+    await flush();
+    expect(pty.killPty).toHaveBeenCalledWith("late");
+    expect(pty.onPtyData).not.toHaveBeenCalled();
+  });
+});

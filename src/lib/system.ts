@@ -1,0 +1,10 @@
+import { invoke } from "@tauri-apps/api/core";
+
+/** Resident memory of the app and the processes it started, in bytes; 0 when unknown. */
+export const appMemory = () => invoke<number>("app_memory");
+
+/** Why VS Code could not be opened; the Rust side rejects with one of these codes. */
+export type EditorError = "worktree-missing" | "vscode-not-found";
+
+/** Opens the session's worktree in VS Code. Rejects with an {@link EditorError} code. */
+export const openInVscode = (sessionId: string) => invoke<null>("open_in_vscode", { sessionId });

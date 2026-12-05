@@ -8,8 +8,6 @@ import { WorkspaceRail } from "./WorkspaceRail";
 
 interface AppShellProps {
   children: ReactNode;
-  /** Terminals running now, shown in the status bar. */
-  activeTerminals?: number;
 }
 
 /**
@@ -17,7 +15,7 @@ interface AppShellProps {
  * The card holds the session strip and the work area; it keeps 8px of canvas around it. The rail can
  * be collapsed from the strip, giving the card the full width.
  */
-export function AppShell({ children, activeTerminals = 0 }: AppShellProps) {
+export function AppShell({ children }: AppShellProps) {
   const [sidebarOpen, setSidebarOpen] = useState(true);
 
   return (
@@ -50,7 +48,7 @@ export function AppShell({ children, activeTerminals = 0 }: AppShellProps) {
         </div>
       </div>
 
-      <StatusBar activeTerminals={activeTerminals} />
+      <StatusBar />
     </div>
   );
 }

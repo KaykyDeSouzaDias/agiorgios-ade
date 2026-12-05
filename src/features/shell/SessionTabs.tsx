@@ -32,7 +32,7 @@ export function SessionTabs() {
           aria-selected={mosaic}
           onClick={showMosaic}
           className={cn(
-            "flex items-center border-r border-edge px-1.5 text-nav",
+            "flex items-center border-r border-edge px-2 text-nav",
             mosaic ? "bg-void text-ink" : "text-fog hover:bg-canvas",
           )}
         >
@@ -45,8 +45,8 @@ export function SessionTabs() {
           <div
             key={session.id}
             className={cn(
-              "flex max-w-[220px] items-stretch border-r border-edge",
-              selected ? "bg-void text-ink" : "text-fog hover:bg-canvas",
+              "flex max-w-[220px] items-stretch border-r border-t-2 border-r-edge border-t-transparent",
+              selected ? "border-t-signal bg-void text-ink" : "text-fog hover:bg-canvas",
             )}
           >
             <button
@@ -57,7 +57,7 @@ export function SessionTabs() {
                 setActive(session.workspaceId);
                 select(session.id);
               }}
-              className="flex min-w-0 items-center gap-1 pl-1.5 pr-1 text-nav"
+              className="flex min-w-0 items-center gap-1 py-1 pl-2 pr-1 text-nav"
             >
               <span
                 aria-hidden="true"

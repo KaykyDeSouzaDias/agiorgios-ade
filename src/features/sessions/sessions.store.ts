@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { loadStore, type Session } from "@/lib/store";
+import { readTabs, writeTabs } from "./tabsStorage";
 
 interface SessionsState {
   /** Every session of every workspace, as the backend stores them. */
@@ -28,6 +29,9 @@ interface SessionsState {
   remove: (id: string) => void;
 }
 
+/** The saved tabs are applied once; until then the store must not overwrite them with its empty state. */
+let restored = false;
+
 export const useSessionsStore = create<SessionsState>((set) => ({
   sessions: [],
   selectedId: null,
@@ -38,11 +42,21 @@ export const useSessionsStore = create<SessionsState>((set) => ({
     try {
       const data = await loadStore();
       const exists = (id: string | null) => data.sessions.some((x) => x.id === id);
-      set((s) => ({
-        sessions: data.sessions,
-        selectedId: exists(s.selectedId) ? s.selectedId : null,
-        openTabs: s.openTabs.filter(exists),
-      }));
+      // The first read brings back the tabs of the last run; later reads only drop what is gone.
+      const saved = restored ? { openTabs: [], selectedId: null } : readTabs();
+      restored = true;
+      set((s) => {
+        const openTabs = [...new Set([...saved.openTabs, ...s.openTabs])].filter(exists);
+        const selectedId = s.selectedId ?? saved.selectedId;
+        return {
+          sessions: data.sessions,
+          selectedId: exists(selectedId) ? selectedId : null,
+          openTabs:
+            selectedId && exists(selectedId) && !openTabs.includes(selectedId)
+              ? [...openTabs, selectedId]
+              : openTabs,
+        };
+      });
     } catch {
       // The workspaces store already reports a failed read; the rail just shows no sessions.
     }
@@ -88,3 +102,7 @@ export function sessionsOfWorkspace(sessions: Session[], workspaceId: string): S
     .filter((s) => s.workspaceId === workspaceId)
     .sort((a, b) => a.createdAt - b.createdAt);
 }
+
+useSessionsStore.subscribe(({ openTabs, selectedId }) => {
+  if (restored) writeTabs({ openTabs, selectedId });
+});

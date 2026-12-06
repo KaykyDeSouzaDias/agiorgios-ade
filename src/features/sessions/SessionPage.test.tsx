@@ -20,8 +20,22 @@ vi.mock("@/features/terminals/TerminalPane", () => ({
   ),
 }));
 vi.mock("@/features/diff/DiffPanel", () => ({
-  DiffPanel: ({ worktree }: { worktree: string }) => (
-    <aside aria-label="Alterações">{worktree}</aside>
+  DiffPanel: ({
+    worktree,
+    onOpenEditor,
+    error,
+  }: {
+    worktree: string;
+    onOpenEditor: () => void;
+    error: string | null;
+  }) => (
+    <aside aria-label="Alterações não commitadas">
+      {worktree}
+      <button type="button" onClick={onOpenEditor}>
+        Abrir no VS Code →
+      </button>
+      {error && <p role="alert">{error}</p>}
+    </aside>
   ),
 }));
 
@@ -58,11 +72,15 @@ describe("SessionPage", () => {
     render(<SessionPage session={session} />);
     expect(screen.getByRole("heading", { level: 1, name: "Rate limit" })).toBeInTheDocument();
     expect(screen.getByText("Ativa")).toBeInTheDocument();
-    expect(await screen.findByText(`feat/rate · ${WT}`)).toBeInTheDocument();
+    expect(await screen.findByText(WT, { selector: "p" })).toBeInTheDocument();
+    expect(screen.getByText("⎇ feat/rate")).toBeInTheDocument();
+    expect(screen.getByText("api")).toBeInTheDocument();
     await waitFor(() =>
       expect(api.start).toHaveBeenCalledWith("s1", WT, "claude --session-id abc"),
     );
-    expect(screen.getByRole("complementary", { name: "Alterações" })).toHaveTextContent(WT);
+    expect(
+      screen.getByRole("complementary", { name: "Alterações não commitadas" }),
+    ).toHaveTextContent(WT);
   });
 
   it("renders the panes of the session", async () => {
@@ -77,32 +95,34 @@ describe("SessionPage", () => {
     render(<SessionPage session={session} />);
     expect(screen.getByRole("region", { name: "Claude Code" })).toBeInTheDocument();
     expect(screen.getByRole("region", { name: "Terminal de git" })).toBeInTheDocument();
-    await screen.findByText(`feat/rate · ${WT}`);
+    await screen.findByText(WT, { selector: "p" });
     expect(api.start).not.toHaveBeenCalled(); // already running in this run of the app
   });
 
   it("hides and shows the diff", async () => {
     render(<SessionPage session={session} />);
-    await screen.findByRole("complementary", { name: "Alterações" });
+    await screen.findByRole("complementary", { name: "Alterações não commitadas" });
     fireEvent.click(screen.getByRole("button", { name: "Esconder diff" }));
-    expect(screen.queryByRole("complementary", { name: "Alterações" })).toBeNull();
+    expect(screen.queryByRole("complementary", { name: "Alterações não commitadas" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Mostrar diff" }));
-    expect(screen.getByRole("complementary", { name: "Alterações" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("complementary", { name: "Alterações não commitadas" }),
+    ).toBeInTheDocument();
   });
 
   it("opens the worktree in VS Code and explains the two ways it can fail", async () => {
     api.openInVscode.mockResolvedValueOnce(null);
     render(<SessionPage session={session} />);
-    fireEvent.click(screen.getByRole("button", { name: "Abrir no VS Code" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Abrir no VS Code →" }));
     await waitFor(() => expect(api.openInVscode).toHaveBeenCalledWith("s1"));
     expect(screen.queryByRole("alert")).toBeNull();
 
     api.openInVscode.mockRejectedValueOnce("vscode-not-found");
-    fireEvent.click(screen.getByRole("button", { name: "Abrir no VS Code" }));
+    fireEvent.click(screen.getByRole("button", { name: "Abrir no VS Code →" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Não encontrei o VS Code");
 
     api.openInVscode.mockRejectedValueOnce("worktree-missing");
-    fireEvent.click(screen.getByRole("button", { name: "Abrir no VS Code" }));
+    fireEvent.click(screen.getByRole("button", { name: "Abrir no VS Code →" }));
     await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("não existe mais"));
   });
 
@@ -117,7 +137,6 @@ describe("SessionPage", () => {
     render(<SessionPage session={{ ...session, status: "saved" }} />);
     expect(screen.getByText("Guardada")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Retomar sessão" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Abrir no VS Code" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Guardar sessão" })).toBeDisabled();
     await waitFor(() => expect(api.worktreePath).toHaveBeenCalled());
     expect(api.claudeCommand).not.toHaveBeenCalled();
@@ -126,7 +145,7 @@ describe("SessionPage", () => {
   it("falls back to the repo path when the worktree path is unknown", async () => {
     api.worktreePath.mockRejectedValue({ kind: "notFound" });
     render(<SessionPage session={session} />);
-    expect(await screen.findByText("feat/rate · C:/repos/api")).toBeInTheDocument();
-    expect(screen.queryByRole("complementary", { name: "Alterações" })).toBeNull();
+    expect(await screen.findByText("C:/repos/api")).toBeInTheDocument();
+    expect(screen.queryByRole("complementary", { name: "Alterações não commitadas" })).toBeNull();
   });
 });

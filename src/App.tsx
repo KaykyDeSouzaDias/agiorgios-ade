@@ -16,6 +16,15 @@ export default function App() {
   const mosaic = useSessionsStore((s) => s.mosaic);
   const session = useSessionsStore((s) => s.sessions.find((x) => x.id === s.selectedId));
 
+  const loaded = useWorkspacesStore((s) => s.loaded);
+  const setActive = useWorkspacesStore((s) => s.setActive);
+  const sessionWorkspace = session?.workspaceId;
+
+  // A session brought back from the last run opens in its own workspace.
+  useEffect(() => {
+    if (loaded && sessionWorkspace) setActive(sessionWorkspace);
+  }, [loaded, sessionWorkspace, setActive]);
+
   useEffect(() => {
     void load();
     void loadSessions();

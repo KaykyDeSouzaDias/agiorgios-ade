@@ -102,12 +102,15 @@ repo folder is on; it is pulled with `--ff-only`), an optional session name (def
 the worktree path. A branch that already exists, or already has a session in that repo, is refused as you type; a
 failed pull offers "Abrir com a base local". The initial terminals (Claude, shell) arrive with the session screen.
 
-**Session screen** (`SessionPage`, in `src/features/sessions`): a header (name, status pill, branch and worktree
-path in mono; "Abrir no VS Code", "Esconder/Mostrar diff", "Guardar sessão"), then the terminals (Claude Code and
-the git shell, side by side) and, on the right, the live read-only diff (`src/features/diff`): changed files with
-A/M/D/R letters and +/− counts, and the selected file's hunks. The strip above shows one tab per session the user opened, from any
-workspace: a tab opens when the session is picked and stays while the user visits Início or a workspace page; its X closes
-only the tab. The status bar shows the real terminal count and the memory of the app and its child processes.
+**Session screen** (`SessionPage`, in `src/features/sessions`): a header (`text-feature` name, status pill, repo, `⎇ branch` in
+`signal`, worktree path in mono; "Esconder/Mostrar diff" and a red "Guardar sessão"), then the terminals as stacked cards
+(Claude Code on top, the git shell below; each with a status dot, its label and "PTY #n") and, on the right (up to 440px),
+the live read-only diff card (`src/features/diff`): "Alterações não commitadas · somente leitura · ao vivo", the
+"Abrir no VS Code →" link, changed files with A/M/D/R letters and +/− counts, and the selected file's hunks. The strip above
+shows one tab per session the user opened, from any workspace, the open one marked by a red top border: a tab opens when the
+session is picked and stays while the user visits Início or a workspace page; its X closes only the tab. The open tabs and the
+selected session are remembered between runs of the app (`tabsStorage.ts`, session ids only), and the selected one reopens in its
+workspace. The status bar shows the real terminal count and the memory of the app and its child processes.
 "Guardar sessão" opens the save dialog: how many changes go into the `wip: <name>` commit, the git-ignored files
 that go with the folder (the user must accept losing them), then the terminals close, the folder is removed and the
 branch stays. A saved session shows its branch, base, repo and conversation count with "Retomar sessão" (recreates the

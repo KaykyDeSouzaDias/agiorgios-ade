@@ -103,7 +103,7 @@ the worktree path. A branch that already exists, or already has a session in tha
 failed pull offers "Abrir com a base local". The initial terminals (Claude, shell) arrive with the session screen.
 
 **Session screen** (`SessionPage`, in `src/features/sessions`): a header (`text-feature` name, status pill, repo, `⎇ branch` in
-`signal`, worktree path in mono; "Esconder/Mostrar diff" and a red "Guardar sessão"), then the terminals as dockable panels (`PaneDock`, dockview): Claude Code on top and the git shell below at first; the user drags a tab to split or stack it anywhere and drags the line between two panels to resize them, and the arrangement is remembered per session (`dockLayout.ts`). The live read-only diff (`src/features/diff`) starts closed; "Mostrar diff" opens a card on the right (up to 440px): "Alterações não commitadas · somente leitura · ao vivo", the "Abrir no VS Code →" link, changed files with A/M/D/R letters and +/− counts, and the selected file's hunks. The strip above
+`signal`, worktree path in mono; "Esconder/Mostrar diff" and a red "Guardar sessão"), then the terminals as dockable panels (`PaneDock`, dockview): Claude Code on top and the git shell below at first; the user drags a tab to split or stack it anywhere and drags the line between two panels to resize them, and the arrangement is remembered per session (`dockLayout.ts`). The window sets `dragDropEnabled: false` in `tauri.conf.json`: with Tauri's native file drop on, WebView2 swallows HTML5 drag and drop and tabs cannot be dragged. The live read-only diff (`src/features/diff`) starts closed; "Mostrar diff" opens a card on the right (up to 440px): "Alterações não commitadas · somente leitura · ao vivo", the "Abrir no VS Code →" link, changed files with A/M/D/R letters and +/− counts, and the selected file's hunks. The strip above
 shows one tab per session the user opened, from any workspace, the open one marked by a red top border: a tab opens when the
 session is picked and stays while the user visits Início or a workspace page; its X closes only the tab. The open tabs and the
 selected session are remembered between runs of the app (`tabsStorage.ts`, session ids only), and the selected one reopens in its
@@ -116,9 +116,10 @@ dialog: only the record goes, the branch stays). Delete is offered for saved ses
 removed by it.
 
 **Mosaic "Todas"** (`MosaicPage`, in `src/features/mosaic`): the first tab of the strip ("Todas (N panes)") and the
-first link under the open workspace in the rail, shown only while terminals run. One card per running terminal of every
-active session (Claude and the git shell), each with the session name, a kind pill and the branch; clicking a card's
-header opens that session. The header counts "N / 10 panes recomendados" and turns `warn` past 10. Sessions whose
+first link under the open workspace in the rail, shown only while terminals run. One dockable panel per running terminal of every
+active session (Claude and the git shell), laid out in two columns at first and then moved and resized by the user like the
+panels of a session (dockview; the arrangement is remembered). Each panel's tab says the session and the kind, and the line
+under it ("⎇ branch") opens that session. The header counts "N / 10 panes recomendados" and turns `warn` past 10. Sessions whose
 terminals were not started in this run are counted in a note, not started. The approval card of the design is out of the
 MVP for now.
 

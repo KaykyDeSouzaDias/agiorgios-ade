@@ -91,7 +91,7 @@ export function SessionPage({ session }: { session: Session }) {
             <Suspense fallback={null}>
               <PaneDock
                 key={session.id}
-                sessionId={session.id}
+                layoutName={session.id}
                 panes={panes.map((pane) => ({ id: pane.id, title: t(TITLES[pane.kind]) }))}
               />
             </Suspense>

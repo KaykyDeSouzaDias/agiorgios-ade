@@ -1,61 +1,88 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { applyLayout, readLayout, writeLayout, type DockApi } from "./dockLayout";
+import { applyLayout, readLayout, syncPanes, writeLayout, type DockApi } from "./dockLayout";
 
-const panes = [
-  { id: "s1:claude", title: "Claude Code" },
-  { id: "s1:shell", title: "Terminal de git" },
-];
+const pane = (id: string) => ({ id, title: id });
+const two = [pane("s1:claude"), pane("s1:shell")];
 
 function fakeApi(restored: string[] = [], throws = false) {
   const api = {
-    panels: [] as { id: string }[],
-    addPanel: vi.fn((options: { id: string }) => api.panels.push({ id: options.id })),
+    panels: restored.map((id) => ({ id })),
+    addPanel: vi.fn((options: { id: string; position?: unknown }) =>
+      api.panels.push({ id: options.id }),
+    ),
+    removePanel: vi.fn((panel: { id: string }) => {
+      api.panels = api.panels.filter((p) => p.id !== panel.id);
+    }),
     fromJSON: vi.fn(() => {
       if (throws) throw new Error("old layout");
-      api.panels = restored.map((id) => ({ id }));
     }),
     clear: vi.fn(() => {
       api.panels = [];
     }),
   };
-  return api satisfies DockApi;
+  return api;
 }
+const asApi = (api: ReturnType<typeof fakeApi>) => api as unknown as DockApi;
 
-describe("applyLayout", () => {
-  it("stacks the panes, first on top, when nothing was saved", () => {
+describe("syncPanes", () => {
+  it("stacks the panes in one column, first on top", () => {
     const api = fakeApi();
-    applyLayout(api, panes, null);
-    expect(api.fromJSON).not.toHaveBeenCalled();
-    expect(api.addPanel).toHaveBeenCalledTimes(2);
+    syncPanes(asApi(api), two, 1);
+    expect(api.addPanel.mock.calls[0]?.[0]).not.toHaveProperty("position.referencePanel");
     expect(api.addPanel.mock.calls[1]?.[0]).toMatchObject({
       id: "s1:shell",
       position: { referencePanel: "s1:claude", direction: "below" },
     });
   });
 
-  it("keeps a saved layout that holds exactly these panes", () => {
-    const api = fakeApi(["s1:shell", "s1:claude"]);
-    applyLayout(api, panes, { grid: {} });
-    expect(api.addPanel).not.toHaveBeenCalled();
-    expect(api.clear).not.toHaveBeenCalled();
+  it("lays a grid of two columns: the first row to the right, the next rows below", () => {
+    const api = fakeApi();
+    syncPanes(asApi(api), ["a", "b", "c", "d"].map(pane), 2);
+    const positions = api.addPanel.mock.calls.map((c) => c[0].position);
+    expect(positions).toEqual([
+      undefined,
+      { referencePanel: "a", direction: "right" },
+      { referencePanel: "a", direction: "below" },
+      { referencePanel: "b", direction: "below" },
+    ]);
   });
 
-  it("drops a saved layout of other panes, or one that cannot be read", () => {
-    const other = fakeApi(["s1:claude"]);
-    applyLayout(other, panes, { grid: {} });
-    expect(other.clear).toHaveBeenCalled();
-    expect(other.addPanel).toHaveBeenCalledTimes(2);
+  it("closes panels of panes that are gone and adds the new ones, keeping the rest", () => {
+    const api = fakeApi(["a", "b"]);
+    syncPanes(asApi(api), [pane("b"), pane("c")], 2);
+    expect(api.removePanel).toHaveBeenCalledTimes(1);
+    expect(api.panels.map((p) => p.id)).toEqual(["b", "c"]);
+    expect(api.addPanel).toHaveBeenCalledTimes(1);
+  });
+});
 
-    const broken = fakeApi([], true);
-    applyLayout(broken, panes, { grid: {} });
-    expect(broken.addPanel).toHaveBeenCalledTimes(2);
+describe("applyLayout", () => {
+  it("uses the default grid when nothing was saved", () => {
+    const api = fakeApi();
+    applyLayout(asApi(api), two, null, 1);
+    expect(api.fromJSON).not.toHaveBeenCalled();
+    expect(api.addPanel).toHaveBeenCalledTimes(2);
+  });
+
+  it("restores a saved layout and only syncs what differs", () => {
+    const api = fakeApi(["s1:shell", "s1:claude"]);
+    applyLayout(asApi(api), two, { grid: {} }, 1);
+    expect(api.fromJSON).toHaveBeenCalled();
+    expect(api.addPanel).not.toHaveBeenCalled();
+  });
+
+  it("starts over when the saved layout cannot be read", () => {
+    const api = fakeApi([], true);
+    applyLayout(asApi(api), two, { grid: {} }, 1);
+    expect(api.clear).toHaveBeenCalled();
+    expect(api.addPanel).toHaveBeenCalledTimes(2);
   });
 });
 
 describe("saved layouts", () => {
   beforeEach(() => localStorage.clear());
 
-  it("round-trips per session and ignores corrupt data", () => {
+  it("round-trips by name and ignores corrupt data", () => {
     writeLayout("s1", { grid: 1 });
     expect(readLayout("s1")).toEqual({ grid: 1 });
     expect(readLayout("s2")).toBeNull();

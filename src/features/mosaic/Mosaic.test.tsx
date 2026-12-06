@@ -7,6 +7,25 @@ vi.mock("@/features/terminals/registry", () => ({
   closePane: vi.fn(),
   attachPane: vi.fn(() => () => undefined),
 }));
+vi.mock("@/features/terminals/PaneDock", () => ({
+  PaneDock: ({
+    panes,
+    onOpenPane,
+  }: {
+    panes: { id: string; title: string; subtitle: string }[];
+    onOpenPane: (id: string) => void;
+  }) => (
+    <div>
+      {panes.map((pane) => (
+        <section key={pane.id} aria-label={pane.title}>
+          <button type="button" onClick={() => onOpenPane(pane.id)}>
+            {pane.subtitle}
+          </button>
+        </section>
+      ))}
+    </div>
+  ),
+}));
 
 import { useSessionsStore } from "@/features/sessions/sessions.store";
 import { useTerminalsStore } from "@/features/terminals/terminals.store";
@@ -57,13 +76,13 @@ describe("MosaicPage", () => {
     useTerminalsStore.setState({ bySession: { a: panes("a"), b: panes("b") } });
   });
 
-  it("shows a card per running terminal with its session, kind and branch", () => {
+  it("shows a panel per running terminal with its session, kind and branch", async () => {
     render(<MosaicPage />);
     expect(
       screen.getByRole("heading", { level: 1, name: "Todas — Mosaico de terminais" }),
     ).toBeInTheDocument();
     expect(screen.getByText("4 / 10 panes recomendados")).toBeInTheDocument();
-    expect(screen.getByRole("region", { name: "sessão a · claude" })).toBeInTheDocument();
+    expect(await screen.findByRole("region", { name: "sessão a · claude" })).toBeInTheDocument();
     expect(screen.getByRole("region", { name: "sessão b · shell (git)" })).toBeInTheDocument();
     expect(screen.getAllByText("⎇ feat/a")).toHaveLength(2);
   });
@@ -85,9 +104,9 @@ describe("MosaicPage", () => {
     expect(screen.getByText("12 / 10 panes recomendados")).toHaveClass("text-warn");
   });
 
-  it("opens a card's session in its workspace", () => {
+  it("opens a pane's session in its workspace", async () => {
     render(<MosaicPage />);
-    fireEvent.click(screen.getAllByRole("button", { name: /sessão b/ })[0] as HTMLElement);
+    fireEvent.click((await screen.findAllByRole("button", { name: "⎇ feat/b" }))[0] as HTMLElement);
     expect(useWorkspacesStore.getState().activeId).toBe("w2");
     expect(useSessionsStore.getState()).toMatchObject({ selectedId: "b", mosaic: false });
   });

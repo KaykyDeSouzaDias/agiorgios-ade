@@ -103,10 +103,7 @@ the worktree path. A branch that already exists, or already has a session in tha
 failed pull offers "Abrir com a base local". The initial terminals (Claude, shell) arrive with the session screen.
 
 **Session screen** (`SessionPage`, in `src/features/sessions`): a header (`text-feature` name, status pill, repo, `⎇ branch` in
-`signal`, worktree path in mono; "Esconder/Mostrar diff" and a red "Guardar sessão"), then the terminals as stacked cards
-(Claude Code on top, the git shell below; each with a status dot, its label and "PTY #n") and, on the right (up to 440px),
-the live read-only diff card (`src/features/diff`): "Alterações não commitadas · somente leitura · ao vivo", the
-"Abrir no VS Code →" link, changed files with A/M/D/R letters and +/− counts, and the selected file's hunks. The strip above
+`signal`, worktree path in mono; "Esconder/Mostrar diff" and a red "Guardar sessão"), then the terminals as dockable panels (`PaneDock`, dockview): Claude Code on top and the git shell below at first; the user drags a tab to split or stack it anywhere and drags the line between two panels to resize them, and the arrangement is remembered per session (`dockLayout.ts`). The live read-only diff (`src/features/diff`) starts closed; "Mostrar diff" opens a card on the right (up to 440px): "Alterações não commitadas · somente leitura · ao vivo", the "Abrir no VS Code →" link, changed files with A/M/D/R letters and +/− counts, and the selected file's hunks. The strip above
 shows one tab per session the user opened, from any workspace, the open one marked by a red top border: a tab opens when the
 session is picked and stays while the user visits Início or a workspace page; its X closes only the tab. The open tabs and the
 selected session are remembered between runs of the app (`tabsStorage.ts`, session ids only), and the selected one reopens in its

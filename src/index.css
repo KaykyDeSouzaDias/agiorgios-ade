@@ -138,3 +138,33 @@ a,
     transition: none !important;
   }
 }
+
+/* Dockable terminals (dockview): the Graphite Red tokens, 1px edges, a red mark on the open tab. */
+.dockview-theme-agiorgios {
+  --dv-group-view-background-color: var(--color-canvas);
+  --dv-tabs-and-actions-container-background-color: var(--color-surface);
+  --dv-tabs-and-actions-container-height: 32px;
+  --dv-tabs-and-actions-container-font-size: 12px;
+  --dv-activegroup-visiblepanel-tab-background-color: var(--color-canvas);
+  --dv-activegroup-visiblepanel-tab-color: var(--color-ink);
+  --dv-activegroup-hiddenpanel-tab-background-color: var(--color-surface);
+  --dv-activegroup-hiddenpanel-tab-color: var(--color-fog);
+  --dv-inactivegroup-visiblepanel-tab-background-color: var(--color-canvas);
+  --dv-inactivegroup-visiblepanel-tab-color: var(--color-fog);
+  --dv-inactivegroup-hiddenpanel-tab-background-color: var(--color-surface);
+  --dv-inactivegroup-hiddenpanel-tab-color: var(--color-fog);
+  --dv-tab-divider-color: var(--color-edge);
+  --dv-separator-border: var(--color-edge);
+  --dv-paneview-header-border-color: var(--color-edge);
+  --dv-sash-color: var(--color-edge);
+  --dv-active-sash-color: var(--color-signal);
+  --dv-drag-over-background-color: rgb(239 68 68 / 15%);
+  --dv-drag-over-border-color: var(--color-signal);
+  --dv-border-radius: 10px;
+  padding: 0;
+}
+.dockview-theme-agiorgios .dv-groupview {
+  border: 1px solid var(--color-edge);
+  border-radius: 10px;
+  overflow: hidden;
+}

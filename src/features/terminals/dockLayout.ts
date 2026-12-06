@@ -3,11 +3,12 @@ import type { IDockviewPanel, SerializedDockview } from "dockview-react";
 /** The part of dockview's API the layout needs (narrow, so it can be faked in tests). */
 export interface DockApi {
   panels: readonly IDockviewPanel[];
+  groups: readonly { panels: readonly unknown[] }[];
   addPanel: (options: {
     id: string;
     component: string;
     title: string;
-    params: { paneId: string; subtitle?: string };
+    params: { paneId: string; subtitle?: string; badge?: string };
     position?: { referencePanel: string; direction: "below" | "right" };
   }) => unknown;
   removePanel: (panel: IDockviewPanel) => void;
@@ -20,6 +21,8 @@ export interface DockPane {
   title: string;
   /** A second line for the panel (the mosaic shows the branch). */
   subtitle?: string;
+  /** Small mono text on the right of the card header ("PTY #1"). */
+  badge?: string;
 }
 
 const key = (name: string) => `agiorgios.layout.${name}`;
@@ -67,7 +70,7 @@ export function syncPanes(api: DockApi, panes: DockPane[], columns: number): voi
       id: pane.id,
       component: "terminal",
       title: pane.title,
-      params: { paneId: pane.id, subtitle: pane.subtitle },
+      params: { paneId: pane.id, subtitle: pane.subtitle, badge: pane.badge },
       position: position(panes, index, columns),
     });
   });
@@ -83,6 +86,8 @@ export function applyLayout(
   if (saved) {
     try {
       api.fromJSON(saved as SerializedDockview);
+      // One terminal per card: an arrangement saved with stacked tabs is not kept.
+      if (api.groups.some((group) => group.panels.length > 1)) throw new Error("stacked");
     } catch {
       // A layout from an older version: start from the default.
       api.clear();

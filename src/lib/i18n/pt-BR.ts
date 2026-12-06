@@ -139,6 +139,7 @@ export const ptBR = {
   "sessions.page.saved": "Guardada",
   "sessions.page.claude": "Claude Code",
   "sessions.page.shell": "Terminal de git",
+  "sessions.page.pty": "PTY #{number}",
   "sessions.page.vscode": "Abrir no VS Code →",
   "sessions.page.hideDiff": "Esconder diff",
   "sessions.page.showDiff": "Mostrar diff",

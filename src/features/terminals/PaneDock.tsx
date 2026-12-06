@@ -1,4 +1,9 @@
-import { DockviewReact, type DockviewApi, type IDockviewPanelProps } from "dockview-react";
+import {
+  DockviewReact,
+  type DockviewApi,
+  type IDockviewPanelHeaderProps,
+  type IDockviewPanelProps,
+} from "dockview-react";
 import "dockview-react/dist/styles/dockview.css";
 import { createContext, useContext, useEffect, useState } from "react";
 import { t } from "@/lib/i18n";
@@ -29,7 +34,27 @@ function TerminalPanel({ params }: IDockviewPanelProps<{ paneId: string; subtitl
   );
 }
 
+/** The card header of a terminal: status dot, label, number. Dragging it moves the whole card. */
+function CardHeader({ api, params }: IDockviewPanelHeaderProps<{ badge?: string }>) {
+  return (
+    <div className="flex h-full min-w-0 flex-1 items-center justify-between gap-1 px-2">
+      <span className="flex min-w-0 items-center gap-1 text-caption uppercase text-ink">
+        <span aria-hidden="true" className="size-1 shrink-0 rounded-pill bg-ok" />
+        <span className="truncate">{api.title}</span>
+      </span>
+      {params.badge && (
+        <span className="shrink-0 text-mono normal-case text-fog">{params.badge}</span>
+      )}
+    </div>
+  );
+}
+
 const components = { terminal: TerminalPanel };
+
+/** One terminal per card: dropping a card onto the middle of another (which would make tabs) is refused. */
+function refuseStacking(event: { position: string; preventDefault: () => void }) {
+  if (event.position === "center") event.preventDefault();
+}
 
 interface PaneDockProps {
   /** Names the saved arrangement: a session id, or "mosaic". */
@@ -57,6 +82,10 @@ export function PaneDock({ layoutName, panes, columns = 1, onOpenPane }: PaneDoc
       <DockviewReact
         className="dockview-theme-agiorgios h-full min-h-0 min-w-0"
         components={components}
+        defaultTabComponent={CardHeader}
+        singleTabMode="fullwidth"
+        disableFloatingGroups
+        onWillDrop={refuseStacking}
         onReady={({ api: ready }) => {
           applyLayout(ready, panes, readLayout(layoutName), columns);
           ready.onDidLayoutChange(() => writeLayout(layoutName, ready.toJSON()));

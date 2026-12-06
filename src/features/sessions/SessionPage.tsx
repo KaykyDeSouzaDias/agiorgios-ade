@@ -92,7 +92,11 @@ export function SessionPage({ session }: { session: Session }) {
               <PaneDock
                 key={session.id}
                 layoutName={session.id}
-                panes={panes.map((pane) => ({ id: pane.id, title: t(TITLES[pane.kind]) }))}
+                panes={panes.map((pane, index) => ({
+                  id: pane.id,
+                  title: t(TITLES[pane.kind]),
+                  badge: t("sessions.page.pty", { number: index + 1 }),
+                }))}
               />
             </Suspense>
           )}

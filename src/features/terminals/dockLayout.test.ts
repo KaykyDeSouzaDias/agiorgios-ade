@@ -4,9 +4,12 @@ import { applyLayout, readLayout, syncPanes, writeLayout, type DockApi } from ".
 const pane = (id: string) => ({ id, title: id });
 const two = [pane("s1:claude"), pane("s1:shell")];
 
-function fakeApi(restored: string[] = [], throws = false) {
+function fakeApi(restored: string[] = [], throws = false, stacked = false) {
   const api = {
     panels: restored.map((id) => ({ id })),
+    get groups() {
+      return [{ panels: stacked ? restored : restored.slice(0, 1) }];
+    },
     addPanel: vi.fn((options: { id: string; position?: unknown }) =>
       api.panels.push({ id: options.id }),
     ),
@@ -69,6 +72,12 @@ describe("applyLayout", () => {
     applyLayout(asApi(api), two, { grid: {} }, 1);
     expect(api.fromJSON).toHaveBeenCalled();
     expect(api.addPanel).not.toHaveBeenCalled();
+  });
+
+  it("starts over when the saved layout stacked terminals as tabs", () => {
+    const api = fakeApi(["s1:claude", "s1:shell"], false, true);
+    applyLayout(asApi(api), two, { grid: {} }, 1);
+    expect(api.clear).toHaveBeenCalled();
   });
 
   it("starts over when the saved layout cannot be read", () => {

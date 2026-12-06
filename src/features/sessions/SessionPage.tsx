@@ -1,10 +1,9 @@
 import { PanelRightClose, PanelRightOpen } from "lucide-react";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { PillTag } from "@/components/ui/pill-tag";
 import { DiffPanel } from "@/features/diff/DiffPanel";
 import { useModalStore } from "@/features/shell/modal.store";
-import { TerminalPane } from "@/features/terminals/TerminalPane";
 import { useTerminalsStore } from "@/features/terminals/terminals.store";
 import { t } from "@/lib/i18n";
 import type { Session } from "@/lib/store";
@@ -12,6 +11,11 @@ import { openInVscode, type EditorError } from "@/lib/system";
 import { cn } from "@/lib/utils";
 import { SavedSession } from "./SavedSession";
 import { useSessionTerminals, useWorktree } from "./useSessionTerminals";
+
+// The docking library is large and only a session screen needs it: it loads as its own chunk.
+const PaneDock = lazy(() =>
+  import("@/features/terminals/PaneDock").then((m) => ({ default: m.PaneDock })),
+);
 
 const TITLES = { claude: "sessions.page.claude", shell: "sessions.page.shell" } as const;
 
@@ -31,7 +35,7 @@ export function SessionPage({ session }: { session: Session }) {
   useSessionTerminals(session.id, active, worktree);
   const panes = useTerminalsStore((s) => s.bySession[session.id]) ?? [];
   const openModal = useModalStore((s) => s.open);
-  const [diffOpen, setDiffOpen] = useState(true);
+  const [diffOpen, setDiffOpen] = useState(false);
   const [editorError, setEditorError] = useState<string | null>(null);
   const showDiff = diffOpen && worktree !== null;
   const DiffIcon = diffOpen ? PanelRightClose : PanelRightOpen;
@@ -83,16 +87,19 @@ export function SessionPage({ session }: { session: Session }) {
             showDiff ? "grid-cols-[minmax(0,1fr)_minmax(320px,440px)]" : "grid-cols-1",
           )}
         >
-          <div className="grid min-h-0 min-w-0 auto-rows-fr gap-1">
-            {panes.map((pane, index) => (
-              <TerminalPane
-                key={pane.id}
-                paneId={pane.id}
-                title={t(TITLES[pane.kind])}
-                badge={t("sessions.page.pty", { number: index + 1 })}
+          {panes.length > 0 && (
+            <Suspense fallback={null}>
+              <PaneDock
+                key={session.id}
+                layoutName={session.id}
+                panes={panes.map((pane, index) => ({
+                  id: pane.id,
+                  title: t(TITLES[pane.kind]),
+                  badge: t("sessions.page.pty", { number: index + 1 }),
+                }))}
               />
-            ))}
-          </div>
+            </Suspense>
+          )}
           {showDiff && (
             <DiffPanel
               worktree={worktree}

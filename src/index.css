@@ -138,3 +138,40 @@ a,
     transition: none !important;
   }
 }
+
+/* Dockable terminals (dockview): each terminal is a card, as in the Stitch design (Graphite Red tokens). */
+.dockview-theme-agiorgios {
+  --dv-group-view-background-color: var(--color-canvas);
+  --dv-tabs-and-actions-container-background-color: var(--color-canvas);
+  --dv-tabs-and-actions-container-height: 33px;
+  --dv-tabs-and-actions-container-font-size: 12px;
+  --dv-activegroup-visiblepanel-tab-background-color: var(--color-canvas);
+  --dv-activegroup-visiblepanel-tab-color: var(--color-ink);
+  --dv-activegroup-hiddenpanel-tab-background-color: var(--color-canvas);
+  --dv-activegroup-hiddenpanel-tab-color: var(--color-ink);
+  --dv-inactivegroup-visiblepanel-tab-background-color: var(--color-canvas);
+  --dv-inactivegroup-visiblepanel-tab-color: var(--color-ink);
+  --dv-inactivegroup-hiddenpanel-tab-background-color: var(--color-canvas);
+  --dv-inactivegroup-hiddenpanel-tab-color: var(--color-ink);
+  --dv-tab-divider-color: transparent;
+  --dv-separator-border: transparent;
+  --dv-paneview-header-border-color: var(--color-edge);
+  --dv-sash-color: transparent;
+  --dv-active-sash-color: var(--color-signal);
+  --dv-drag-over-background-color: rgb(239 68 68 / 15%);
+  --dv-drag-over-border-color: var(--color-signal);
+  --dv-border-radius: 10px;
+  padding: 0;
+}
+.dockview-theme-agiorgios .dv-groupview {
+  border: 1px solid var(--color-edge);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.dockview-theme-agiorgios .dv-tabs-and-actions-container {
+  border-bottom: 1px solid var(--color-edge);
+}
+.dockview-theme-agiorgios .dv-tab {
+  cursor: grab;
+  padding: 0;
+}

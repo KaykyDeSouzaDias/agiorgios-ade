@@ -14,9 +14,13 @@ vi.mock("@/lib/store", async () => ({
 }));
 vi.mock("@/lib/system", () => ({ openInVscode: api.openInVscode, appMemory: vi.fn() }));
 vi.mock("./claudeCommand", () => ({ claudeCommand: api.claudeCommand }));
-vi.mock("@/features/terminals/TerminalPane", () => ({
-  TerminalPane: ({ paneId, title }: { paneId: string; title: string }) => (
-    <section aria-label={title} data-pane={paneId} />
+vi.mock("@/features/terminals/PaneDock", () => ({
+  PaneDock: ({ panes }: { panes: { id: string; title: string }[] }) => (
+    <div>
+      {panes.map((pane) => (
+        <section key={pane.id} aria-label={pane.title} data-pane={pane.id} />
+      ))}
+    </div>
   ),
 }));
 vi.mock("@/features/diff/DiffPanel", () => ({
@@ -78,9 +82,6 @@ describe("SessionPage", () => {
     await waitFor(() =>
       expect(api.start).toHaveBeenCalledWith("s1", WT, "claude --session-id abc"),
     );
-    expect(
-      screen.getByRole("complementary", { name: "Alterações não commitadas" }),
-    ).toHaveTextContent(WT);
   });
 
   it("renders the panes of the session", async () => {
@@ -93,27 +94,30 @@ describe("SessionPage", () => {
       },
     });
     render(<SessionPage session={session} />);
-    expect(screen.getByRole("region", { name: "Claude Code" })).toBeInTheDocument();
+    expect(await screen.findByRole("region", { name: "Claude Code" })).toBeInTheDocument();
     expect(screen.getByRole("region", { name: "Terminal de git" })).toBeInTheDocument();
     await screen.findByText(WT, { selector: "p" });
     expect(api.start).not.toHaveBeenCalled(); // already running in this run of the app
   });
 
-  it("hides and shows the diff", async () => {
+  it("starts with the diff closed, and shows and hides it", async () => {
     render(<SessionPage session={session} />);
-    await screen.findByRole("complementary", { name: "Alterações não commitadas" });
-    fireEvent.click(screen.getByRole("button", { name: "Esconder diff" }));
+    await screen.findByText(WT, { selector: "p" });
     expect(screen.queryByRole("complementary", { name: "Alterações não commitadas" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Mostrar diff" }));
     expect(
       screen.getByRole("complementary", { name: "Alterações não commitadas" }),
     ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Esconder diff" }));
+    expect(screen.queryByRole("complementary", { name: "Alterações não commitadas" })).toBeNull();
   });
 
   it("opens the worktree in VS Code and explains the two ways it can fail", async () => {
     api.openInVscode.mockResolvedValueOnce(null);
     render(<SessionPage session={session} />);
-    fireEvent.click(await screen.findByRole("button", { name: "Abrir no VS Code →" }));
+    await screen.findByText(WT, { selector: "p" });
+    fireEvent.click(screen.getByRole("button", { name: "Mostrar diff" }));
+    fireEvent.click(screen.getByRole("button", { name: "Abrir no VS Code →" }));
     await waitFor(() => expect(api.openInVscode).toHaveBeenCalledWith("s1"));
     expect(screen.queryByRole("alert")).toBeNull();
 

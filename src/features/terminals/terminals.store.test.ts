@@ -8,7 +8,7 @@ import { paneId, selectTerminalCount, useTerminalsStore } from "./terminals.stor
 describe("terminals store", () => {
   beforeEach(() => {
     Object.values(registry).forEach((m) => m.mockReset());
-    useTerminalsStore.setState({ bySession: {} });
+    useTerminalsStore.setState({ bySession: {}, held: {} });
   });
 
   it("starts a Claude pane with its command and a git shell, once per session", () => {
@@ -30,17 +30,28 @@ describe("terminals store", () => {
     expect(paneId("s1", "shell")).toBe("s1:shell");
   });
 
-  it("counts the panes of every session and closes a session's panes", () => {
+  it("does not start the panes of a held session until it is released", () => {
+    const { hold, release, start } = useTerminalsStore.getState();
+    hold("s1");
+    start("s1", "C:/wt", "c");
+    expect(registry.openPane).not.toHaveBeenCalled();
+    expect(useTerminalsStore.getState().bySession.s1).toBeUndefined();
+    release("s1");
+    start("s1", "C:/wt", "c");
+    expect(registry.openPane).toHaveBeenCalledTimes(2);
+  });
+
+  it("counts the panes of every session and closes a session's panes", async () => {
     const { start, close } = useTerminalsStore.getState();
     start("s1", "C:/a", "c");
     start("s2", "C:/b", "c");
     expect(selectTerminalCount(useTerminalsStore.getState())).toBe(4);
 
-    close("s1");
+    await close("s1");
     expect(registry.closePane).toHaveBeenCalledWith("s1:claude");
     expect(registry.closePane).toHaveBeenCalledWith("s1:shell");
     expect(selectTerminalCount(useTerminalsStore.getState())).toBe(2);
-    close("never-opened");
+    await close("never-opened");
     expect(registry.closePane).toHaveBeenCalledTimes(2);
   });
 });

@@ -98,7 +98,7 @@ describe("terminal registry", () => {
     const output = pty.onPtyData.mock.calls[0]?.[1] as (d: string) => void;
     output("hello");
     expect(term?.write).toHaveBeenCalledWith("hello");
-    closePane("t1");
+    void closePane("t1");
   });
 
   it("sizes the PTY to the terminal when it was fitted while the PTY was still starting", async () => {
@@ -112,7 +112,7 @@ describe("terminal registry", () => {
     await flush();
     expect(pty.spawnPty).toHaveBeenCalledWith({ cwd: "C:/wt", cols: 80, rows: 24 });
     expect(pty.resizePty).toHaveBeenCalledWith("pty-7", 120, 40);
-    closePane("t7");
+    void closePane("t7");
   });
 
   it("starts nothing twice for the same id and types no startup when there is none", async () => {
@@ -122,7 +122,7 @@ describe("terminal registry", () => {
     expect(xterm.instances).toHaveLength(1);
     expect(pty.spawnPty).toHaveBeenCalledTimes(1);
     expect(pty.writePty).not.toHaveBeenCalled();
-    closePane("t2");
+    void closePane("t2");
   });
 
   it("keeps the terminal alive across pages: detaching does not kill it", async () => {
@@ -143,7 +143,7 @@ describe("terminal registry", () => {
     attachPane("t3", second);
     expect(second.children).toHaveLength(1);
     expect(xterm.fits.fit).toHaveBeenCalledTimes(1); // the 0x0 host is not fitted
-    closePane("t3");
+    void closePane("t3");
   });
 
   it("refits when the host is resized, and ignores an unknown pane", async () => {
@@ -157,24 +157,40 @@ describe("terminal registry", () => {
     const detachUnknown = attachPane("nope", host);
     detachUnknown();
     expect(host.children).toHaveLength(1);
-    closePane("t4");
+    void closePane("t4");
   });
 
   it("closing kills the PTY and disposes the terminal; closing twice is harmless", async () => {
     openPane({ id: "t5", cwd: "C:/wt" });
     await flush();
-    closePane("t5");
-    closePane("t5");
+    void closePane("t5");
+    void closePane("t5");
     expect(unlisten).toHaveBeenCalledTimes(1);
     expect(pty.killPty).toHaveBeenCalledWith("pty-1");
     expect(xterm.instances[0]?.dispose).toHaveBeenCalled();
+  });
+
+  it("closing settles only after the PTY is killed, even one still starting", async () => {
+    let finishKill: () => void = () => undefined;
+    pty.killPty.mockReturnValue(new Promise<void>((r) => (finishKill = r)));
+    let resolve: (id: string) => void = () => undefined;
+    pty.spawnPty.mockReturnValue(new Promise<string>((r) => (resolve = r)));
+    openPane({ id: "t8", cwd: "C:/wt" });
+    let closed = false;
+    const closing = closePane("t8").then(() => (closed = true));
+    resolve("late-8");
+    await flush();
+    expect(closed).toBe(false);
+    finishKill();
+    await closing;
+    expect(pty.killPty).toHaveBeenCalledWith("late-8");
   });
 
   it("kills a PTY that finishes starting after the pane was closed", async () => {
     let resolve: (id: string) => void = () => undefined;
     pty.spawnPty.mockReturnValue(new Promise<string>((r) => (resolve = r)));
     openPane({ id: "t6", cwd: "C:/wt" });
-    closePane("t6");
+    void closePane("t6");
     resolve("late");
     await flush();
     expect(pty.killPty).toHaveBeenCalledWith("late");

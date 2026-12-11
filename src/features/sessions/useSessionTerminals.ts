@@ -26,9 +26,10 @@ export function useSessionTerminals(sessionId: string, active: boolean, worktree
   const start = useTerminalsStore((s) => s.start);
   // When the panes are closed under an active session (a failed save), they start again.
   const running = useTerminalsStore((s) => s.bySession[sessionId] !== undefined);
+  const held = useTerminalsStore((s) => s.held[sessionId] === true);
 
   useEffect(() => {
-    if (!active || !worktree) return;
+    if (!active || !worktree || held) return;
     if (useTerminalsStore.getState().bySession[sessionId]) return;
     const session = useSessionsStore.getState().sessions.find((s) => s.id === sessionId);
     if (!session) return;
@@ -39,5 +40,5 @@ export function useSessionTerminals(sessionId: string, active: boolean, worktree
     return () => {
       current = false;
     };
-  }, [sessionId, active, worktree, start, running]);
+  }, [sessionId, active, worktree, start, running, held]);
 }

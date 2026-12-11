@@ -127,14 +127,36 @@ impl PtyManager {
             .map_err(|e| e.to_string())
     }
 
-    /// Kills the process and forgets the terminal. Must happen before removing its folder on Windows.
+    /// Kills the shell AND everything it started (`claude`, dev servers...), waits for them to
+    /// exit, and forgets the terminal. Must happen before removing its folder on Windows: a child
+    /// that survives keeps the folder as its working directory and blocks the removal.
     pub fn kill(&self, id: &str) -> Result<(), String> {
         let removed = self.sessions.lock().map_err(|e| e.to_string())?.remove(id);
         if let Some(mut session) = removed {
+            if let Some(pid) = session.child.process_id() {
+                kill_process_tree(pid);
+            }
             let _ = session.child.kill();
+            let _ = session.child.wait();
         }
         Ok(())
     }
+}
+
+/// Windows has no process groups to signal, so the tree is killed by `taskkill /T`, which returns
+/// once the processes are gone. Elsewhere the child's own kill is all there is for now.
+fn kill_process_tree(pid: u32) {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        let _ = std::process::Command::new("taskkill")
+            .args(["/PID", &pid.to_string(), "/T", "/F"])
+            .creation_flags(CREATE_NO_WINDOW)
+            .output();
+    }
+    #[cfg(not(windows))]
+    let _ = pid;
 }
 
 #[cfg(test)]
@@ -202,5 +224,23 @@ mod tests {
             manager.write(&id, "x").is_err(),
             "a killed terminal is forgotten"
         );
+    }
+
+    /// A child of the shell keeps the folder as its working directory: killing only the shell
+    /// left it running and the folder could not be removed (the "Guardar sessão" failure).
+    #[cfg(windows)]
+    #[test]
+    fn killing_a_terminal_also_kills_what_the_shell_started() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let mut cmd = CommandBuilder::new("cmd");
+        cmd.args(["/C", "cmd /C ping -n 60 127.0.0.1 >nul"]);
+        cmd.cwd(dir.path());
+
+        let manager = PtyManager::default();
+        let id = manager.spawn(cmd, 80, 24, |_, _| {}).unwrap();
+        std::thread::sleep(Duration::from_millis(1500)); // let the grandchild start
+        manager.kill(&id).unwrap();
+
+        std::fs::remove_dir(dir.path()).expect("the folder is free once the tree is dead");
     }
 }

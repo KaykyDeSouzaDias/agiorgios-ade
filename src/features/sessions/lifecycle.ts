@@ -37,8 +37,12 @@ export async function saveSessionFlow(
   worktree: string,
   acceptIgnoredLoss: boolean,
 ): Promise<LifecycleResult> {
-  useTerminalsStore.getState().close(session.id);
+  const terminals = useTerminalsStore.getState();
+  // Held, or the session screen (still "active") would start fresh terminals in the very folder
+  // that is about to be removed, and they would keep it locked.
+  terminals.hold(session.id);
   try {
+    await terminals.close(session.id);
     await saveSession({
       repo: session.repo,
       worktree,
@@ -50,6 +54,9 @@ export async function saveSessionFlow(
   } catch (error) {
     const ignored = isSaveError(error) && error.kind === "ignoredFiles" ? error.paths : undefined;
     return { ok: false, message: describe(error), ignored };
+  } finally {
+    // A failed save leaves the session active, so its terminals come back.
+    terminals.release(session.id);
   }
 }
 

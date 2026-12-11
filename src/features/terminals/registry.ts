@@ -30,7 +30,8 @@ const entries = new Map<string, Entry>();
 
 async function start(entry: Entry, spec: PaneSpec): Promise<void> {
   const { term } = entry;
-  const id = await spawnPty({ cwd: spec.cwd, cols: term.cols, rows: term.rows });
+  const { cols, rows } = term;
+  const id = await spawnPty({ cwd: spec.cwd, cols, rows });
   if (entry.closed) {
     void killPty(id);
     return;
@@ -38,7 +39,10 @@ async function start(entry: Entry, spec: PaneSpec): Promise<void> {
   entry.ptyId = id;
   entry.unlisten = await onPtyData(id, (data) => term.write(data));
   term.onData((data) => void writePty(id, data));
-  term.onResize(({ cols, rows }) => void resizePty(id, cols, rows));
+  term.onResize((size) => void resizePty(id, size.cols, size.rows));
+  // The pane is usually fitted while the PTY is still starting, and that resize has nobody to hear
+  // it: the shell would stay at the size it was born with (a broken TUI) until the next resize.
+  if (term.cols !== cols || term.rows !== rows) void resizePty(id, term.cols, term.rows);
   if (spec.startup) void writePty(id, `${spec.startup}\r`);
 }
 
@@ -82,7 +86,12 @@ export function attachPane(id: string, host: HTMLElement): () => void {
 export function closePane(id: string): void {
   const entry = entries.get(id);
   if (!entry) return;
+  // The cell size changes once the mono font loads, so what was fitted before it is off.
+  let attached = true;
+  const fonts = (document as Partial<Document>).fonts; // missing in jsdom
+  void fonts?.ready.then(() => attached && refit());
   entries.delete(id);
+    attached = false;
   entry.closed = true;
   entry.unlisten?.();
   if (entry.ptyId) void killPty(entry.ptyId);

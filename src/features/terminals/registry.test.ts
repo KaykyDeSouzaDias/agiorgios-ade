@@ -101,6 +101,20 @@ describe("terminal registry", () => {
     closePane("t1");
   });
 
+  it("sizes the PTY to the terminal when it was fitted while the PTY was still starting", async () => {
+    let resolve: (id: string) => void = () => undefined;
+    pty.spawnPty.mockReturnValue(new Promise<string>((r) => (resolve = r)));
+    openPane({ id: "t7", cwd: "C:/wt" });
+    const term = xterm.instances[0] as unknown as { cols: number; rows: number };
+    term.cols = 120;
+    term.rows = 40;
+    resolve("pty-7");
+    await flush();
+    expect(pty.spawnPty).toHaveBeenCalledWith({ cwd: "C:/wt", cols: 80, rows: 24 });
+    expect(pty.resizePty).toHaveBeenCalledWith("pty-7", 120, 40);
+    closePane("t7");
+  });
+
   it("starts nothing twice for the same id and types no startup when there is none", async () => {
     openPane({ id: "t2", cwd: "C:/wt" });
     openPane({ id: "t2", cwd: "C:/wt" });

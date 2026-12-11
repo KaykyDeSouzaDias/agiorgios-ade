@@ -68,7 +68,7 @@ export interface SaveResult {
 
 export type SaveError =
   | { kind: "ignoredFiles"; paths: string[] }
-  | { kind: "notAWorktree"; path: string }
+  | { kind: "notAWorktree"; path: string; leftovers: string[] }
   | { kind: "git"; message: string };
 
 export interface HealthRequest {

@@ -9,7 +9,9 @@ const api = vi.hoisted(() => ({
   saveSessionFlow: vi.fn(),
   resumeSessionFlow: vi.fn(),
   deleteSessionFlow: vi.fn(),
+  revealSessionFolder: vi.fn(),
 }));
+vi.mock("@/lib/system", () => ({ revealSessionFolder: api.revealSessionFolder }));
 vi.mock("@/lib/store", async () => ({
   ...(await vi.importActual<Record<string, unknown>>("@/lib/store")),
   worktreePath: api.worktreePath,
@@ -100,6 +102,28 @@ describe("SaveSessionModal", () => {
     expect(screen.getByText(".env")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Guardar sessão" })).toBeDisabled();
     expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("names the files Save will not delete and opens the folder for the user", async () => {
+    api.saveSessionFlow.mockResolvedValue({
+      ok: false,
+      message: "x",
+      leftovers: ["bash.exe.stackdump"],
+    });
+    api.revealSessionFolder.mockResolvedValue(null);
+    render(<SaveSessionModal session={session} onClose={vi.fn()} />);
+    await screen.findByText(/commit WIP/);
+    fireEvent.click(screen.getByRole("button", { name: "Guardar sessão" }));
+
+    expect(await screen.findByText("bash.exe.stackdump")).toBeInTheDocument();
+    expect(screen.getByText(/Sobraram arquivos/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Abrir pasta" }));
+    await waitFor(() => expect(api.revealSessionFolder).toHaveBeenCalledWith("s1"));
+    expect(screen.queryByText(/Não consegui abrir a pasta/)).toBeNull();
+
+    api.revealSessionFolder.mockRejectedValueOnce("file-manager-not-found");
+    fireEvent.click(screen.getByRole("button", { name: "Abrir pasta" }));
+    expect(await screen.findByText(/Não consegui abrir a pasta/)).toBeInTheDocument();
   });
 
   it("can still be saved when the preview cannot be read", async () => {

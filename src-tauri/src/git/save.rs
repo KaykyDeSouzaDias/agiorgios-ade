@@ -45,6 +45,8 @@ pub enum SaveError {
     /// The folder exists but git does not list it as a worktree of this repo; nothing is touched.
     NotAWorktree {
         path: String,
+        /// Names of what is left in the folder (capped), so the user sees what to delete by hand.
+        leftovers: Vec<String>,
     },
     Git {
         message: String,
@@ -59,7 +61,13 @@ impl From<GitError> for SaveError {
 
 /// Errors that usually clear up a moment after the last process holding the folder exits.
 fn is_transient_lock(error: &GitError) -> bool {
-    const SIGNS: [&str; 6] = [
+    // Windows words the sharing violation in the user's language, so its code is matched too:
+    // 5 = access denied, 32 = sharing violation, 33 = lock violation, 145 = directory not empty.
+    const SIGNS: [&str; 10] = [
+        "os error 5)",
+        "os error 32)",
+        "os error 33)",
+        "os error 145)",
         "permission denied",
         "access is denied",
         "directory not empty",
@@ -150,6 +158,27 @@ fn wip_commit(worktree: &Path, session_name: &str) -> Result<(), GitError> {
     run_git(worktree, &args).map(|_| ())
 }
 
+/// Most names listed to the user; the folder rarely holds more than a crash dump or two.
+const LEFTOVERS_SHOWN: usize = 20;
+
+fn leftover_names(path: &Path) -> Vec<String> {
+    let mut names: Vec<String> = fs::read_dir(path)
+        .map(|entries| {
+            entries
+                .flatten()
+                .map(|e| e.file_name().to_string_lossy().into_owned())
+                .collect()
+        })
+        .unwrap_or_default();
+    names.sort();
+    names.truncate(LEFTOVERS_SHOWN);
+    names
+}
+
+fn is_empty_dir(path: &Path) -> bool {
+    fs::read_dir(path).is_ok_and(|mut entries| entries.next().is_none())
+}
+
 /// Save: refuse unless the ignored-file loss is accepted, WIP-commit if dirty, then remove the
 /// worktree. The branch is kept. Calling it again for a worktree that is already gone is a no-op.
 pub fn save_session(req: &SaveRequest) -> Result<SaveResult, SaveError> {
@@ -160,8 +189,20 @@ pub fn save_session(req: &SaveRequest) -> Result<SaveResult, SaveError> {
     }
     let was_registered = is_registered(repo, path)?;
     if !was_registered {
+        // An EMPTY folder is what a half-failed earlier Save leaves behind (git unregistered the
+        // worktree and deleted its files, but a dying process still held the folder itself).
+        // Nothing can be lost by removing it, so the session can be saved instead of staying stuck.
+        if is_empty_dir(path) {
+            retry_on_transient_lock(REMOVE_ATTEMPTS, REMOVE_DELAY, |_| {
+                fs::remove_dir(path)
+                    .map_err(|e| GitError(format!("could not delete {}: {e}", path.display())))
+            })?;
+            run_git(repo, &["worktree", "prune"])?;
+            return Ok(SaveResult { committed: false });
+        }
         return Err(SaveError::NotAWorktree {
             path: path.to_string_lossy().into_owned(),
+            leftovers: leftover_names(path),
         });
     }
     if !req.accept_ignored_loss {
@@ -482,6 +523,45 @@ mod tests {
     }
 
     #[test]
+    fn an_empty_leftover_folder_is_removed_so_the_session_can_be_saved() {
+        let (repo, _root, wt) = session();
+        // What a half-failed Save leaves: git forgot the worktree, the empty folder stayed.
+        run_git(
+            repo.path(),
+            &["worktree", "remove", "--force", wt.to_str().unwrap()],
+        )
+        .unwrap();
+        fs::create_dir_all(&wt).unwrap();
+
+        let result = save_session(&save_request(&repo, &wt, false)).unwrap();
+
+        assert!(!result.committed);
+        assert!(!wt.exists());
+        assert_eq!(
+            git(repo.path(), &["branch", "--list", "feature/x"]).trim(),
+            "feature/x"
+        );
+    }
+
+    #[test]
+    fn a_folder_with_only_a_stray_file_is_refused_and_the_file_is_named() {
+        let (repo, _root, wt) = session();
+        git(repo.path(), &["worktree", "remove", "--force", &path(&wt)]);
+        fs::create_dir_all(&wt).unwrap();
+        fs::write(wt.join("bash.exe.stackdump"), "crash").unwrap();
+
+        let err = save_session(&save_request(&repo, &wt, false)).unwrap_err();
+
+        match err {
+            SaveError::NotAWorktree { leftovers, .. } => {
+                assert_eq!(leftovers, vec!["bash.exe.stackdump".to_string()]);
+            }
+            other => panic!("expected NotAWorktree, got {other:?}"),
+        }
+        assert!(wt.join("bash.exe.stackdump").exists(), "nothing is deleted");
+    }
+
+    #[test]
     fn the_wip_commit_ignores_failing_hooks_and_missing_identity() {
         let (repo, _root, wt) = session();
         let hooks = repo.path().join(".git").join("hooks");
@@ -509,6 +589,7 @@ mod tests {
             "The process cannot access the file because it is being used by another process",
             "Device or resource busy",
             "Access is denied. (os error 5)",
+            "could not delete C:\\wt: O arquivo já está sendo usado por outro processo. (os error 32)",
         ] {
             assert!(is_transient_lock(&GitError(text.into())), "{text}");
         }

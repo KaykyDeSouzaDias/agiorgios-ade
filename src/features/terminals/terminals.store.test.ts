@@ -8,7 +8,7 @@ import { paneId, selectTerminalCount, useTerminalsStore } from "./terminals.stor
 describe("terminals store", () => {
   beforeEach(() => {
     Object.values(registry).forEach((m) => m.mockReset());
-    useTerminalsStore.setState({ bySession: {} });
+    useTerminalsStore.setState({ bySession: {}, held: {} });
   });
 
   it("starts a Claude pane with its command and a git shell, once per session", () => {
@@ -30,17 +30,54 @@ describe("terminals store", () => {
     expect(paneId("s1", "shell")).toBe("s1:shell");
   });
 
-  it("counts the panes of every session and closes a session's panes", () => {
+  it("does not start the panes of a held session until it is released", () => {
+    const { hold, release, start } = useTerminalsStore.getState();
+    hold("s1");
+    start("s1", "C:/wt", "c");
+    expect(registry.openPane).not.toHaveBeenCalled();
+    expect(useTerminalsStore.getState().bySession.s1).toBeUndefined();
+    release("s1");
+    start("s1", "C:/wt", "c");
+    expect(registry.openPane).toHaveBeenCalledTimes(2);
+  });
+
+  it("adds extra terminals to a started session and closes one without touching the rest", () => {
+    const { start, addExtra, closeOne } = useTerminalsStore.getState();
+    addExtra("s1", "C:/wt", "worktree");
+    expect(registry.openPane).not.toHaveBeenCalled();
+
+    start("s1", "C:/wt", "c");
+    registry.openPane.mockClear();
+    addExtra("s1", "C:/repo", "repo");
+    addExtra("s1", "C:/wt", "worktree");
+    const panes = useTerminalsStore.getState().bySession.s1 ?? [];
+    expect(panes.map((p) => p.kind)).toEqual(["claude", "shell", "extra", "extra"]);
+    expect(panes[2]?.place).toBe("repo");
+    expect(new Set(panes.map((p) => p.id)).size).toBe(4);
+    expect(registry.openPane).toHaveBeenCalledWith({ id: panes[2]?.id, cwd: "C:/repo" });
+
+    closeOne("s1", panes[2]?.id ?? "");
+    closeOne("s1", "unknown");
+    expect(registry.closePane).toHaveBeenCalledTimes(1);
+    expect(registry.closePane).toHaveBeenCalledWith(panes[2]?.id);
+    expect(useTerminalsStore.getState().bySession.s1?.map((p) => p.id)).toEqual([
+      panes[0]?.id,
+      panes[1]?.id,
+      panes[3]?.id,
+    ]);
+  });
+
+  it("counts the panes of every session and closes a session's panes", async () => {
     const { start, close } = useTerminalsStore.getState();
     start("s1", "C:/a", "c");
     start("s2", "C:/b", "c");
     expect(selectTerminalCount(useTerminalsStore.getState())).toBe(4);
 
-    close("s1");
+    await close("s1");
     expect(registry.closePane).toHaveBeenCalledWith("s1:claude");
     expect(registry.closePane).toHaveBeenCalledWith("s1:shell");
     expect(selectTerminalCount(useTerminalsStore.getState())).toBe(2);
-    close("never-opened");
+    await close("never-opened");
     expect(registry.closePane).toHaveBeenCalledTimes(2);
   });
 });

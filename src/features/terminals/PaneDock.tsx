@@ -5,6 +5,7 @@ import {
   type IDockviewPanelProps,
 } from "dockview-react";
 import "dockview-react/dist/styles/dockview.css";
+import { X } from "lucide-react";
 import { createContext, useContext, useEffect, useState } from "react";
 import { t } from "@/lib/i18n";
 import { applyLayout, readLayout, syncPanes, writeLayout, type DockPane } from "./dockLayout";
@@ -12,6 +13,13 @@ import { TerminalHost } from "./TerminalPane";
 
 /** Set by docks whose panels belong to other sessions: opens the session of a pane. */
 const OpenPane = createContext<((paneId: string) => void) | null>(null);
+
+/** Set by docks whose panels can be closed one by one. */
+const ClosePane = createContext<((paneId: string) => void) | null>(null);
+
+/** The gap between cards, in px (the theme draws it, so cards are never flush). */
+const CARD_GAP = 8;
+const THEME = { name: "agiorgios", className: "dockview-theme-agiorgios", gap: CARD_GAP };
 
 function TerminalPanel({ params }: IDockviewPanelProps<{ paneId: string; subtitle?: string }>) {
   const open = useContext(OpenPane);
@@ -35,7 +43,12 @@ function TerminalPanel({ params }: IDockviewPanelProps<{ paneId: string; subtitl
 }
 
 /** The card header of a terminal: status dot, label, number. Dragging it moves the whole card. */
-function CardHeader({ api, params }: IDockviewPanelHeaderProps<{ badge?: string }>) {
+function CardHeader({
+  api,
+  params,
+}: IDockviewPanelHeaderProps<{ badge?: string; closable?: boolean; paneId?: string }>) {
+  const close = useContext(ClosePane);
+  const paneId = params.paneId;
   return (
     <div className="flex h-full min-w-0 flex-1 items-center justify-between gap-1 px-2">
       <span className="flex min-w-0 items-center gap-1 text-caption uppercase text-ink">
@@ -44,6 +57,19 @@ function CardHeader({ api, params }: IDockviewPanelHeaderProps<{ badge?: string 
       </span>
       {params.badge && (
         <span className="shrink-0 text-mono normal-case text-fog">{params.badge}</span>
+      )}
+      {params.closable && close && paneId && (
+        <button
+          type="button"
+          aria-label={t("sessions.page.closePane")}
+          title={t("sessions.page.closePane")}
+          // Pressing it must not start dragging the card.
+          onPointerDown={(event) => event.stopPropagation()}
+          onClick={() => close(paneId)}
+          className="shrink-0 rounded-sm p-0.5 text-fog hover:text-ink"
+        >
+          <X aria-hidden="true" size={14} />
+        </button>
       )}
     </div>
   );
@@ -64,13 +90,21 @@ interface PaneDockProps {
   columns?: number;
   /** Shows each panel's subtitle as a button that opens the pane's session. */
   onOpenPane?: (paneId: string) => void;
+  /** Called by the close button of a closable pane. */
+  onClosePane?: (paneId: string) => void;
 }
 
 /**
  * Terminals as dockable panels: drag a tab to split or stack it anywhere, drag the line between two
  * panels to resize them. The arrangement is remembered by `layoutName`; panes may come and go.
  */
-export function PaneDock({ layoutName, panes, columns = 1, onOpenPane }: PaneDockProps) {
+export function PaneDock({
+  layoutName,
+  panes,
+  columns = 1,
+  onOpenPane,
+  onClosePane,
+}: PaneDockProps) {
   const [api, setApi] = useState<DockviewApi | null>(null);
 
   useEffect(() => {
@@ -79,19 +113,22 @@ export function PaneDock({ layoutName, panes, columns = 1, onOpenPane }: PaneDoc
 
   return (
     <OpenPane.Provider value={onOpenPane ?? null}>
-      <DockviewReact
-        className="dockview-theme-agiorgios h-full min-h-0 min-w-0"
-        components={components}
-        defaultTabComponent={CardHeader}
-        singleTabMode="fullwidth"
-        disableFloatingGroups
-        onWillDrop={refuseStacking}
-        onReady={({ api: ready }) => {
-          applyLayout(ready, panes, readLayout(layoutName), columns);
-          ready.onDidLayoutChange(() => writeLayout(layoutName, ready.toJSON()));
-          setApi(ready);
-        }}
-      />
+      <ClosePane.Provider value={onClosePane ?? null}>
+        <DockviewReact
+          className="h-full min-h-0 min-w-0"
+          theme={THEME}
+          components={components}
+          defaultTabComponent={CardHeader}
+          singleTabMode="fullwidth"
+          disableFloatingGroups
+          onWillDrop={refuseStacking}
+          onReady={({ api: ready }) => {
+            applyLayout(ready, panes, readLayout(layoutName), columns);
+            ready.onDidLayoutChange(() => writeLayout(layoutName, ready.toJSON()));
+            setApi(ready);
+          }}
+        />
+      </ClosePane.Provider>
     </OpenPane.Provider>
   );
 }

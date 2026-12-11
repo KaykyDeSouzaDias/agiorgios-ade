@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { appMemory, claudeConversationExists, openInVscode } from "./system";
+import { appMemory, claudeConversationExists, openInVscode, revealSessionFolder } from "./system";
 
 const invoke = vi.hoisted(() => vi.fn());
 vi.mock("@tauri-apps/api/core", () => ({ invoke }));
@@ -23,5 +23,11 @@ describe("system wrappers", () => {
     invoke.mockResolvedValue(null);
     await openInVscode("s1");
     expect(invoke).toHaveBeenCalledWith("open_in_vscode", { sessionId: "s1" });
+  });
+
+  it("asks to show a session's folder in the file manager by its id", async () => {
+    invoke.mockResolvedValue(null);
+    await revealSessionFolder("s1");
+    expect(invoke).toHaveBeenCalledWith("reveal_session_folder", { sessionId: "s1" });
   });
 });

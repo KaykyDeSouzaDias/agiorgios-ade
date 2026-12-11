@@ -1,29 +1,52 @@
 import { create } from "zustand";
 import { closePane, openPane } from "./registry";
 
-export type PaneKind = "claude" | "shell";
+export type PaneKind = "claude" | "shell" | "extra";
+
+/** Where an extra terminal opens: the session's worktree or the repo folder itself. */
+type ExtraPlace = "worktree" | "repo";
 
 export interface Pane {
   id: string;
   kind: PaneKind;
+  /** Only for extra terminals. */
+  place?: ExtraPlace;
 }
 
 interface TerminalsState {
   /** The panes of each session that has been opened in this run of the app. */
   bySession: Record<string, Pane[]>;
+  /** Sessions whose terminals must NOT be (re)started now, e.g. while their folder is removed. */
+  held: Record<string, true>;
+  hold: (sessionId: string) => void;
+  release: (sessionId: string) => void;
   /** Starts the panes of a session once; later calls for the same session do nothing. */
   start: (sessionId: string, cwd: string, claudeCommand: string) => void;
-  /** Kills every pane of the session. */
-  close: (sessionId: string) => void;
+  /** Adds a plain terminal to a started session, in `cwd` (its worktree or the repo folder). */
+  addExtra: (sessionId: string, cwd: string, place: ExtraPlace) => void;
+  /** Kills one pane and drops it from its session. */
+  closeOne: (sessionId: string, id: string) => void;
+  /** Kills every pane of the session; settles once their processes are gone. */
+  close: (sessionId: string) => Promise<void>;
 }
+
+let extras = 0;
 
 export const paneId = (sessionId: string, kind: PaneKind) => `${sessionId}:${kind}`;
 
 export const useTerminalsStore = create<TerminalsState>((set, get) => ({
   bySession: {},
+  held: {},
+
+  hold: (sessionId) => set((s) => ({ held: { ...s.held, [sessionId]: true } })),
+
+  release: (sessionId) =>
+    set((s) => ({
+      held: Object.fromEntries(Object.entries(s.held).filter(([id]) => id !== sessionId)),
+    })),
 
   start: (sessionId, cwd, claudeCommand) => {
-    if (get().bySession[sessionId]) return;
+    if (get().bySession[sessionId] || get().held[sessionId]) return;
     const claude: Pane = { id: paneId(sessionId, "claude"), kind: "claude" };
     const shell: Pane = { id: paneId(sessionId, "shell"), kind: "shell" };
     openPane({ id: claude.id, cwd, startup: claudeCommand });
@@ -31,12 +54,31 @@ export const useTerminalsStore = create<TerminalsState>((set, get) => ({
     set((s) => ({ bySession: { ...s.bySession, [sessionId]: [claude, shell] } }));
   },
 
-  close: (sessionId) => {
-    get().bySession[sessionId]?.forEach((pane) => closePane(pane.id));
+  addExtra: (sessionId, cwd, place) => {
+    const current = get().bySession[sessionId];
+    if (!current) return;
+    extras += 1;
+    const pane: Pane = { id: `${sessionId}:extra:${extras}`, kind: "extra", place };
+    openPane({ id: pane.id, cwd });
+    set((s) => ({ bySession: { ...s.bySession, [sessionId]: [...current, pane] } }));
+  },
+
+  closeOne: (sessionId, id) => {
+    const current = get().bySession[sessionId];
+    if (!current?.some((pane) => pane.id === id)) return;
+    void closePane(id);
+    set((s) => ({
+      bySession: { ...s.bySession, [sessionId]: current.filter((pane) => pane.id !== id) },
+    }));
+  },
+
+  close: async (sessionId) => {
+    const panes = get().bySession[sessionId] ?? [];
     set((s) => {
       const rest = Object.entries(s.bySession).filter(([id]) => id !== sessionId);
       return { bySession: Object.fromEntries(rest) };
     });
+    await Promise.all(panes.map((pane) => closePane(pane.id)));
   },
 }));
 

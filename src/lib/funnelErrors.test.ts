@@ -27,7 +27,7 @@ describe("describeFunnelError", () => {
 describe("describeSaveError", () => {
   const cases: [SaveError, string][] = [
     [{ kind: "ignoredFiles", paths: [".env", "node_modules/"] }, "2 arquivos"],
-    [{ kind: "notAWorktree", path: "C:/x" }, "C:/x"],
+    [{ kind: "notAWorktree", path: "C:/x", leftovers: ["a.txt"] }, "C:/x"],
     [{ kind: "git", message: "boom" }, "boom"],
   ];
 

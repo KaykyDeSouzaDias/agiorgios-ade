@@ -52,7 +52,10 @@ describe("session lifecycle", () => {
       Promise.resolve({ ...session, id, ...patch }),
     );
     useSessionsStore.setState({ sessions: [session], selectedId: "s1" });
-    useTerminalsStore.setState({ bySession: { s1: [{ id: "s1:claude", kind: "claude" }] } });
+    useTerminalsStore.setState({
+      bySession: { s1: [{ id: "s1:claude", kind: "claude" }] },
+      held: {},
+    });
   });
 
   describe("save", () => {
@@ -71,12 +74,33 @@ describe("session lifecycle", () => {
       expect(useSessionsStore.getState().sessions[0]?.status).toBe("saved");
     });
 
+    it("keeps the terminals from restarting while the folder is removed, then lets them back", async () => {
+      let held: boolean | undefined;
+      api.saveSession.mockImplementation(() => {
+        held = useTerminalsStore.getState().held.s1;
+        return Promise.reject(Object.assign(new Error("locked"), { kind: "git" }));
+      });
+      await saveSessionFlow(session, "C:/wt", false);
+      expect(held).toBe(true);
+      expect(useTerminalsStore.getState().held.s1).toBeUndefined();
+    });
+
     it("hands back the ignored files the folder gained, without recording anything", async () => {
       api.saveSession.mockRejectedValue({ kind: "ignoredFiles", paths: [".env"] });
       const result = await saveSessionFlow(session, "C:/wt", false);
       expect(result).toMatchObject({ ok: false, ignored: [".env"] });
       expect(api.updateSession).not.toHaveBeenCalled();
       expect(useSessionsStore.getState().sessions[0]?.status).toBe("active");
+    });
+
+    it("passes along the files left in a folder that is no longer a worktree", async () => {
+      api.saveSession.mockRejectedValue({
+        kind: "notAWorktree",
+        path: "C:/wt",
+        leftovers: ["bash.exe.stackdump"],
+      });
+      const result = await saveSessionFlow(session, "C:/wt", false);
+      expect(result).toMatchObject({ ok: false, leftovers: ["bash.exe.stackdump"] });
     });
 
     it("reports a git failure in pt-BR", async () => {

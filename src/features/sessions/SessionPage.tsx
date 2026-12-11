@@ -1,4 +1,4 @@
-import { PanelRightClose, PanelRightOpen } from "lucide-react";
+import { PanelRightClose, PanelRightOpen, Plus } from "lucide-react";
 import { lazy, Suspense, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { PillTag } from "@/components/ui/pill-tag";
@@ -17,7 +17,11 @@ const PaneDock = lazy(() =>
   import("@/features/terminals/PaneDock").then((m) => ({ default: m.PaneDock })),
 );
 
-const TITLES = { claude: "sessions.page.claude", shell: "sessions.page.shell" } as const;
+const TITLES = {
+  claude: "sessions.page.claude",
+  shell: "sessions.page.shell",
+  extra: "sessions.page.extra",
+} as const;
 
 function editorMessage(error: unknown): string {
   const code: EditorError = error === "worktree-missing" ? error : "vscode-not-found";
@@ -34,6 +38,8 @@ export function SessionPage({ session }: { session: Session }) {
   const worktree = useWorktree(session.id);
   useSessionTerminals(session.id, active, worktree);
   const panes = useTerminalsStore((s) => s.bySession[session.id]) ?? [];
+  const addExtra = useTerminalsStore((s) => s.addExtra);
+  const closeOne = useTerminalsStore((s) => s.closeOne);
   const openModal = useModalStore((s) => s.open);
   const [diffOpen, setDiffOpen] = useState(false);
   const [editorError, setEditorError] = useState<string | null>(null);
@@ -65,7 +71,23 @@ export function SessionPage({ session }: { session: Session }) {
             {worktree ?? session.repo}
           </p>
         </div>
-        <div className="flex items-center gap-1">
+        <div className="flex flex-wrap items-center gap-1">
+          <Button
+            variant="secondary"
+            disabled={!worktree || panes.length === 0}
+            onClick={() => worktree && addExtra(session.id, worktree, "worktree")}
+          >
+            <Plus aria-hidden="true" size={16} />
+            {t("sessions.page.extraWorktree")}
+          </Button>
+          <Button
+            variant="secondary"
+            disabled={!worktree || panes.length === 0}
+            onClick={() => addExtra(session.id, session.repo, "repo")}
+          >
+            <Plus aria-hidden="true" size={16} />
+            {t("sessions.page.extraRepo")}
+          </Button>
           <Button variant="secondary" disabled={!active} onClick={() => setDiffOpen((o) => !o)}>
             <DiffIcon aria-hidden="true" size={16} />
             {t(diffOpen ? "sessions.page.hideDiff" : "sessions.page.showDiff")}
@@ -92,10 +114,12 @@ export function SessionPage({ session }: { session: Session }) {
               <PaneDock
                 key={session.id}
                 layoutName={session.id}
+                onClosePane={(id) => closeOne(session.id, id)}
                 panes={panes.map((pane, index) => ({
                   id: pane.id,
                   title: t(TITLES[pane.kind]),
                   badge: t("sessions.page.pty", { number: index + 1 }),
+                  closable: pane.kind === "extra",
                 }))}
               />
             </Suspense>

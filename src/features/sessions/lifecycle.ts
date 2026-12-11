@@ -15,7 +15,7 @@ import { useSessionsStore } from "./sessions.store";
 export type LifecycleResult =
   | { ok: true; warning?: string }
   /** `ignored`: git-ignored files the folder holds; the user must accept losing them to go on. */
-  | { ok: false; message: string; ignored?: string[] };
+  | { ok: false; message: string; ignored?: string[]; leftovers?: string[] };
 
 function describe(error: unknown): string {
   if (isSaveError(error)) return describeSaveError(error);
@@ -37,8 +37,12 @@ export async function saveSessionFlow(
   worktree: string,
   acceptIgnoredLoss: boolean,
 ): Promise<LifecycleResult> {
-  useTerminalsStore.getState().close(session.id);
+  const terminals = useTerminalsStore.getState();
+  // Held, or the session screen (still "active") would start fresh terminals in the very folder
+  // that is about to be removed, and they would keep it locked.
+  terminals.hold(session.id);
   try {
+    await terminals.close(session.id);
     await saveSession({
       repo: session.repo,
       worktree,
@@ -49,7 +53,14 @@ export async function saveSessionFlow(
     return { ok: true };
   } catch (error) {
     const ignored = isSaveError(error) && error.kind === "ignoredFiles" ? error.paths : undefined;
-    return { ok: false, message: describe(error), ignored };
+    const leftovers =
+      isSaveError(error) && error.kind === "notAWorktree" && error.leftovers.length > 0
+        ? error.leftovers
+        : undefined;
+    return { ok: false, message: describe(error), ignored, leftovers };
+  } finally {
+    // A failed save leaves the session active, so its terminals come back.
+    terminals.release(session.id);
   }
 }
 

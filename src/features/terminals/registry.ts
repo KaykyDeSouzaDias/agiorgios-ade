@@ -19,6 +19,8 @@ interface Entry {
   container: HTMLDivElement;
   ptyId: string | null;
   closed: boolean;
+  /** Settles once the PTY exists (or failed to), so a close can wait for it. */
+  starting: Promise<void>;
   unlisten: (() => void) | null;
 }
 
@@ -30,15 +32,19 @@ const entries = new Map<string, Entry>();
 
 async function start(entry: Entry, spec: PaneSpec): Promise<void> {
   const { term } = entry;
-  const id = await spawnPty({ cwd: spec.cwd, cols: term.cols, rows: term.rows });
+  const { cols, rows } = term;
+  const id = await spawnPty({ cwd: spec.cwd, cols, rows });
   if (entry.closed) {
-    void killPty(id);
+    await killPty(id);
     return;
   }
   entry.ptyId = id;
   entry.unlisten = await onPtyData(id, (data) => term.write(data));
   term.onData((data) => void writePty(id, data));
-  term.onResize(({ cols, rows }) => void resizePty(id, cols, rows));
+  term.onResize((size) => void resizePty(id, size.cols, size.rows));
+  // The pane is usually fitted while the PTY is still starting, and that resize has nobody to hear
+  // it: the shell would stay at the size it was born with (a broken TUI) until the next resize.
+  if (term.cols !== cols || term.rows !== rows) void resizePty(id, term.cols, term.rows);
   if (spec.startup) void writePty(id, `${spec.startup}\r`);
 }
 
@@ -56,9 +62,17 @@ export function openPane(spec: PaneSpec): void {
   const container = document.createElement("div");
   container.className = "h-full w-full";
   term.open(container);
-  const entry: Entry = { term, fit, container, ptyId: null, closed: false, unlisten: null };
+  const entry: Entry = {
+    term,
+    fit,
+    container,
+    ptyId: null,
+    closed: false,
+    starting: Promise.resolve(),
+    unlisten: null,
+  };
   entries.set(spec.id, entry);
-  void start(entry, spec);
+  entry.starting = start(entry, spec).catch(() => undefined);
 }
 
 /** Shows the pane inside `host` and keeps it fitted; returns the cleanup that detaches it. */
@@ -72,19 +86,28 @@ export function attachPane(id: string, host: HTMLElement): () => void {
   refit();
   const observer = new ResizeObserver(refit);
   observer.observe(host);
+  // The cell size changes once the mono font loads, so what was fitted before it is off.
+  let attached = true;
+  const fonts = (document as Partial<Document>).fonts; // missing in jsdom
+  void fonts?.ready.then(() => attached && refit());
   return () => {
+    attached = false;
     observer.disconnect();
     if (entry.container.parentElement === host) entry.container.remove();
   };
 }
 
-/** Kills the PTY and drops the terminal. */
-export function closePane(id: string): void {
+/**
+ * Drops the terminal and kills its PTY. The promise settles once the process tree is dead, which
+ * callers about to delete the folder must wait for (a PTY still starting is killed by `start`).
+ */
+export async function closePane(id: string): Promise<void> {
   const entry = entries.get(id);
   if (!entry) return;
   entries.delete(id);
   entry.closed = true;
   entry.unlisten?.();
-  if (entry.ptyId) void killPty(entry.ptyId);
   entry.term.dispose();
+  if (entry.ptyId) await killPty(entry.ptyId).catch(() => undefined);
+  else await entry.starting;
 }

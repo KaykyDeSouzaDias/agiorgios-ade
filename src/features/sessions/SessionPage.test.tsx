@@ -100,6 +100,20 @@ describe("SessionPage", () => {
     expect(api.start).not.toHaveBeenCalled(); // already running in this run of the app
   });
 
+  it("adds an extra terminal in the worktree or in the repo folder", async () => {
+    const addExtra = vi.fn();
+    useTerminalsStore.setState({
+      bySession: { s1: [{ id: "s1:claude", kind: "claude" }] },
+      addExtra,
+    });
+    render(<SessionPage session={session} />);
+    await screen.findByText(WT, { selector: "p" });
+    fireEvent.click(screen.getByRole("button", { name: /Terminal na worktree/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Terminal no repositório/ }));
+    expect(addExtra).toHaveBeenNthCalledWith(1, "s1", WT, "worktree");
+    expect(addExtra).toHaveBeenNthCalledWith(2, "s1", session.repo, "repo");
+  });
+
   it("starts with the diff closed, and shows and hides it", async () => {
     render(<SessionPage session={session} />);
     await screen.findByText(WT, { selector: "p" });

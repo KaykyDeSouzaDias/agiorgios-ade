@@ -8,7 +8,7 @@ export interface DockApi {
     id: string;
     component: string;
     title: string;
-    params: { paneId: string; subtitle?: string; badge?: string };
+    params: { paneId: string; subtitle?: string; badge?: string; closable?: boolean };
     position?: { referencePanel: string; direction: "below" | "right" };
   }) => unknown;
   removePanel: (panel: IDockviewPanel) => void;
@@ -23,6 +23,8 @@ export interface DockPane {
   subtitle?: string;
   /** Small mono text on the right of the card header ("PTY #1"). */
   badge?: string;
+  /** Shows a close button on the card header. */
+  closable?: boolean;
 }
 
 const key = (name: string) => `agiorgios.layout.${name}`;
@@ -70,7 +72,12 @@ export function syncPanes(api: DockApi, panes: DockPane[], columns: number): voi
       id: pane.id,
       component: "terminal",
       title: pane.title,
-      params: { paneId: pane.id, subtitle: pane.subtitle, badge: pane.badge },
+      params: {
+        paneId: pane.id,
+        subtitle: pane.subtitle,
+        badge: pane.badge,
+        closable: pane.closable,
+      },
       position: position(panes, index, columns),
     });
   });

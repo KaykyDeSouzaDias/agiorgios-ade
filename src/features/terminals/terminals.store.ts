@@ -1,11 +1,16 @@
 import { create } from "zustand";
 import { closePane, openPane } from "./registry";
 
-export type PaneKind = "claude" | "shell";
+export type PaneKind = "claude" | "shell" | "extra";
+
+/** Where an extra terminal opens: the session's worktree or the repo folder itself. */
+type ExtraPlace = "worktree" | "repo";
 
 export interface Pane {
   id: string;
   kind: PaneKind;
+  /** Only for extra terminals. */
+  place?: ExtraPlace;
 }
 
 interface TerminalsState {
@@ -17,9 +22,15 @@ interface TerminalsState {
   release: (sessionId: string) => void;
   /** Starts the panes of a session once; later calls for the same session do nothing. */
   start: (sessionId: string, cwd: string, claudeCommand: string) => void;
+  /** Adds a plain terminal to a started session, in `cwd` (its worktree or the repo folder). */
+  addExtra: (sessionId: string, cwd: string, place: ExtraPlace) => void;
+  /** Kills one pane and drops it from its session. */
+  closeOne: (sessionId: string, id: string) => void;
   /** Kills every pane of the session; settles once their processes are gone. */
   close: (sessionId: string) => Promise<void>;
 }
+
+let extras = 0;
 
 export const paneId = (sessionId: string, kind: PaneKind) => `${sessionId}:${kind}`;
 
@@ -41,6 +52,24 @@ export const useTerminalsStore = create<TerminalsState>((set, get) => ({
     openPane({ id: claude.id, cwd, startup: claudeCommand });
     openPane({ id: shell.id, cwd });
     set((s) => ({ bySession: { ...s.bySession, [sessionId]: [claude, shell] } }));
+  },
+
+  addExtra: (sessionId, cwd, place) => {
+    const current = get().bySession[sessionId];
+    if (!current) return;
+    extras += 1;
+    const pane: Pane = { id: `${sessionId}:extra:${extras}`, kind: "extra", place };
+    openPane({ id: pane.id, cwd });
+    set((s) => ({ bySession: { ...s.bySession, [sessionId]: [...current, pane] } }));
+  },
+
+  closeOne: (sessionId, id) => {
+    const current = get().bySession[sessionId];
+    if (!current?.some((pane) => pane.id === id)) return;
+    void closePane(id);
+    set((s) => ({
+      bySession: { ...s.bySession, [sessionId]: current.filter((pane) => pane.id !== id) },
+    }));
   },
 
   close: async (sessionId) => {

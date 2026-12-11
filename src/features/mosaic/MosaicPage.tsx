@@ -10,9 +10,10 @@ const PaneDock = lazy(() =>
   import("@/features/terminals/PaneDock").then((m) => ({ default: m.PaneDock })),
 );
 
-const KIND: Record<PaneKind, "mosaic.kind.claude" | "mosaic.kind.shell"> = {
+const KIND: Record<PaneKind, "mosaic.kind.claude" | "mosaic.kind.shell" | "mosaic.kind.extra"> = {
   claude: "mosaic.kind.claude",
   shell: "mosaic.kind.shell",
+  extra: "mosaic.kind.extra",
 };
 
 /**

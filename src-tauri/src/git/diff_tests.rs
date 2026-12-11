@@ -1,14 +1,15 @@
 use super::*;
 use crate::git::run_git;
+use crate::git::testutil::git;
 use std::fs;
 use tempfile::TempDir;
 
 fn init(dir: &Path) {
-    run_git(dir, &["init", "-b", "main"]).unwrap();
-    run_git(dir, &["config", "user.email", "test@example.com"]).unwrap();
-    run_git(dir, &["config", "user.name", "Test"]).unwrap();
-    run_git(dir, &["config", "commit.gpgsign", "false"]).unwrap();
-    run_git(dir, &["config", "core.autocrlf", "false"]).unwrap();
+    git(dir, &["init", "-b", "main"]);
+    git(dir, &["config", "user.email", "test@example.com"]);
+    git(dir, &["config", "user.name", "Test"]);
+    git(dir, &["config", "commit.gpgsign", "false"]);
+    git(dir, &["config", "core.autocrlf", "false"]);
 }
 
 fn commit_all(dir: &Path) {

@@ -143,6 +143,7 @@ pub fn status_porcelain(worktree: &Path) -> Result<String, GitError> {
 
 #[cfg(test)]
 mod tests {
+    use super::testutil::git;
     use super::*;
     use std::fs;
     use tempfile::TempDir;
@@ -150,13 +151,13 @@ mod tests {
     /// A real repo on `main` with one commit.
     fn repo() -> TempDir {
         let dir = TempDir::new().unwrap();
-        run_git(dir.path(), &["init", "-b", "main"]).unwrap();
-        run_git(dir.path(), &["config", "user.email", "test@example.com"]).unwrap();
-        run_git(dir.path(), &["config", "user.name", "Test"]).unwrap();
-        run_git(dir.path(), &["config", "commit.gpgsign", "false"]).unwrap();
+        git(dir.path(), &["init", "-b", "main"]);
+        git(dir.path(), &["config", "user.email", "test@example.com"]);
+        git(dir.path(), &["config", "user.name", "Test"]);
+        git(dir.path(), &["config", "commit.gpgsign", "false"]);
         fs::write(dir.path().join("a.txt"), "a").unwrap();
-        run_git(dir.path(), &["add", "-A"]).unwrap();
-        run_git(dir.path(), &["commit", "-m", "init"]).unwrap();
+        git(dir.path(), &["add", "-A"]);
+        git(dir.path(), &["commit", "-m", "init"]);
         dir
     }
 
@@ -243,14 +244,14 @@ mod tests {
 
     fn repo_ignoring_env_and_node_modules() -> TempDir {
         let dir = TempDir::new().unwrap();
-        run_git(dir.path(), &["init", "-b", "main"]).unwrap();
-        run_git(dir.path(), &["config", "user.email", "test@example.com"]).unwrap();
-        run_git(dir.path(), &["config", "user.name", "Test"]).unwrap();
-        run_git(dir.path(), &["config", "commit.gpgsign", "false"]).unwrap();
+        git(dir.path(), &["init", "-b", "main"]);
+        git(dir.path(), &["config", "user.email", "test@example.com"]);
+        git(dir.path(), &["config", "user.name", "Test"]);
+        git(dir.path(), &["config", "commit.gpgsign", "false"]);
         fs::write(dir.path().join(".gitignore"), ".env\nnode_modules/\n").unwrap();
         fs::write(dir.path().join("a.txt"), "a").unwrap();
-        run_git(dir.path(), &["add", "-A"]).unwrap();
-        run_git(dir.path(), &["commit", "-m", "init"]).unwrap();
+        git(dir.path(), &["add", "-A"]);
+        git(dir.path(), &["commit", "-m", "init"]);
         dir
     }
 

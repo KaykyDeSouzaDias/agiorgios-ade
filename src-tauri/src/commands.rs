@@ -275,6 +275,19 @@ pub fn open_in_vscode(store: State<'_, Store>, session_id: String) -> Result<(),
     crate::editor::open_in_vscode(&path)
 }
 
+/// Shows the session's folder in the file manager (like `explorer .`), so the user can delete by
+/// hand what Save would not. Takes the session id, so only folders the app created can be opened.
+#[tauri::command]
+pub fn reveal_session_folder(store: State<'_, Store>, session_id: String) -> Result<(), String> {
+    let path = store
+        .worktree_path(&session_id)
+        .map_err(|e| format!("{e:?}"))?;
+    if !path.is_dir() {
+        return Err("worktree-missing".into());
+    }
+    crate::reveal::reveal_folder(&path)
+}
+
 /// Whether Claude Code has saved a transcript for this conversation id (so `--resume` can work).
 #[tauri::command]
 pub async fn claude_conversation_exists(id: String) -> Result<bool, String> {

@@ -169,6 +169,10 @@ export const ptBR = {
   "sessions.save.submit": "Guardar sessão",
   "sessions.save.saving": "Guardando…",
   "sessions.saved.title": "Sessão guardada",
+  "sessions.save.leftoversTitle": "Sobraram arquivos que o app não apaga sozinho",
+  "sessions.save.leftoversHelp":
+    "O git já tirou essa worktree e apagou o conteúdo dela. Só restam estes arquivos em {path}. Apague-os pela pasta e guarde de novo.",
+  "sessions.save.openFolder": "Abrir pasta",
   "sessions.saved.body":
     "A pasta foi removida. A branch e a conversa com o Claude continuam salvas; retomar recria a pasta no mesmo lugar.",
   "sessions.saved.branch": "Branch",
@@ -193,6 +197,7 @@ export const ptBR = {
   "errors.funnel.repoNotOnBase":
     "A pasta do repositório está na branch {current}. Volte para a base antes de abrir a sessão.",
   "errors.funnel.pullFailed": "Não foi possível atualizar a base (git pull --ff-only): {reason}",
+  "errors.save.reveal": "Não consegui abrir a pasta. Abra {path} no Explorer.",
   "errors.funnel.branchExists": "Essa branch já existe. Use “Branch existente”.",
   "errors.funnel.branchNotFound": "Essa branch não existe neste repositório.",
   "errors.funnel.branchCheckedOut": "Essa branch já está aberta em {path}.",

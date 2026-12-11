@@ -93,6 +93,16 @@ describe("session lifecycle", () => {
       expect(useSessionsStore.getState().sessions[0]?.status).toBe("active");
     });
 
+    it("passes along the files left in a folder that is no longer a worktree", async () => {
+      api.saveSession.mockRejectedValue({
+        kind: "notAWorktree",
+        path: "C:/wt",
+        leftovers: ["bash.exe.stackdump"],
+      });
+      const result = await saveSessionFlow(session, "C:/wt", false);
+      expect(result).toMatchObject({ ok: false, leftovers: ["bash.exe.stackdump"] });
+    });
+
     it("reports a git failure in pt-BR", async () => {
       api.saveSession.mockRejectedValue({ kind: "git", message: "locked" });
       const result = await saveSessionFlow(session, "C:/wt", false);

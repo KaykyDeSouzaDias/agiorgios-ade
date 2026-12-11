@@ -12,3 +12,7 @@ export type EditorError = "worktree-missing" | "vscode-not-found";
 
 /** Opens the session's worktree in VS Code. Rejects with an {@link EditorError} code. */
 export const openInVscode = (sessionId: string) => invoke<null>("open_in_vscode", { sessionId });
+
+/** Shows the session's folder in the file manager. Rejects with "worktree-missing" or "file-manager-not-found". */
+export const revealSessionFolder = (sessionId: string) =>
+  invoke<null>("reveal_session_folder", { sessionId });

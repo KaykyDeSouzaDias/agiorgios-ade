@@ -45,6 +45,8 @@ pub enum SaveError {
     /// The folder exists but git does not list it as a worktree of this repo; nothing is touched.
     NotAWorktree {
         path: String,
+        /// Names of what is left in the folder (capped), so the user sees what to delete by hand.
+        leftovers: Vec<String>,
     },
     Git {
         message: String,
@@ -156,6 +158,23 @@ fn wip_commit(worktree: &Path, session_name: &str) -> Result<(), GitError> {
     run_git(worktree, &args).map(|_| ())
 }
 
+/// Most names listed to the user; the folder rarely holds more than a crash dump or two.
+const LEFTOVERS_SHOWN: usize = 20;
+
+fn leftover_names(path: &Path) -> Vec<String> {
+    let mut names: Vec<String> = fs::read_dir(path)
+        .map(|entries| {
+            entries
+                .flatten()
+                .map(|e| e.file_name().to_string_lossy().into_owned())
+                .collect()
+        })
+        .unwrap_or_default();
+    names.sort();
+    names.truncate(LEFTOVERS_SHOWN);
+    names
+}
+
 fn is_empty_dir(path: &Path) -> bool {
     fs::read_dir(path).is_ok_and(|mut entries| entries.next().is_none())
 }
@@ -183,6 +202,7 @@ pub fn save_session(req: &SaveRequest) -> Result<SaveResult, SaveError> {
         }
         return Err(SaveError::NotAWorktree {
             path: path.to_string_lossy().into_owned(),
+            leftovers: leftover_names(path),
         });
     }
     if !req.accept_ignored_loss {
@@ -521,6 +541,24 @@ mod tests {
             git(repo.path(), &["branch", "--list", "feature/x"]).trim(),
             "feature/x"
         );
+    }
+
+    #[test]
+    fn a_folder_with_only_a_stray_file_is_refused_and_the_file_is_named() {
+        let (repo, _root, wt) = session();
+        git(repo.path(), &["worktree", "remove", "--force", &path(&wt)]);
+        fs::create_dir_all(&wt).unwrap();
+        fs::write(wt.join("bash.exe.stackdump"), "crash").unwrap();
+
+        let err = save_session(&save_request(&repo, &wt, false)).unwrap_err();
+
+        match err {
+            SaveError::NotAWorktree { leftovers, .. } => {
+                assert_eq!(leftovers, vec!["bash.exe.stackdump".to_string()]);
+            }
+            other => panic!("expected NotAWorktree, got {other:?}"),
+        }
+        assert!(wt.join("bash.exe.stackdump").exists(), "nothing is deleted");
     }
 
     #[test]

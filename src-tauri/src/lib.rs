@@ -6,6 +6,7 @@ mod memory;
 mod prepare;
 mod proc;
 mod pty;
+mod reveal;
 mod store;
 
 use tauri::Manager;
@@ -45,6 +46,7 @@ pub fn run() {
             commands::app_memory,
             commands::claude_conversation_exists,
             commands::open_in_vscode,
+            commands::reveal_session_folder,
         ])
         .run(tauri::generate_context!())
         .expect("error while running the Agiorgios application");

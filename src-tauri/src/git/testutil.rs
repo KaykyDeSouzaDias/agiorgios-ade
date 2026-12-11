@@ -5,8 +5,22 @@ use std::fs;
 use std::path::Path;
 use tempfile::TempDir;
 
+/// Runs git, retrying while Windows holds a fresh file for a moment (antivirus or the indexer
+/// scanning a new temp repo makes `git init` or `git config` fail with "Permission denied"). A real
+/// failure survives every attempt and still panics, so nothing is hidden.
 pub fn git(dir: &Path, args: &[&str]) -> String {
-    run_git(dir, args).unwrap_or_else(|e| panic!("git {args:?} failed: {e}"))
+    const ATTEMPTS: u32 = 20;
+    let mut attempt = 1;
+    loop {
+        match run_git(dir, args) {
+            Ok(out) => return out,
+            Err(e) if attempt < ATTEMPTS && e.0.to_lowercase().contains("permission denied") => {
+                std::thread::sleep(std::time::Duration::from_millis(250));
+                attempt += 1;
+            }
+            Err(e) => panic!("git {args:?} failed: {e}"),
+        }
+    }
 }
 
 fn identify(dir: &Path) {

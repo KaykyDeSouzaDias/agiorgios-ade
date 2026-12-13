@@ -31,6 +31,43 @@ fn transcript_exists(projects: &Path, id: &str) -> bool {
         .any(|project| project.path().join(&file).is_file())
 }
 
+/// Claude Code names a project's folder after its path, every non-alphanumeric character a `-`.
+fn project_folder(cwd: &str) -> String {
+    cwd.chars()
+        .map(|c| if c.is_ascii_alphanumeric() { c } else { '-' })
+        .collect()
+}
+
+/// Ids of the transcripts in `project` created at or after `since_ms` (Unix ms), oldest first.
+fn transcripts_since(project: &Path, since_ms: u128) -> Vec<String> {
+    let Ok(entries) = std::fs::read_dir(project) else {
+        return Vec::new();
+    };
+    let mut found: Vec<(u128, String)> = entries
+        .flatten()
+        .filter_map(|entry| {
+            let path = entry.path();
+            let id = path.file_stem()?.to_str()?.to_string();
+            if path.extension()? != "jsonl" || !is_uuid(&id) {
+                return None;
+            }
+            let meta = entry.metadata().ok()?;
+            let born = meta.created().or_else(|_| meta.modified()).ok()?;
+            let ms = born.duration_since(std::time::UNIX_EPOCH).ok()?.as_millis();
+            (ms >= since_ms).then_some((ms, id))
+        })
+        .collect();
+    found.sort();
+    found.into_iter().map(|(_, id)| id).collect()
+}
+
+/// Conversations Claude Code started in `cwd` since `since_ms`, oldest first. Only file names are read.
+pub fn conversations_since(cwd: &str, since_ms: u128) -> Vec<String> {
+    config_dir()
+        .map(|dir| transcripts_since(&dir.join("projects").join(project_folder(cwd)), since_ms))
+        .unwrap_or_default()
+}
+
 pub fn conversation_exists(id: &str) -> bool {
     is_uuid(id) && config_dir().is_some_and(|dir| transcript_exists(&dir.join("projects"), id))
 }
@@ -55,6 +92,36 @@ mod tests {
         )
         .unwrap();
         assert!(transcript_exists(dir.path(), ID));
+    }
+
+    #[test]
+    fn project_folders_replace_every_non_alphanumeric_character() {
+        assert_eq!(
+            project_folder("C:\\Users\\me\\wt\\my.repo-feat_x"),
+            "C--Users-me-wt-my-repo-feat-x"
+        );
+    }
+
+    #[test]
+    fn lists_only_transcripts_born_since_the_given_time_oldest_first() {
+        let dir = tempdir().unwrap();
+        let old = "11111111-1111-4111-8111-111111111111";
+        let a = "22222222-2222-4222-8222-222222222222";
+        let b = "33333333-3333-4333-8333-333333333333";
+        fs::write(dir.path().join(format!("{old}.jsonl")), "{}").unwrap();
+        std::thread::sleep(std::time::Duration::from_millis(30));
+        let since = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_millis();
+        std::thread::sleep(std::time::Duration::from_millis(30));
+        fs::write(dir.path().join(format!("{a}.jsonl")), "{}").unwrap();
+        std::thread::sleep(std::time::Duration::from_millis(30));
+        fs::write(dir.path().join(format!("{b}.jsonl")), "{}").unwrap();
+        fs::write(dir.path().join("notes.txt"), "x").unwrap();
+        fs::write(dir.path().join("not-a-uuid.jsonl"), "{}").unwrap();
+        assert_eq!(transcripts_since(dir.path(), since), vec![a, b]);
+        assert!(transcripts_since(Path::new("nowhere-at-all"), 0).is_empty());
     }
 
     #[test]

@@ -1,3 +1,4 @@
+import { readLayout } from "@/features/terminals/dockLayout";
 import { useTerminalsStore } from "@/features/terminals/terminals.store";
 import { isFunnelError, isSaveError, resumeSession, saveSession } from "@/lib/funnel";
 import { describeFunnelError, describeSaveError } from "@/lib/funnelErrors";
@@ -7,9 +8,11 @@ import {
   isStoreError,
   updateSession,
   type Session,
+  type SessionPatch,
   type Workspace,
 } from "@/lib/store";
 import { describeStoreError } from "@/lib/storeErrors";
+import { discoverConversations } from "./discoverConversations";
 import { useSessionsStore } from "./sessions.store";
 
 export type LifecycleResult =
@@ -23,8 +26,8 @@ function describe(error: unknown): string {
   return isStoreError(error) ? describeStoreError(error) : String(error);
 }
 
-async function record(id: string, status: Session["status"]): Promise<void> {
-  const updated = await updateSession(id, { status });
+async function record(id: string, patch: SessionPatch): Promise<void> {
+  const updated = await updateSession(id, patch);
   useSessionsStore.getState().replace(updated);
 }
 
@@ -41,7 +44,23 @@ export async function saveSessionFlow(
   // Held, or the session screen (still "active") would start fresh terminals in the very folder
   // that is about to be removed, and they would keep it locked.
   terminals.hold(session.id);
+  // Taken before the terminals close: which ones were open and how the user had arranged them.
+  const panes = (terminals.bySession[session.id] ?? []).map(({ id, kind, place }) => ({
+    id,
+    kind,
+    place,
+  }));
+  const arrangement = readLayout(session.id);
+  // Nothing was running (terminals never started in this run): keep what the last save recorded.
+  const snapshot: SessionPatch =
+    panes.length > 0 ? { panes, layout: arrangement ? JSON.stringify(arrangement) : "" } : {};
   try {
+    // While the terminals still run: one where Claude was typed by hand has no recorded id yet.
+    const known = useSessionsStore.getState().sessions.find((s) => s.id === session.id);
+    const conversations = await discoverConversations(session, worktree);
+    if (conversations.length > (known ?? session).conversations.length) {
+      snapshot.conversations = conversations;
+    }
     await terminals.close(session.id);
     await saveSession({
       repo: session.repo,
@@ -49,7 +68,7 @@ export async function saveSessionFlow(
       sessionName: session.name,
       acceptIgnoredLoss,
     });
-    await record(session.id, "saved");
+    await record(session.id, { ...snapshot, status: "saved" });
     return { ok: true };
   } catch (error) {
     const ignored = isSaveError(error) && error.kind === "ignoredFiles" ? error.paths : undefined;
@@ -88,7 +107,7 @@ export async function resumeSessionFlow(
       branch: session.branch,
       prepareCommand: prepareCommandFor(session, workspace),
     });
-    await record(session.id, "active");
+    await record(session.id, { status: "active" });
     const { prepare } = opened;
     if (prepare.kind === "failed") {
       return { ok: true, warning: t("sessions.resume.prepareFailed", { reason: prepare.reason }) };

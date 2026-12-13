@@ -35,6 +35,40 @@ describe("terminals store", () => {
     expect(paneId("s1", "shell")).toBe("s1:shell");
   });
 
+  it("brings back the extra terminals of a saved session, with their conversation", () => {
+    const { start, addExtra } = useTerminalsStore.getState();
+    start("s1", "C:/wt", "c", [
+      { id: "s1:shell", kind: "shell", cwd: "C:/wt", startup: "claude --resume sh" },
+      {
+        id: "s1:extra:7",
+        kind: "extra",
+        place: "repo",
+        cwd: "C:/repo",
+        startup: "claude --resume ex",
+      },
+      { id: "s1:extra:9", kind: "extra", place: "worktree", cwd: "C:/wt" },
+    ]);
+
+    expect(useTerminalsStore.getState().bySession.s1?.map((p) => p.id)).toEqual([
+      "s1:claude",
+      "s1:shell",
+      "s1:extra:7",
+      "s1:extra:9",
+    ]);
+    expect(registry.openPane).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "s1:shell", startup: "claude --resume sh" }),
+    );
+    expect(registry.openPane).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "s1:extra:7", cwd: "C:/repo", startup: "claude --resume ex" }),
+    );
+    expect(useTerminalsStore.getState().bySession.s1?.[2]?.place).toBe("repo");
+
+    // A terminal opened later must not reuse the id of a restored one.
+    addExtra("s1", "C:/wt", "worktree");
+    const ids = useTerminalsStore.getState().bySession.s1?.map((p) => p.id) ?? [];
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
   it("does not start the panes of a held session until it is released", () => {
     const { hold, release, start } = useTerminalsStore.getState();
     hold("s1");

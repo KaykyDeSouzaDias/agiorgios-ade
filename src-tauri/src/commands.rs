@@ -302,3 +302,14 @@ pub async fn claude_conversation_exists(id: String) -> Result<bool, String> {
         .await
         .map_err(|e| e.to_string())
 }
+
+/// Ids of the Claude Code conversations started in `cwd` since `since_ms`, oldest first. A terminal
+/// where the user typed `claude` by hand never prints its id, so Save finds it from the transcripts.
+#[tauri::command]
+pub async fn claude_conversations_since(cwd: String, since_ms: f64) -> Result<Vec<String>, String> {
+    // JavaScript numbers are doubles; a negative or fractional time just means "from the start".
+    let since = since_ms.max(0.0) as u128;
+    tauri::async_runtime::spawn_blocking(move || crate::claude::conversations_since(&cwd, since))
+        .await
+        .map_err(|e| e.to_string())
+}

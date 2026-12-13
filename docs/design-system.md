@@ -124,7 +124,7 @@ workspace. The status bar shows the real terminal count and the memory of the ap
 "Guardar sessão" opens the save dialog: how many changes go into the `wip: <name>` commit, the git-ignored files
 that go with the folder (the user must accept losing them), then the terminals close, the folder is removed and the
 branch stays. While Save runs the session's terminals are held (they are not restarted in the folder being removed). If the folder is no longer a worktree but still holds files the app will not delete (a crash dump, for example), the dialog names them and "Abrir pasta" opens the folder in the file manager so the user can delete them and save again. A saved session shows its branch, base, repo and conversation count with "Retomar sessão" (recreates the
-worktree at the same path, runs the preset's preparation command, reopens the terminals) and "Excluir sessão" (an alert
+worktree at the same path, runs the preset's preparation command, reopens the terminals: Claude, the git shell and every extra terminal the session had, each in its folder with its `--resume` conversation and in the arrangement the user left; Save records them in the session as `panes` and `layout`, and finds the conversation of a terminal where `claude` was typed by hand from Claude's transcripts, [ADR 0014](adr/0014-save-the-terminals-and-their-layout.md)) and "Excluir sessão" (an alert
 dialog: only the record goes, the branch stays). Delete is offered for saved sessions only, so a folder is never
 removed by it.
 

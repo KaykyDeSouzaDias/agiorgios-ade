@@ -63,7 +63,14 @@ class FakeObserver {
 }
 vi.stubGlobal("ResizeObserver", FakeObserver);
 
-import { attachPane, closePane, findConversations, openPane } from "./registry";
+import {
+  attachPane,
+  claudeTyping,
+  claudeTypedAt,
+  closePane,
+  findConversations,
+  openPane,
+} from "./registry";
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 const sized = (el: HTMLElement) => {
@@ -99,6 +106,21 @@ describe("terminal registry", () => {
     output("hello");
     expect(term?.write).toHaveBeenCalledWith("hello");
     void closePane("t1");
+  });
+
+  it("notes the moment the user types claude by hand in a terminal", async () => {
+    openPane({ id: "t8", cwd: "C:/wt" });
+    await flush();
+    const term = xterm.instances[0];
+    expect(claudeTypedAt("t8")).toBeUndefined();
+    term?.emitData("ls\r");
+    expect(claudeTypedAt("t8")).toBeUndefined();
+    term?.emitData("claude\r");
+    const first = claudeTypedAt("t8");
+    expect(first).toBeTypeOf("number");
+    term?.emitData("claude\r");
+    expect(claudeTypedAt("t8")).toBe(first);
+    void closePane("t8");
   });
 
   it("sizes the PTY to the terminal when it was fitted while the PTY was still starting", async () => {
@@ -204,5 +226,25 @@ describe("findConversations", () => {
     expect(findConversations(`claude --resume ${id}\r\n`)).toEqual([id]);
     expect(findConversations(`claude --session-id ${id.toUpperCase()}`)).toEqual([id]);
     expect(findConversations("claude --resume nothing")).toEqual([]);
+  });
+});
+
+describe("claudeTyping", () => {
+  const type = (...chunks: string[]) => {
+    const feed = claudeTyping();
+    return chunks.map(feed);
+  };
+
+  it("fires when a line that starts claude is submitted, typed in pieces or with flags", () => {
+    expect(type("c", "laude", "\r")).toEqual([false, false, true]);
+    expect(type("claude --model opus\r")).toEqual([true]);
+    expect(type("  claude\r")).toEqual([true]);
+  });
+
+  it("ignores other commands, words that only begin like it and an edited line", () => {
+    expect(type("claudette\r")).toEqual([false]);
+    expect(type("echo claude\r")).toEqual([false]);
+    expect(type("clauX\x7fde\r")).toEqual([true]);
+    expect(type("clau\x7f\x7f\r")).toEqual([false]);
   });
 });

@@ -98,6 +98,8 @@ describe("AppShell", () => {
           baseBranch: "main",
           status: "active",
           conversations: [],
+          panes: [],
+          layout: "",
           notes: "",
           createdAt: 1,
           updatedAt: 1,

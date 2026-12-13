@@ -42,6 +42,8 @@ const session = (id: string, createdAt: number, status: Session["status"] = "act
   baseBranch: "main",
   status,
   conversations: [],
+  panes: [],
+  layout: "",
   notes: "",
   createdAt,
   updatedAt: createdAt,

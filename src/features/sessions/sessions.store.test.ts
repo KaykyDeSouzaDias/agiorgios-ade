@@ -18,6 +18,8 @@ const session = (id: string, workspaceId: string, createdAt = 1): Session => ({
   baseBranch: "main",
   status: "active",
   conversations: [],
+  panes: [],
+  layout: "",
   notes: "",
   createdAt,
   updatedAt: createdAt,

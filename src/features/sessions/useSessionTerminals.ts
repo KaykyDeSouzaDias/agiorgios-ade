@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { useTerminalsStore } from "@/features/terminals/terminals.store";
-import { worktreePath } from "@/lib/store";
-import { claudeCommand } from "./claudeCommand";
+import { writeLayout } from "@/features/terminals/dockLayout";
+import { useTerminalsStore, type RestoredPane } from "@/features/terminals/terminals.store";
+import { worktreePath, type Session } from "@/lib/store";
+import { claudeCommand, startOrResume } from "./claudeCommand";
 import "./recordConversations";
 import { useSessionsStore } from "./sessions.store";
 
@@ -22,6 +23,23 @@ export function useWorktree(sessionId: string): string | null {
   return found?.id === sessionId ? found.path : null;
 }
 
+/** The terminals a saved session had besides Claude, each with the conversation it held. */
+async function restoredPanes(session: Session, worktree: string): Promise<RestoredPane[]> {
+  const rest = session.panes.filter((pane) => pane.kind !== "claude");
+  return Promise.all(
+    rest.map(async (pane): Promise<RestoredPane> => {
+      const conversation = session.conversations.find((c) => c.paneId === pane.id);
+      return {
+        id: pane.id,
+        kind: pane.kind === "extra" ? "extra" : "shell",
+        place: pane.place,
+        cwd: pane.place === "repo" ? session.repo : worktree,
+        startup: conversation ? await startOrResume(conversation.id) : undefined,
+      };
+    }),
+  );
+}
+
 /** Starts the terminals of an active session, once per run of the app, in its worktree. */
 export function useSessionTerminals(sessionId: string, active: boolean, worktree: string | null) {
   const start = useTerminalsStore((s) => s.start);
@@ -35,11 +53,24 @@ export function useSessionTerminals(sessionId: string, active: boolean, worktree
     const session = useSessionsStore.getState().sessions.find((s) => s.id === sessionId);
     if (!session) return;
     let current = true;
-    void claudeCommand(session).then((command) => {
-      if (current) start(sessionId, worktree, command);
-    });
+    void Promise.all([claudeCommand(session), restoredPanes(session, worktree)]).then(
+      ([command, restored]) => {
+        if (!current) return;
+        // The arrangement the user saved; the dock reads it when the panes appear.
+        if (session.layout) writeLayout(sessionId, parseLayout(session.layout));
+        start(sessionId, worktree, command, restored);
+      },
+    );
     return () => {
       current = false;
     };
   }, [sessionId, active, worktree, start, running, held]);
+}
+
+function parseLayout(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
 }

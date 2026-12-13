@@ -18,7 +18,14 @@ vi.mock("@/lib/store", async () => ({
   updateSession: api.updateSession,
   deleteSession: api.deleteSession,
 }));
-vi.mock("@/features/terminals/registry", () => ({ openPane: vi.fn(), closePane: vi.fn() }));
+vi.mock("@/features/terminals/registry", () => ({
+  openPane: vi.fn(),
+  closePane: vi.fn(),
+  claudeTypedAt: (id: string) => (id === "s1:extra:2" ? 1 : undefined),
+}));
+vi.mock("@/lib/system", () => ({
+  claudeConversationsSince: () => Promise.resolve(["typed-by-hand"]),
+}));
 
 import { useTerminalsStore } from "@/features/terminals/terminals.store";
 import { deleteSessionFlow, resumeSessionFlow, saveSessionFlow } from "./lifecycle";
@@ -33,6 +40,8 @@ const session: Session = {
   baseBranch: "main",
   status: "active",
   conversations: [],
+  panes: [],
+  layout: "",
   notes: "",
   createdAt: 1,
   updatedAt: 1,
@@ -72,6 +81,59 @@ describe("session lifecycle", () => {
         acceptIgnoredLoss: true,
       });
       expect(useSessionsStore.getState().sessions[0]?.status).toBe("saved");
+    });
+
+    it("records the open terminals and their arrangement with the saved session", async () => {
+      useTerminalsStore.setState({
+        bySession: {
+          s1: [
+            { id: "s1:claude", kind: "claude" },
+            { id: "s1:shell", kind: "shell" },
+            { id: "s1:extra:2", kind: "extra", place: "repo", resume: "c-1" },
+          ],
+        },
+        held: {},
+      });
+      localStorage.setItem("agiorgios.layout.s1", JSON.stringify({ grid: 1 }));
+      api.saveSession.mockResolvedValue({ committed: true });
+      await saveSessionFlow(session, "C:/wt", true);
+
+      expect(api.updateSession).toHaveBeenCalledWith("s1", {
+        status: "saved",
+        conversations: [{ paneId: "s1:extra:2", id: "typed-by-hand", kind: "claude" }],
+        panes: [
+          { id: "s1:claude", kind: "claude", place: undefined },
+          { id: "s1:shell", kind: "shell", place: undefined },
+          { id: "s1:extra:2", kind: "extra", place: "repo" },
+        ],
+        layout: JSON.stringify({ grid: 1 }),
+      });
+    });
+
+    it("keeps the conversation of a terminal where claude was typed by hand", async () => {
+      useTerminalsStore.setState({
+        bySession: {
+          s1: [
+            { id: "s1:claude", kind: "claude" },
+            { id: "s1:extra:2", kind: "extra", place: "worktree" },
+          ],
+        },
+        held: {},
+      });
+      api.saveSession.mockResolvedValue({ committed: true });
+      await saveSessionFlow(session, "C:/wt", true);
+
+      const patch = api.updateSession.mock.calls[0]?.[1] as Partial<Session>;
+      expect(patch.conversations).toEqual([
+        { paneId: "s1:extra:2", id: "typed-by-hand", kind: "claude" },
+      ]);
+    });
+
+    it("keeps what the last save recorded when no terminal was running", async () => {
+      useTerminalsStore.setState({ bySession: {}, held: {} });
+      api.saveSession.mockResolvedValue({ committed: true });
+      await saveSessionFlow(session, "C:/wt", true);
+      expect(api.updateSession).toHaveBeenCalledWith("s1", { status: "saved" });
     });
 
     it("keeps the terminals from restarting while the folder is removed, then lets them back", async () => {

@@ -24,7 +24,7 @@ async function create(session: Session): Promise<string> {
  * Claude writes a transcript only after the first message, so an id the app chose may have nothing
  * to resume yet (the user opened Claude but never typed). Then the same id is started again.
  */
-async function startOrResume(id: string): Promise<string> {
+export async function startOrResume(id: string): Promise<string> {
   const saved = await claudeConversationExists(id).catch(() => true);
   return saved ? `claude --resume ${id}` : `claude --session-id ${id}`;
 }

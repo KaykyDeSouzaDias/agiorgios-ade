@@ -29,6 +29,8 @@ const session = (
   baseBranch: "main",
   status,
   conversations: [],
+  panes: [],
+  layout: "",
   notes: "",
   createdAt,
   updatedAt: createdAt,

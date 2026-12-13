@@ -45,6 +45,7 @@ pub fn run() {
             commands::store_preview_worktree,
             commands::app_memory,
             commands::claude_conversation_exists,
+            commands::claude_conversations_since,
             commands::open_in_vscode,
             commands::reveal_session_folder,
         ])

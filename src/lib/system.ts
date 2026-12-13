@@ -7,6 +7,10 @@ export const appMemory = () => invoke<number>("app_memory");
 export const claudeConversationExists = (id: string) =>
   invoke<boolean>("claude_conversation_exists", { id });
 
+/** Ids of the Claude Code conversations started in `cwd` since `sinceMs`, oldest first. */
+export const claudeConversationsSince = (cwd: string, sinceMs: number) =>
+  invoke<string[]>("claude_conversations_since", { cwd, sinceMs });
+
 /** Why VS Code could not be opened; the Rust side rejects with one of these codes. */
 export type EditorError = "worktree-missing" | "vscode-not-found";
 

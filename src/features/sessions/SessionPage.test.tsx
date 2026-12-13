@@ -57,6 +57,8 @@ const session: Session = {
   baseBranch: "main",
   status: "active",
   conversations: [],
+  panes: [],
+  layout: "",
   notes: "",
   createdAt: 1,
   updatedAt: 1,
@@ -87,7 +89,7 @@ describe("SessionPage", () => {
     expect(screen.getByText("⎇ feat/rate")).toBeInTheDocument();
     expect(screen.getByText("api")).toBeInTheDocument();
     await waitFor(() =>
-      expect(api.start).toHaveBeenCalledWith("s1", WT, "claude --session-id abc"),
+      expect(api.start).toHaveBeenCalledWith("s1", WT, "claude --session-id abc", []),
     );
   });
 

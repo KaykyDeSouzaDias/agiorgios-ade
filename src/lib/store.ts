@@ -20,10 +20,18 @@ export interface Workspace {
   presets: Preset[];
 }
 
-interface ConversationRef {
+export interface ConversationRef {
   paneId: string;
   id: string;
   kind: ConversationKind;
+}
+
+/** A terminal a session had when it was saved (mirrors `PaneRef` in Rust). */
+interface PaneRef {
+  id: string;
+  kind: "claude" | "shell" | "extra";
+  /** Only for extra terminals: the session's worktree or the repo folder. */
+  place?: "worktree" | "repo";
 }
 
 export interface Session {
@@ -35,6 +43,10 @@ export interface Session {
   baseBranch: string;
   status: SessionStatus;
   conversations: ConversationRef[];
+  /** The terminals open at the last save, empty before the first one. */
+  panes: PaneRef[];
+  /** The dock arrangement at the last save (JSON text), empty before the first one. */
+  layout: string;
   notes: string;
   createdAt: number;
   updatedAt: number;
@@ -62,7 +74,9 @@ export interface NewSession {
   baseBranch: string;
 }
 
-export type SessionPatch = Partial<Pick<Session, "name" | "status" | "conversations" | "notes">>;
+export type SessionPatch = Partial<
+  Pick<Session, "name" | "status" | "conversations" | "panes" | "layout" | "notes">
+>;
 
 /** Mirrors `StoreError` in Rust: what a rejected store command carries. */
 export type StoreError =

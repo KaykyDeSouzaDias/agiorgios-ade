@@ -11,6 +11,8 @@ const session = (repo: string, branch: string): Session => ({
   baseBranch: "main",
   status: "saved",
   conversations: [],
+  panes: [],
+  layout: "",
   notes: "",
   createdAt: 1,
   updatedAt: 1,

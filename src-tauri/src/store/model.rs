@@ -59,6 +59,32 @@ pub struct ConversationRef {
     pub kind: ConversationKind,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum PaneKind {
+    Claude,
+    Shell,
+    Extra,
+}
+
+/// Where an extra terminal opened: the session's worktree or the repo folder.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum PanePlace {
+    Worktree,
+    Repo,
+}
+
+/// A terminal the session had when it was saved, so Resume opens the same ones.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PaneRef {
+    pub id: String,
+    pub kind: PaneKind,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub place: Option<PanePlace>,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Session {
@@ -71,6 +97,12 @@ pub struct Session {
     pub status: SessionStatus,
     #[serde(default)]
     pub conversations: Vec<ConversationRef>,
+    /// The terminals open when the session was saved (empty: the default two).
+    #[serde(default)]
+    pub panes: Vec<PaneRef>,
+    /// The dock arrangement of those terminals, as the UI serialised it (opaque JSON text).
+    #[serde(default)]
+    pub layout: String,
     #[serde(default)]
     pub notes: String,
     /// Unix milliseconds.
@@ -131,5 +163,7 @@ pub struct SessionPatch {
     pub name: Option<String>,
     pub status: Option<SessionStatus>,
     pub conversations: Option<Vec<ConversationRef>>,
+    pub panes: Option<Vec<PaneRef>>,
+    pub layout: Option<String>,
     pub notes: Option<String>,
 }

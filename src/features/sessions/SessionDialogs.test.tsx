@@ -42,6 +42,8 @@ const session: Session = {
   baseBranch: "main",
   status: "active",
   conversations: [{ paneId: "s1:claude", id: "abc", kind: "claude" }],
+  panes: [],
+  layout: "",
   notes: "",
   createdAt: 1,
   updatedAt: 1,

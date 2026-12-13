@@ -22,6 +22,28 @@ export function findConversations(text: string): string[] {
   return [...text.matchAll(CONVERSATION)].map((m) => (m[1] ?? "").toLowerCase());
 }
 
+/**
+ * Follows what the user types, and says when a line that starts Claude Code was submitted. Claude does
+ * not print its conversation id, so for a terminal where it was typed by hand the id is found later
+ * from the transcripts, from this moment on.
+ */
+export function claudeTyping(): (data: string) => boolean {
+  let line = "";
+  return (data) => {
+    let submitted = false;
+    for (const char of data) {
+      if (char === "\r" || char === "\n") {
+        submitted ||= /^\s*claude(\s|$)/.test(line);
+        line = "";
+      } else if (char === "\x7f" || char === "\b") line = line.slice(0, -1);
+      else if (char === "\x1b")
+        return submitted; // an arrow key or another escape sequence
+      else line += char;
+    }
+    return submitted;
+  };
+}
+
 /** Enough of the previous chunk to catch an id that arrives split in two (flag + space + 36 chars). */
 const TAIL = 60;
 
@@ -35,6 +57,8 @@ interface Entry {
   /** Settles once the PTY exists (or failed to), so a close can wait for it. */
   starting: Promise<void>;
   unlisten: (() => void) | null;
+  /** When the user first typed `claude` here (Unix ms). */
+  claudeAt?: number;
 }
 
 /**
@@ -60,7 +84,11 @@ async function start(entry: Entry, spec: PaneSpec): Promise<void> {
     tail = text.slice(-TAIL);
     findConversations(text).forEach(spec.onConversation);
   });
-  term.onData((data) => void writePty(id, data));
+  const typed = claudeTyping();
+  term.onData((data) => {
+    if (typed(data)) entry.claudeAt ??= Date.now();
+    void writePty(id, data);
+  });
   term.onResize((size) => void resizePty(id, size.cols, size.rows));
   // The pane is usually fitted while the PTY is still starting, and that resize has nobody to hear
   // it: the shell would stay at the size it was born with (a broken TUI) until the next resize.
@@ -93,6 +121,11 @@ export function openPane(spec: PaneSpec): void {
   };
   entries.set(spec.id, entry);
   entry.starting = start(entry, spec).catch(() => undefined);
+}
+
+/** When the user typed `claude` in this terminal, if they did (Unix ms). */
+export function claudeTypedAt(id: string): number | undefined {
+  return entries.get(id)?.claudeAt;
 }
 
 /** Shows the pane inside `host` and keeps it fitted; returns the cleanup that detaches it. */

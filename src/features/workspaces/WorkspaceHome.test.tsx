@@ -26,6 +26,8 @@ const session = (id: string, status: Session["status"]): Session => ({
   baseBranch: "main",
   status,
   conversations: [],
+  panes: [],
+  layout: "",
   notes: "",
   createdAt: 1,
   updatedAt: 1,

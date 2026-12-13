@@ -15,6 +15,16 @@ export interface Pane {
   resume?: string;
 }
 
+/** A terminal of a saved session that comes back: where it opens and what it types first. */
+export interface RestoredPane {
+  id: string;
+  kind: "shell" | "extra";
+  place?: ExtraPlace;
+  cwd: string;
+  /** `claude --resume <id>` when the terminal held a conversation. */
+  startup?: string;
+}
+
 interface TerminalsState {
   /** The panes of each session that has been opened in this run of the app. */
   bySession: Record<string, Pane[]>;
@@ -22,8 +32,11 @@ interface TerminalsState {
   held: Record<string, true>;
   hold: (sessionId: string) => void;
   release: (sessionId: string) => void;
-  /** Starts the panes of a session once; later calls for the same session do nothing. */
-  start: (sessionId: string, cwd: string, claudeCommand: string) => void;
+  /**
+   * Starts the panes of a session once; later calls for the same session do nothing. `restored` are
+   * the extra terminals a saved session had (and the startup of its shell), which come back with it.
+   */
+  start: (sessionId: string, cwd: string, claudeCommand: string, restored?: RestoredPane[]) => void;
   /** Adds a plain terminal to a started session, in `cwd` (its worktree or the repo folder). */
   addExtra: (sessionId: string, cwd: string, place: ExtraPlace) => void;
   /** Remembers the Claude Code conversation a pane is running (any terminal can start one). */
@@ -35,6 +48,9 @@ interface TerminalsState {
 }
 
 let extras = 0;
+
+/** The counter in `<session>:extra:<n>`, so new extras never reuse the id of a restored one. */
+const extraNumber = (id: string) => Number(id.split(":extra:")[1]) || 0;
 
 export const paneId = (sessionId: string, kind: PaneKind) => `${sessionId}:${kind}`;
 
@@ -49,7 +65,7 @@ export const useTerminalsStore = create<TerminalsState>((set, get) => ({
       held: Object.fromEntries(Object.entries(s.held).filter(([id]) => id !== sessionId)),
     })),
 
-  start: (sessionId, cwd, claudeCommand) => {
+  start: (sessionId, cwd, claudeCommand, restored = []) => {
     if (get().bySession[sessionId] || get().held[sessionId]) return;
     const claude: Pane = { id: paneId(sessionId, "claude"), kind: "claude" };
     const shell: Pane = { id: paneId(sessionId, "shell"), kind: "shell" };
@@ -60,8 +76,16 @@ export const useTerminalsStore = create<TerminalsState>((set, get) => ({
       startup: claudeCommand,
       onConversation: known(claude.id),
     });
-    openPane({ id: shell.id, cwd, onConversation: known(shell.id) });
-    set((s) => ({ bySession: { ...s.bySession, [sessionId]: [claude, shell] } }));
+    const shellStartup = restored.find((r) => r.id === shell.id)?.startup;
+    openPane({ id: shell.id, cwd, startup: shellStartup, onConversation: known(shell.id) });
+    const more: Pane[] = restored
+      .filter((r) => r.kind === "extra")
+      .map((r) => {
+        extras = Math.max(extras, extraNumber(r.id));
+        openPane({ id: r.id, cwd: r.cwd, startup: r.startup, onConversation: known(r.id) });
+        return { id: r.id, kind: "extra", place: r.place };
+      });
+    set((s) => ({ bySession: { ...s.bySession, [sessionId]: [claude, shell, ...more] } }));
   },
 
   addExtra: (sessionId, cwd, place) => {

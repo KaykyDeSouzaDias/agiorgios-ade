@@ -160,6 +160,8 @@ impl Store {
                 base_branch,
                 status: SessionStatus::Active,
                 conversations: Vec::new(),
+                panes: Vec::new(),
+                layout: String::new(),
                 notes: String::new(),
                 created_at: now,
                 updated_at: now,
@@ -191,6 +193,12 @@ impl Store {
             }
             if let Some(conversations) = patch.conversations {
                 session.conversations = conversations;
+            }
+            if let Some(panes) = patch.panes {
+                session.panes = panes;
+            }
+            if let Some(layout) = patch.layout {
+                session.layout = layout;
             }
             if let Some(notes) = patch.notes {
                 session.notes = notes;
@@ -263,6 +271,7 @@ fn find_workspace<'a>(data: &'a mut StoreData, id: &str) -> Result<&'a mut Works
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::store::model::{PaneKind, PanePlace, PaneRef};
     use tempfile::{TempDir, tempdir};
 
     fn store() -> (TempDir, Store) {
@@ -383,6 +392,44 @@ mod tests {
             .create_session(new_session(&ws, "C:\\web", "feat/x"))
             .unwrap();
         assert_eq!(store.snapshot().unwrap().sessions.len(), 2);
+    }
+
+    #[test]
+    fn session_update_keeps_the_terminals_and_their_layout() {
+        let (_d, store) = store();
+        let ws = store.create_workspace(new_ws("Work")).unwrap();
+        let s = store
+            .create_session(new_session(&ws, "C:\\api", "b"))
+            .unwrap();
+        assert!(s.panes.is_empty() && s.layout.is_empty());
+        let panes = vec![
+            PaneRef {
+                id: "s:claude".into(),
+                kind: PaneKind::Claude,
+                place: None,
+            },
+            PaneRef {
+                id: "s:extra:1".into(),
+                kind: PaneKind::Extra,
+                place: Some(PanePlace::Repo),
+            },
+        ];
+        let patch = SessionPatch {
+            panes: Some(panes.clone()),
+            layout: Some("{\"grid\":1}".into()),
+            ..Default::default()
+        };
+        store.update_session(&s.id, patch).unwrap();
+        // A later patch that does not mention them leaves them alone.
+        let untouched = SessionPatch {
+            notes: Some("n".into()),
+            ..Default::default()
+        };
+        let again = store.update_session(&s.id, untouched).unwrap();
+        assert_eq!(again.panes, panes);
+        assert_eq!(again.layout, "{\"grid\":1}");
+        let reread = store.snapshot().unwrap().sessions.remove(0);
+        assert_eq!(reread.panes, panes);
     }
 
     #[test]

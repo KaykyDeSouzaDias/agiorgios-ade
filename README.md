@@ -22,6 +22,15 @@ Read more: [product overview](docs/product-overview.md) · [architecture](docs/a
 
 Tauri 2 (Rust, WebView2) · React · TypeScript · Tailwind CSS · shadcn/ui · Zustand · xterm.js.
 
+## Install (Windows)
+
+Download `Agiorgios_<version>_x64-setup.exe` from the
+[Releases](https://github.com/KaykyDeSouzaDias/agiorgios-ade/releases) page and run it (per-user, no
+administrator needed). The installer is **not code-signed yet**, so SmartScreen shows "Windows protected
+your PC": choose "More info", then "Run anyway". The app only looks for updates when you click "Verificar atualizações" in the status bar. To verify the download, compare
+`Get-FileHash <file> -Algorithm SHA256` with `SHA256SUMS.txt` from the same release. Details in
+[docs/releasing.md](docs/releasing.md).
+
 ## Development
 
 Requirements: [Node.js](https://nodejs.org) 22+, [pnpm](https://pnpm.io), [Rust](https://rustup.rs)

@@ -6,7 +6,8 @@
     "scripts/gates/pr.ts",
     "scripts/gates/claude-guard.ts",
     "eslint.config*.mjs",
-    "scripts/gates/approve.ts"
+    "scripts/gates/approve.ts",
+    "scripts/release/release.ts"
   ],
   "project": ["src/**/*.{ts,tsx}", "scripts/**/*.ts"],
   "ignoreIssues": { "src/components/ui/**": ["exports", "types", "files"] },

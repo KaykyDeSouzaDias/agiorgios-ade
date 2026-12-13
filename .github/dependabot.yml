@@ -2,6 +2,12 @@
 # before merging (the gates run locally, see docs/adr/0006-local-quality-gates.md).
 version: 2
 updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "ci(deps)"
   - package-ecosystem: npm
     directory: /
     schedule:

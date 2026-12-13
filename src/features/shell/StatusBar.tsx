@@ -1,6 +1,7 @@
 import { Panel } from "@/components/ui/panel";
 import { selectTerminalCount, useTerminalsStore } from "@/features/terminals/terminals.store";
 import { t } from "@/lib/i18n";
+import { UpdateControl } from "./UpdateControl";
 import { useAppMemory } from "./useAppMemory";
 
 /** Bottom bar, flush with the window: operational state on the left, the product promise on the right. */
@@ -23,7 +24,10 @@ export function StatusBar() {
           })}
         </p>
       </div>
-      <p className="text-caption text-fog">{t("shell.status.principles")}</p>
+      <div className="flex items-center gap-2">
+        <UpdateControl />
+        <p className="text-caption text-fog">{t("shell.status.principles")}</p>
+      </div>
     </Panel>
   );
 }

@@ -20,6 +20,13 @@ export const ptBR = {
   "shell.sessions.toggleRail": "Minimizar ou maximizar menu lateral",
   "shell.status.ready": "Pronto · {count} terminais · {memory}",
   "shell.status.principles": "Local-first · Git manual",
+  "shell.update.check": "Verificar atualizações",
+  "shell.update.current": "Você está na versão mais recente.",
+  "shell.update.error": "Não foi possível verificar atualizações.",
+  "shell.update.title": "Atualizar para a versão {version}?",
+  "shell.update.warning":
+    "A instalação fecha o Agiorgios e todos os terminais em execução. Guarde as sessões antes.",
+  "shell.update.install": "Instalar e reiniciar",
   "ui.modal.close": "Fechar janela",
   "ui.cancel": "Cancelar",
   "ui.tag.remove": "Remover",

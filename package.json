@@ -21,7 +21,8 @@
     "gates": "node scripts/gates/run.ts",
     "gates:quick": "node scripts/gates/run.ts --quick",
     "pr": "node scripts/gates/pr.ts",
-    "gates:approve": "node scripts/gates/approve.ts"
+    "gates:approve": "node scripts/gates/approve.ts",
+    "release": "node scripts/release/release.ts"
   },
   "dependencies": {
     "@radix-ui/react-dialog": "^1.3.4",

@@ -15,3 +15,4 @@ in `CONTEXT-MAP.md` at the repo root and in `docs/contexts/*/CONTEXT.md`; decisi
 @testing.md
 @pull-requests.md
 @open-source.md
+@releasing.md

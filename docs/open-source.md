@@ -19,17 +19,17 @@ protecting its **integrity** (what lands in `main`, what users download) and its
 - Branch protection / ruleset: PR required, linear history, no force-push, no deletion. Step by step in [github-setup.md](github-setup.md). The one required status check, `local-gates`, is published by the maintainer with `pnpm gates:approve <n>` after running the gates locally on the PR head ([ADR 0006](adr/0006-local-quality-gates.md)); nobody without write access can publish it, so `--no-verify` on a contributor's machine cannot get a PR merged.
 - `CODEOWNERS` for `src-tauri/` (the OS-facing surface), `.github/`, `docs/adr/` and release files.
 - 2FA on every maintainer account. No long-lived personal tokens in CI.
-- GitHub Actions stays disabled while there are no workflows. If one is added later: forks get **no secrets**, never use `pull_request_target` with checked-out PR code, and require approval for first-time contributors.
-- Dependabot keeps `pnpm`/`cargo` dependencies current (it opens PRs; it does not use Actions minutes). Pin any future third-party Action by commit SHA.
+- The only workflow is `release.yml`, triggered by a pushed `v*` tag ([ADR 0015](adr/0015-windows-release-nsis-local-build.md)). Forks get **no secrets**, never use `pull_request_target` with checked-out PR code, and outside collaborators need approval to run workflows. Quality gates stay local.
+- Dependabot keeps `pnpm`/`cargo` dependencies current (it opens PRs; it does not use Actions minutes). Every Action is pinned by commit SHA, and Dependabot updates those pins.
 - Commit lockfiles (`pnpm-lock.yaml`, `Cargo.lock`); the Lockfile gate checks they match the manifests.
 - Supply chain: `cargo audit` and `pnpm audit` in the Security gate; review new dependencies in PRs (a desktop app that runs terminals is a high-value target).
 - Secret scanning + push protection enabled on GitHub (free for public repos).
 
 ## Protecting what users download
 
-- Releases come from a tagged commit with a documented procedure. Without CI the build is done on a clean machine and the checksums are published; a release workflow is the better long-term answer.
-- The Tauri updater signing **private key** is the crown jewel: keep it out of the repository, in a password manager plus an offline backup (and as a repository secret if a release workflow is added); losing or leaking it is a project-ending event.
-- Windows code signing (to avoid SmartScreen warnings) is a cost to plan for; until then, document the warning and publish checksums.
+- Releases come from a tagged commit on `main`: the release workflow builds on a clean runner, signs the updater artifact and uploads a draft release with checksums; the maintainer publishes it ([releasing.md](releasing.md)).
+- The Tauri updater signing **private key** is the crown jewel: keep it out of the repository, in a password manager plus an offline backup (and as the repository secrets `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` used by the release workflow); losing or leaking it is a project-ending event.
+- Windows code signing (to avoid SmartScreen warnings) is a cost to plan for; until then, document the warning and publish checksums. See [releasing.md](releasing.md).
 - The name "Agiorgios" is not protected by MIT. If it matters later, write a short name/logo usage policy.
 
 ## Contributions and licensing

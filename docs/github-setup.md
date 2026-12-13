@@ -56,10 +56,14 @@ Repository → **Settings → General**.
 
 **Settings → Actions → General.**
 
-- **Actions permissions**: **Disable actions** (there are no workflows, and this removes a whole
-  attack surface). If you enable them later, set "Fork pull request workflows from outside
-  collaborators" to **Require approval for all outside collaborators** and workflow permissions to
-  **Read repository contents**.
+- **Actions permissions**: allow actions, but only the ones the release workflow uses ("Allow
+  select actions": `actions/*` and `pnpm/action-setup`, with SHA pinning required). Set "Fork pull
+  request workflows from outside collaborators" to **Require approval for all outside
+  collaborators** and workflow permissions to **Read repository contents** (the release workflow
+  asks for `contents: write` itself).
+- **Secrets**: `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` (see
+  [releasing.md](releasing.md)). Do not create them as organization or environment-less secrets
+  shared with other repositories.
 
 ## 5. Code security
 
@@ -70,7 +74,7 @@ Repository → **Settings → General**.
   **Secret scanning**, and **Push protection** (blocks pushes containing known secret formats).
 - Dependabot version updates are configured in `.github/dependabot.yml`; they start working once it
   is on `main`.
-- CodeQL "default setup" uses Actions minutes and Actions are disabled; skip it for now.
+- CodeQL "default setup" uses Actions minutes and the only workflow is the release one; skip it for now.
 
 ## 6. Access
 

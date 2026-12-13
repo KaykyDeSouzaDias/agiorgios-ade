@@ -18,7 +18,7 @@ The MVP is intentionally small and usable by its maintainer first
 - [ ] Multiple terminals per session (shell, Claude, Codex)
 - [ ] Read-only diff panel
 - [ ] Cleanup list
-- [ ] Windows installer
+- [x] Windows installer (NSIS, unsigned; see docs/releasing.md)
 
 ## Post-MVP (not now)
 

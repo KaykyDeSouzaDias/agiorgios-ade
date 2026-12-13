@@ -1,5 +1,15 @@
-import { House, Pencil, Plus } from "lucide-react";
+import { BrushCleaning, Folder, FolderOpen, House, Pencil, Plus } from "lucide-react";
+import { useState, type ReactElement } from "react";
 import { Button } from "@/components/ui/button";
+import { SidebarNavItem } from "@/components/ui/sidebar-nav-item";
+import { Tag } from "@/components/ui/tag";
+import { Tooltip } from "@/components/ui/tooltip";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuPoint,
+} from "@/components/ui/dropdown-menu";
 import { Panel } from "@/components/ui/panel";
 import { mosaicPanes } from "@/features/mosaic/mosaicPanes";
 import { sessionsOfWorkspace, useSessionsStore } from "@/features/sessions/sessions.store";
@@ -11,94 +21,138 @@ import { useModalStore } from "./modal.store";
 import { SessionLinks } from "./SessionLinks";
 
 /**
- * Left rail, flush with the title bar and status bar: Início, the workspace list and Nova sessão.
+ * Left rail on the warm canvas, outside the work card: Início, the workspace list, Nova sessão and Limpeza.
+ * Collapsed, it is a 56px column of icons (names move to aria-label and title).
  * The open workspace stays selected whether its own page or one of its sessions is showing, and
  * lists its sessions underneath so the user can jump to one or back to the workspace page.
  */
-export function WorkspaceRail() {
+export function WorkspaceRail({ collapsed = false }: { collapsed?: boolean }) {
   const workspaces = useWorkspacesStore((s) => s.workspaces);
   const activeId = useWorkspacesStore((s) => s.activeId);
   const setActive = useWorkspacesStore((s) => s.setActive);
   const sessions = useSessionsStore((s) => s.sessions);
   const selectedId = useSessionsStore((s) => s.selectedId);
+  const openTabs = useSessionsStore((s) => s.openTabs);
   const select = useSessionsStore((s) => s.select);
   const mosaic = useSessionsStore((s) => s.mosaic);
   const showMosaic = useSessionsStore((s) => s.showMosaic);
   const bySession = useTerminalsStore((s) => s.bySession);
-  const running = mosaicPanes(sessions, bySession).length;
+  const running = mosaicPanes(sessions, bySession, openTabs).length;
   const openModal = useModalStore((s) => s.open);
+
+  // Right-clicking a workspace opens its menu at the pointer.
+  const [menu, setMenu] = useState<{ id: string; name: string; x: number; y: number } | null>(null);
 
   const open = (id: string | null) => {
     setActive(id);
     select(null);
   };
 
+  /** Folded, an action has no text, so its name moves to a tooltip. */
+  const hint = (label: string, node: ReactElement) =>
+    collapsed ? (
+      <Tooltip content={label} side="right">
+        {node}
+      </Tooltip>
+    ) : (
+      node
+    );
+
   return (
     <Panel
       as="nav"
-      tone="surface"
+      tone="canvas"
       aria-label={t("shell.rail.label")}
-      className="flex flex-col justify-between gap-2 border-r border-edge"
+      className="flex min-h-0 min-w-0 flex-col justify-between gap-2 overflow-y-auto px-0.5 py-1"
     >
       <div className="flex flex-col gap-2">
-        <Button
-          variant="nav"
+        <SidebarNavItem
+          label={t("shell.rail.home")}
+          collapsed={collapsed}
           aria-current={activeId === null ? "page" : undefined}
           onClick={() => open(null)}
-        >
-          <House aria-hidden="true" size={16} className="text-signal" />
-          {t("shell.rail.home")}
-        </Button>
+          icon={
+            <House
+              aria-hidden="true"
+              size={16}
+              className={activeId === null ? "shrink-0 text-primary" : "shrink-0"}
+            />
+          }
+        />
 
-        <div className="flex items-center justify-between gap-1 border-t border-edge pt-1">
-          <h2 className="text-nav">{t("shell.rail.label")}</h2>
-          <Button
-            variant="icon"
-            aria-label={t("shell.rail.newWorkspace")}
-            onClick={() => openModal({ kind: "newWorkspace" })}
-          >
-            <Plus aria-hidden="true" size={16} />
-          </Button>
+        <div
+          className={cn(
+            "flex items-center gap-1 border-t border-edge pt-1",
+            collapsed ? "justify-center" : "justify-between pl-1",
+          )}
+        >
+          {!collapsed && <h2 className="text-caption text-fog">{t("shell.rail.label")}</h2>}
+          <Tooltip content={t("shell.rail.newWorkspace")} side="right">
+            <Button
+              variant="chrome"
+              aria-label={t("shell.rail.newWorkspace")}
+              onClick={() => openModal({ kind: "newWorkspace" })}
+            >
+              <Plus aria-hidden="true" size={16} />
+            </Button>
+          </Tooltip>
         </div>
 
         {workspaces.length === 0 ? (
-          <div className="border-y border-edge py-2">
-            <p className="text-nav text-fog">{t("shell.rail.empty")}</p>
-          </div>
+          !collapsed && (
+            <div className="border-y border-edge py-2">
+              <p className="text-nav text-fog">{t("shell.rail.empty")}</p>
+            </div>
+          )
         ) : (
           <ul aria-label={t("shell.rail.list")} className="flex flex-col gap-0.5">
             {workspaces.map((workspace) => {
               const own = sessionsOfWorkspace(sessions, workspace.id);
               const current = workspace.id === activeId;
+              const WorkspaceIcon = current ? FolderOpen : Folder;
               return (
                 <li key={workspace.id} className="flex flex-col">
                   <div className="flex items-center gap-0.5">
-                    <Button
-                      variant="nav"
-                      className="min-w-0 flex-1 justify-between"
+                    <SidebarNavItem
+                      label={workspace.name}
+                      collapsed={collapsed}
+                      className="min-w-0 flex-1"
+                      title={t("shell.rail.workspaceHint", {
+                        name: workspace.name,
+                        count: own.length,
+                      })}
                       aria-current={current ? "page" : undefined}
                       onClick={() => open(workspace.id)}
-                    >
-                      <span className="truncate">{workspace.name}</span>
-                      <span
-                        className={cn(
-                          "text-mono tabular-nums",
-                          current ? "text-signal" : "text-fog",
-                        )}
-                      >
-                        {own.length}
-                      </span>
-                    </Button>
-                    <Button
-                      variant="chrome"
-                      className="shrink-0"
-                      aria-label={t("workspaces.edit.open", { name: workspace.name })}
-                      onClick={() => openModal({ kind: "editWorkspace", id: workspace.id })}
-                    >
-                      <Pencil aria-hidden="true" size={14} />
-                    </Button>
+                      onContextMenu={(event) => {
+                        event.preventDefault();
+                        setMenu({
+                          id: workspace.id,
+                          name: workspace.name,
+                          x: event.clientX,
+                          y: event.clientY,
+                        });
+                      }}
+                      icon={
+                        <WorkspaceIcon
+                          aria-hidden="true"
+                          size={16}
+                          className={cn("shrink-0", current && "text-primary")}
+                        />
+                      }
+                      badge={
+                        <Tag
+                          tone="mono"
+                          className={cn(
+                            "tabular-nums",
+                            current && "border-primary bg-primary text-on-primary",
+                          )}
+                        >
+                          {own.length}
+                        </Tag>
+                      }
+                    />
                   </div>
-                  {current && (
+                  {current && !collapsed && (
                     <SessionLinks
                       workspaceName={workspace.name}
                       sessions={own}
@@ -115,22 +169,43 @@ export function WorkspaceRail() {
       </div>
 
       <div className="flex flex-col gap-1">
-        <Button
-          disabled={activeId === null}
-          className="w-full"
-          onClick={() => activeId && openModal({ kind: "newSession", workspaceId: activeId })}
-        >
-          <Plus aria-hidden="true" size={16} />
-          {t("shell.rail.newSession")}
-        </Button>
-        <Button
-          variant="secondary"
-          className="w-full"
-          onClick={() => openModal({ kind: "cleanup" })}
-        >
-          {t("cleanup.open")}
-        </Button>
+        {hint(
+          t("shell.rail.newSession"),
+          <Button
+            disabled={activeId === null}
+            className={cn("w-full", collapsed && "px-0")}
+            aria-label={collapsed ? t("shell.rail.newSession") : undefined}
+            onClick={() => activeId && openModal({ kind: "newSession", workspaceId: activeId })}
+          >
+            <Plus aria-hidden="true" size={16} />
+            {!collapsed && t("shell.rail.newSession")}
+          </Button>,
+        )}
+        {hint(
+          t("cleanup.open"),
+          <Button
+            variant="secondary"
+            className={cn("w-full", collapsed && "px-0")}
+            aria-label={collapsed ? t("cleanup.open") : undefined}
+            onClick={() => openModal({ kind: "cleanup" })}
+          >
+            <BrushCleaning aria-hidden="true" size={16} />
+            {!collapsed && t("cleanup.open")}
+          </Button>,
+        )}
       </div>
+
+      <DropdownMenu open={menu !== null} onOpenChange={(next) => !next && setMenu(null)}>
+        {menu && <DropdownMenuPoint x={menu.x} y={menu.y} />}
+        <DropdownMenuContent align="start">
+          <DropdownMenuItem
+            onSelect={() => menu && openModal({ kind: "editWorkspace", id: menu.id })}
+          >
+            <Pencil aria-hidden="true" size={16} />
+            {t("workspaces.edit.open", { name: menu?.name ?? "" })}
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
     </Panel>
   );
 }

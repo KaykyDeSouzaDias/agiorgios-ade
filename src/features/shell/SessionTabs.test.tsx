@@ -4,6 +4,7 @@ import { useSessionsStore } from "@/features/sessions/sessions.store";
 import { useTerminalsStore } from "@/features/terminals/terminals.store";
 import { useWorkspacesStore } from "@/features/workspaces/workspaces.store";
 import type { Session } from "@/lib/store";
+import { useModalStore } from "./modal.store";
 import { SessionTabs } from "./SessionTabs";
 
 const session = (
@@ -92,5 +93,25 @@ describe("SessionTabs", () => {
     expect(
       [...container.querySelectorAll("[data-status]")].map((d) => d.getAttribute("data-status")),
     ).toEqual(["active", "saved"]);
+  });
+
+  it("draws nothing without an open tab or running terminal", () => {
+    const { container } = render(<SessionTabs />);
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it("opens the New session dialog from the plus at the end of the row", () => {
+    useModalStore.setState({ modal: null });
+    useSessionsStore.setState({ openTabs: ["a"] });
+    render(<SessionTabs />);
+    fireEvent.click(screen.getByRole("button", { name: "Abrir nova aba de sessão" }));
+    expect(useModalStore.getState().modal).toEqual({ kind: "newSession", workspaceId: "w1" });
+  });
+
+  it("fuses the open tab with the card surface and leaves the others on the canvas", () => {
+    useSessionsStore.setState({ openTabs: ["a", "c"], selectedId: "a" });
+    render(<SessionTabs />);
+    expect(screen.getByRole("tab", { name: "sessão a" }).parentElement).toHaveClass("bg-surface");
+    expect(screen.getByRole("tab", { name: "sessão c" }).parentElement).toHaveClass("border-b");
   });
 });

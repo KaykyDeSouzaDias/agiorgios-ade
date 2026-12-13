@@ -1,14 +1,20 @@
-import { X } from "lucide-react";
+import { LayoutGrid, Plus, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { SessionTabList, SessionTabTrigger, Tabs } from "@/components/ui/tabs";
+import { Tooltip } from "@/components/ui/tooltip";
 import { mosaicPanes } from "@/features/mosaic/mosaicPanes";
 import { useTerminalsStore } from "@/features/terminals/terminals.store";
 import { useSessionsStore } from "@/features/sessions/sessions.store";
 import { useWorkspacesStore } from "@/features/workspaces/workspaces.store";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { useModalStore } from "./modal.store";
 
 /**
- * One tab per session the user opened, from any workspace: they stay while the user visits Início or
- * a workspace page. Filled dot = active, hollow = saved.
+ * The tabs fused to the top edge of the work card (V2): one per session the user opened, from any workspace;
+ * they stay while the user visits Início or a workspace page. The open tab shares the card's surface, so it
+ * melts into the page header below; the others sit on the canvas. Filled dot = active, hollow = saved.
+ * With nothing to show (no tab, no running terminal) the row is not drawn at all.
  */
 export function SessionTabs() {
   const sessions = useSessionsStore((s) => s.sessions);
@@ -21,43 +27,53 @@ export function SessionTabs() {
   const mosaic = useSessionsStore((s) => s.mosaic);
   const showMosaic = useSessionsStore((s) => s.showMosaic);
   const bySession = useTerminalsStore((s) => s.bySession);
-  const running = mosaicPanes(sessions, bySession).length;
+  const running = mosaicPanes(sessions, bySession, openTabs).length;
+  const activeWorkspace = useWorkspacesStore((s) => s.activeId);
+  const openModal = useModalStore((s) => s.open);
+
+  if (tabs.length === 0 && running === 0) return null;
+
+  const MOSAIC = "all";
+  const value = mosaic ? MOSAIC : (selectedId ?? "");
+  const openSession = (id: string) => {
+    const session = sessions.find((s) => s.id === id);
+    if (!session) return;
+    setActive(session.workspaceId);
+    select(id);
+  };
+  const onValueChange = (next: string) => (next === MOSAIC ? showMosaic() : openSession(next));
 
   return (
-    <>
-      {running > 0 && (
-        <button
-          type="button"
-          role="tab"
-          aria-selected={mosaic}
-          onClick={showMosaic}
-          className={cn(
-            "flex items-center border-r border-edge px-2 text-nav",
-            mosaic ? "bg-void text-ink" : "text-fog hover:bg-canvas",
-          )}
-        >
-          {t("mosaic.tab", { count: running })}
-        </button>
-      )}
-      {tabs.map((session) => {
-        const selected = session.id === selectedId;
-        return (
+    <Tabs value={value} onValueChange={onValueChange}>
+      <SessionTabList aria-label={t("shell.sessions.label")}>
+        {running > 0 && (
+          <SessionTabTrigger
+            value={MOSAIC}
+            onClick={showMosaic}
+            className="flex shrink-0 items-center gap-1 border-r border-edge px-2"
+          >
+            <LayoutGrid
+              aria-hidden="true"
+              size={14}
+              className={mosaic ? "text-primary" : undefined}
+            />
+            {t("mosaic.tab", { count: running })}
+          </SessionTabTrigger>
+        )}
+        {tabs.map((session) => (
           <div
             key={session.id}
             className={cn(
-              "flex max-w-[220px] items-stretch border-r border-t-2 border-r-edge border-t-transparent",
-              selected ? "border-t-signal bg-void text-ink" : "text-fog hover:bg-canvas",
+              "flex max-w-[220px] shrink-0 items-stretch border-r border-edge",
+              session.id === selectedId && !mosaic
+                ? "bg-surface text-ink"
+                : "border-b text-fog hover:bg-edge hover:text-ink",
             )}
           >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={selected}
-              onClick={() => {
-                setActive(session.workspaceId);
-                select(session.id);
-              }}
-              className="flex min-w-0 items-center gap-1 py-1 pl-2 pr-1 text-nav"
+            <SessionTabTrigger
+              value={session.id}
+              onClick={() => openSession(session.id)}
+              className="flex min-w-0 items-center gap-1 border-b-0 bg-transparent py-1 pl-2 pr-1 hover:bg-transparent data-[state=active]:bg-transparent"
             >
               <span
                 aria-hidden="true"
@@ -68,18 +84,33 @@ export function SessionTabs() {
                 )}
               />
               <span className="truncate">{session.name}</span>
-            </button>
+            </SessionTabTrigger>
             <button
               type="button"
               aria-label={t("shell.sessions.closeTab", { name: session.name })}
               onClick={() => closeTab(session.id)}
-              className="flex w-3 shrink-0 items-center justify-center hover:text-ink"
+              className="flex w-3 shrink-0 cursor-pointer items-center justify-center hover:text-ink"
             >
               <X aria-hidden="true" size={14} />
             </button>
           </div>
-        );
-      })}
-    </>
+        ))}
+        <div className="flex flex-1 items-center border-b border-edge px-0.5">
+          <Tooltip content={t("shell.sessions.new")}>
+            <Button
+              variant="chrome"
+              className="size-3 w-3"
+              aria-label={t("shell.sessions.new")}
+              disabled={activeWorkspace === null}
+              onClick={() =>
+                activeWorkspace && openModal({ kind: "newSession", workspaceId: activeWorkspace })
+              }
+            >
+              <Plus aria-hidden="true" size={16} />
+            </Button>
+          </Tooltip>
+        </div>
+      </SessionTabList>
+    </Tabs>
   );
 }

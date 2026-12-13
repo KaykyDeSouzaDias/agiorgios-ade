@@ -9,6 +9,7 @@
     "scripts/gates/approve.ts"
   ],
   "project": ["src/**/*.{ts,tsx}", "scripts/**/*.ts"],
+  "ignoreIssues": { "src/components/ui/**": ["exports", "types", "files"] },
   "ignoreDependencies": [
     "tw-animate-css",
     "@tailwindcss/vite",

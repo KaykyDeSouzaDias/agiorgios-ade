@@ -63,9 +63,11 @@ describe("WorkspaceRail", () => {
     expect(useWorkspacesStore.getState().activeId).toBeNull();
   });
 
-  it("opens the edit dialog for that workspace from its pencil", () => {
+  it("opens the edit dialog from the menu a right click opens, and has no pencil button", async () => {
     render(<WorkspaceRail />);
-    fireEvent.click(screen.getByRole("button", { name: "Editar Pessoal" }));
+    expect(screen.queryByRole("button", { name: /^Editar/ })).toBeNull();
+    expect(fireEvent.contextMenu(screen.getByRole("button", { name: /^Pessoal/ }))).toBe(false);
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Editar Pessoal" }));
     expect(useModalStore.getState().modal).toEqual({ kind: "editWorkspace", id: "b" });
   });
 
@@ -73,6 +75,22 @@ describe("WorkspaceRail", () => {
     render(<WorkspaceRail />);
     fireEvent.click(screen.getByRole("button", { name: "Novo workspace" }));
     expect(useModalStore.getState().modal).toEqual({ kind: "newWorkspace" });
+  });
+});
+
+describe("WorkspaceRail collapsed", () => {
+  it("keeps every action as an icon with its name in aria-label, and hides the session list and pencil", () => {
+    useWorkspacesStore.setState({ workspaces: [ws("a", "Trabalho")], activeId: "a" });
+    render(<WorkspaceRail collapsed />);
+    expect(screen.getByRole("button", { name: "Início" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Trabalho" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    expect(screen.getByRole("button", { name: "Nova sessão" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Limpeza de pastas" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Editar Trabalho" })).toBeNull();
+    expect(screen.queryByText("Workspaces")).toBeNull();
   });
 });
 

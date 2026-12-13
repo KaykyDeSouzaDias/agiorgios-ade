@@ -14,12 +14,12 @@ function ratio(bg: string, fg: string): number {
   return contrast(colors[bg] ?? "", colors[fg] ?? "");
 }
 
-describe("Graphite Red tokens", () => {
+describe("Graphite Red V2 tokens", () => {
   it("uses the documented surface and accent values", () => {
-    expect(colors["canvas"]).toBe("#0a0a0a");
-    expect(colors["surface"]).toBe("#171717");
-    expect(colors["edge"]).toBe("#262626");
-    expect(colors["primary"]).toBe("#b91c1c");
+    expect(colors["canvas"]).toBe("#14130f");
+    expect(colors["surface"]).toBe("#1a1814");
+    expect(colors["edge"]).toBe("#272521");
+    expect(colors["primary"]).toBe("#c1121f");
     expect(colors["signal"]).toBe("#ef4444");
   });
 

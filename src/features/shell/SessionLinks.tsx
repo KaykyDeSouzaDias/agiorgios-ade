@@ -38,10 +38,8 @@ export function SessionLinks({
             aria-current={mosaic.selected ? "true" : undefined}
             onClick={mosaic.onOpen}
             className={cn(
-              "flex w-full cursor-pointer items-center gap-1 rounded-sm border px-1.5 py-0.5 text-left text-caption",
-              mosaic.selected
-                ? "border-edge-strong bg-canvas text-ink"
-                : "border-transparent text-fog hover:text-ink",
+              "flex w-full cursor-pointer items-center gap-1 rounded-sm px-1 py-0.5 text-left text-caption",
+              mosaic.selected ? "bg-surface text-ink" : "text-fog hover:bg-edge hover:text-ink",
             )}
           >
             {t("mosaic.tab", { count: mosaic.count })}
@@ -57,10 +55,8 @@ export function SessionLinks({
               aria-current={selected ? "true" : undefined}
               onClick={() => onSelect(session.id)}
               className={cn(
-                "flex w-full cursor-pointer items-center gap-1 rounded-sm border px-1.5 py-0.5 text-left text-caption",
-                selected
-                  ? "border-edge-strong bg-canvas text-ink"
-                  : "border-transparent text-fog hover:text-ink",
+                "flex w-full cursor-pointer items-center gap-1 rounded-sm px-1 py-0.5 text-left text-caption",
+                selected ? "bg-surface text-ink" : "text-fog hover:bg-edge hover:text-ink",
               )}
             >
               <span

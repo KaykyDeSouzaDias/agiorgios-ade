@@ -11,6 +11,19 @@ struct PtySession {
     master: Box<dyn MasterPty + Send>,
     writer: Box<dyn Write + Send>,
     child: Box<dyn Child + Send + Sync>,
+    /// The folder the shell started in, to find the terminals that hold a folder about to be removed.
+    cwd: Option<String>,
+}
+
+/// A path in the form used to compare folders: forward slashes, no trailing slash, lower case.
+fn folder_key(path: &str) -> String {
+    path.replace('\\', "/").trim_end_matches('/').to_lowercase()
+}
+
+/// Whether `cwd` is `folder` or somewhere below it.
+fn is_inside(cwd: &str, folder: &str) -> bool {
+    let (cwd, folder) = (folder_key(cwd), folder_key(folder));
+    cwd == folder || cwd.starts_with(&format!("{folder}/"))
 }
 
 #[derive(Default)]
@@ -70,6 +83,9 @@ impl PtyManager {
         rows: u16,
         on_data: impl Fn(&str, String) + Send + 'static,
     ) -> Result<String, String> {
+        let cwd = command
+            .get_cwd()
+            .map(|dir| dir.to_string_lossy().into_owned());
         let pair = native_pty_system()
             .openpty(size(cols, rows))
             .map_err(|e| e.to_string())?;
@@ -103,6 +119,7 @@ impl PtyManager {
                 master: pair.master,
                 writer,
                 child,
+                cwd,
             },
         );
         Ok(id)
@@ -132,15 +149,36 @@ impl PtyManager {
     /// that survives keeps the folder as its working directory and blocks the removal.
     pub fn kill(&self, id: &str) -> Result<(), String> {
         let removed = self.sessions.lock().map_err(|e| e.to_string())?.remove(id);
-        if let Some(mut session) = removed {
-            if let Some(pid) = session.child.process_id() {
-                kill_process_tree(pid);
-            }
-            let _ = session.child.kill();
-            let _ = session.child.wait();
+        if let Some(session) = removed {
+            end(session);
         }
         Ok(())
     }
+
+    /// Kills every terminal that started in `folder` (or below it), whether or not the page still
+    /// knows it: a page reload forgets its terminals but their processes keep running, and one of
+    /// them would hold the folder open.
+    pub fn kill_in(&self, folder: &str) -> Result<usize, String> {
+        let mut sessions = self.sessions.lock().map_err(|e| e.to_string())?;
+        let ids: Vec<String> = sessions
+            .iter()
+            .filter(|(_, s)| s.cwd.as_deref().is_some_and(|cwd| is_inside(cwd, folder)))
+            .map(|(id, _)| id.clone())
+            .collect();
+        let doomed: Vec<PtySession> = ids.iter().filter_map(|id| sessions.remove(id)).collect();
+        drop(sessions);
+        let count = doomed.len();
+        doomed.into_iter().for_each(end);
+        Ok(count)
+    }
+}
+
+fn end(mut session: PtySession) {
+    if let Some(pid) = session.child.process_id() {
+        kill_process_tree(pid);
+    }
+    let _ = session.child.kill();
+    let _ = session.child.wait();
 }
 
 /// Windows has no process groups to signal, so the tree is killed by `taskkill /T`, which returns
@@ -164,6 +202,30 @@ mod tests {
     use super::*;
     use std::sync::mpsc;
     use std::time::Duration;
+
+    #[test]
+    fn a_folder_holds_itself_and_what_is_below_it_only() {
+        assert!(is_inside("C:\\wt\\Api-feat", "c:/wt/api-feat/"));
+        assert!(is_inside("C:\\wt\\api-feat\\src", "C:\\wt\\api-feat"));
+        assert!(!is_inside("C:\\wt\\api-feat-2", "C:\\wt\\api-feat"));
+    }
+
+    #[test]
+    fn kill_in_ends_only_the_terminals_started_in_that_folder() {
+        let (mine, other) = (
+            tempfile::TempDir::new().unwrap(),
+            tempfile::TempDir::new().unwrap(),
+        );
+        let manager = PtyManager::default();
+        for dir in [&mine, &other] {
+            let mut cmd = default_shell();
+            cmd.cwd(dir.path());
+            manager.spawn(cmd, 80, 24, |_, _| {}).unwrap();
+        }
+        assert_eq!(manager.kill_in(mine.path().to_str().unwrap()).unwrap(), 1);
+        assert_eq!(manager.kill_in(mine.path().to_str().unwrap()).unwrap(), 0);
+        assert_eq!(manager.kill_in(other.path().to_str().unwrap()).unwrap(), 1);
+    }
 
     #[test]
     fn decode_keeps_a_split_multibyte_character_for_the_next_chunk() {

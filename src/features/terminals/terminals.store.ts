@@ -11,6 +11,8 @@ export interface Pane {
   kind: PaneKind;
   /** Only for extra terminals. */
   place?: ExtraPlace;
+  /** The Claude Code conversation running in this pane, once known. */
+  resume?: string;
 }
 
 interface TerminalsState {
@@ -24,6 +26,8 @@ interface TerminalsState {
   start: (sessionId: string, cwd: string, claudeCommand: string) => void;
   /** Adds a plain terminal to a started session, in `cwd` (its worktree or the repo folder). */
   addExtra: (sessionId: string, cwd: string, place: ExtraPlace) => void;
+  /** Remembers the Claude Code conversation a pane is running (any terminal can start one). */
+  setResume: (sessionId: string, id: string, resume: string) => void;
   /** Kills one pane and drops it from its session. */
   closeOne: (sessionId: string, id: string) => void;
   /** Kills every pane of the session; settles once their processes are gone. */
@@ -49,8 +53,14 @@ export const useTerminalsStore = create<TerminalsState>((set, get) => ({
     if (get().bySession[sessionId] || get().held[sessionId]) return;
     const claude: Pane = { id: paneId(sessionId, "claude"), kind: "claude" };
     const shell: Pane = { id: paneId(sessionId, "shell"), kind: "shell" };
-    openPane({ id: claude.id, cwd, startup: claudeCommand });
-    openPane({ id: shell.id, cwd });
+    const known = (id: string) => (resume: string) => get().setResume(sessionId, id, resume);
+    openPane({
+      id: claude.id,
+      cwd,
+      startup: claudeCommand,
+      onConversation: known(claude.id),
+    });
+    openPane({ id: shell.id, cwd, onConversation: known(shell.id) });
     set((s) => ({ bySession: { ...s.bySession, [sessionId]: [claude, shell] } }));
   },
 
@@ -59,9 +69,25 @@ export const useTerminalsStore = create<TerminalsState>((set, get) => ({
     if (!current) return;
     extras += 1;
     const pane: Pane = { id: `${sessionId}:extra:${extras}`, kind: "extra", place };
-    openPane({ id: pane.id, cwd });
+    openPane({
+      id: pane.id,
+      cwd,
+      onConversation: (resume) => get().setResume(sessionId, pane.id, resume),
+    });
     set((s) => ({ bySession: { ...s.bySession, [sessionId]: [...current, pane] } }));
   },
+
+  setResume: (sessionId, id, resume) =>
+    set((s) => {
+      const panes = s.bySession[sessionId];
+      if (!panes?.some((pane) => pane.id === id && pane.resume !== resume)) return s;
+      return {
+        bySession: {
+          ...s.bySession,
+          [sessionId]: panes.map((pane) => (pane.id === id ? { ...pane, resume } : pane)),
+        },
+      };
+    }),
 
   closeOne: (sessionId, id) => {
     const current = get().bySession[sessionId];

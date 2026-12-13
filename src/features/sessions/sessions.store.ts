@@ -75,6 +75,8 @@ export const useSessionsStore = create<SessionsState>((set) => ({
     set((s) => ({
       openTabs: s.openTabs.filter((x) => x !== id),
       selectedId: s.selectedId === id ? null : s.selectedId,
+      // The mosaic only exists while some session tab is open.
+      mosaic: s.mosaic && s.openTabs.some((x) => x !== id),
     })),
 
   replace: (session) =>
@@ -85,6 +87,7 @@ export const useSessionsStore = create<SessionsState>((set) => ({
       sessions: s.sessions.filter((x) => x.id !== id),
       selectedId: s.selectedId === id ? null : s.selectedId,
       openTabs: s.openTabs.filter((x) => x !== id),
+      mosaic: s.mosaic && s.openTabs.some((x) => x !== id),
     })),
 
   add: (session) =>

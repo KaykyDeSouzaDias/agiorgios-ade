@@ -34,7 +34,8 @@ async function startOrResume(id: string): Promise<string> {
  * already has (ADR 0007), or begin one under a fresh id that is stored with the session first.
  */
 export function claudeCommand(session: Session): Promise<string> {
-  const known = session.conversations.find((c) => c.kind === "claude");
+  const own = paneId(session.id, "claude");
+  const known = session.conversations.find((c) => c.paneId === own && c.kind === "claude");
   if (known) return startOrResume(known.id);
   const inFlight = pending.get(session.id);
   if (inFlight) return inFlight;

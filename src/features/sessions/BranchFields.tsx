@@ -1,5 +1,5 @@
 import { Field } from "@/components/ui/field";
-import { SelectField } from "@/components/ui/select-field";
+import { Select } from "@/components/ui/select";
 import { t } from "@/lib/i18n";
 import type { BranchList } from "@/lib/funnel";
 import { cn } from "@/lib/utils";
@@ -33,7 +33,7 @@ export function BranchFields(props: BranchFieldsProps) {
               key={m}
               className={cn(
                 "flex cursor-pointer items-center gap-1 rounded-card border bg-canvas px-1.5 py-1 text-nav",
-                mode === m ? "border-signal" : "border-edge",
+                mode === m ? "border-primary" : "border-edge",
               )}
             >
               <input
@@ -49,17 +49,14 @@ export function BranchFields(props: BranchFieldsProps) {
         </div>
       </fieldset>
 
-      <SelectField
+      <Select
         mono
         label={t("sessions.new.base")}
         value={base}
         disabled={names.length === 0}
-        onChange={(event) => onBase(event.target.value)}
-      >
-        {names.map((name) => (
-          <option key={name}>{name}</option>
-        ))}
-      </SelectField>
+        onValueChange={onBase}
+        options={names.map((name) => ({ value: name, label: name }))}
+      />
       <p className="text-caption text-fog">{t("sessions.new.baseHint")}</p>
 
       {mode === "new" ? (
@@ -72,17 +69,14 @@ export function BranchFields(props: BranchFieldsProps) {
           onChange={(event) => onBranch(event.target.value)}
         />
       ) : (
-        <SelectField
+        <Select
           mono
           label={t("sessions.new.branchExisting")}
           value={branch}
-          onChange={(event) => onBranch(event.target.value)}
-        >
-          <option value="">{t("sessions.new.branchPick")}</option>
-          {names.map((name) => (
-            <option key={name}>{name}</option>
-          ))}
-        </SelectField>
+          onValueChange={onBranch}
+          placeholder={t("sessions.new.branchPick")}
+          options={names.map((name) => ({ value: name, label: name }))}
+        />
       )}
       {problem && (
         <p role="alert" className="text-caption text-danger">

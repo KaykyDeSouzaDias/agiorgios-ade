@@ -133,9 +133,16 @@ pub async fn session_ignored_files(worktree: String) -> Result<Vec<String>, Save
     .await
 }
 
-/// The caller must have killed the session's process tree first.
+/// The caller should have closed the session's terminals; any that are left in the folder (a page
+/// reload forgets them but not their processes) are killed here, before the folder is removed.
 #[tauri::command]
-pub async fn save_session(request: SaveRequest) -> Result<SaveResult, SaveError> {
+pub async fn save_session(
+    manager: State<'_, PtyManager>,
+    request: SaveRequest,
+) -> Result<SaveResult, SaveError> {
+    manager
+        .kill_in(&request.worktree.to_string_lossy())
+        .map_err(|message| SaveError::Git { message })?;
     blocking(
         move || git::save::save_session(&request),
         |message| SaveError::Git { message },

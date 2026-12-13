@@ -1,19 +1,20 @@
-# Design system: Graphite Red
+# Design system: Graphite Red V2
 
-A dark, precise workspace: layered near-black surfaces, 1px graphite borders, Inter and JetBrains Mono,
-and red as the brand accent. Designed in Google Stitch. Decision record:
-[ADR 0011](adr/0011-graphite-red-design-system.md). Tokens live in `src/index.css`; primitives in
-`src/components/ui`; strings in `src/lib/i18n`.
+A dark workspace on a warm palette: near-black brown surfaces, 1px warm-graphite borders, Inter and
+JetBrains Mono, and red as the brand accent and the main action. Designed in Google Stitch
+("Agiorgios V2 - Tabs Integradas"). Decision record: [ADR 0012](adr/0012-graphite-red-v2-warm-tabs.md)
+(which builds on [ADR 0011](adr/0011-graphite-red-design-system.md)). Tokens live in `src/index.css`;
+primitives in `src/components/ui`; strings in `src/lib/i18n`.
 
 ## Principles
 
 - **One dark theme.** No light mode for now.
-- **Flush frame, one card.** The title bar, rail and status bar are flush with the window and separated by
-  1px `edge` borders. The work area is the only card (10px radius, 1px `edge` border) with 8px of canvas
-  around it. Depth comes from surface layering (`void` → `canvas` → `surface`) and borders, not shadows;
-  the single shadow is for modals and raised controls.
-- **Red with restraint.** `primary` and `signal` mark the brand, active state and key highlights.
-  The main action is Paper White, not red.
+- **Canvas outside, one card inside.** The title bar, rail and status bar sit on the canvas with no borders.
+  The work area is the only card (12px radius, 1px `edge` border, `surface`) with 8px of canvas around it,
+  and the session tabs are fused to its top edge. Depth comes from surface layering and borders, not
+  shadows; the single shadow is for modals and raised controls.
+- **Red is the action.** `primary` fills the main action of each screen or dialog (last button on the right);
+  `signal` marks links, active icons and focus of attention. Secondary buttons are `edge` with a Steel Border.
 - **Compact and technical.** 8px unit, dense controls, `font-mono` for anything the user may copy
   (terminals, diffs, branches, worktree paths).
 - **Portuguese, direct.** All copy is pt-BR and keeps the product glossary (Workspace, Sessão ativa/guardada,
@@ -23,16 +24,16 @@ and red as the brand accent. Designed in Google Stitch. Decision record:
 
 | Token (`bg-*`, `text-*`, `border-*`) | Value                             | Use                                                    |
 | ------------------------------------ | --------------------------------- | ------------------------------------------------------ |
-| `void`                               | `#000000`                         | terminals, session strip                               |
-| `canvas`                             | `#0a0a0a`                         | app background, workspace rail                         |
-| `surface`                            | `#171717`                         | header, status bar, cards, secondary buttons           |
-| `edge`                               | `#262626`                         | 1px borders between regions and around cards           |
-| `edge-strong`                        | `#464646`                         | selected or hovered borders                            |
+| `void`                               | `#14130f`                         | terminals                                              |
+| `canvas`                             | `#14130f`                         | app background, rail, title and status bar, tab row    |
+| `surface`                            | `#1a1814`                         | the work card, page headers, modals, open tab          |
+| `edge`                               | `#272521`                         | 1px borders, secondary buttons, hover fills            |
+| `edge-strong`                        | `#3d3a34`                         | selected or hovered borders (Steel Border)             |
 | `ink`                                | `#fafafa`                         | primary text                                           |
 | `fog`                                | `#a1a1a1`                         | secondary text (AA on every surface)                   |
 | `ash`                                | `#737373`                         | disabled or decorative only; below AA, never for text  |
-| `paper` / `on-paper`                 | `#e5e5e5` / `#171717`             | main action button                                     |
-| `primary` / `on-primary`             | `#b91c1c` / `#fafafa`             | brand fills                                            |
+| `paper` / `on-paper`                 | `#e5e5e5` / `#14130f`             | light fill, when a control needs one                   |
+| `primary` / `on-primary`             | `#c1121f` / `#fafafa`             | main action, selected outline, active rail icon        |
 | `signal`                             | `#ef4444`                         | links, active icons and indicators, focus of attention |
 | `ok` / `warn` / `danger`             | `#3fb950` / `#ffb931` / `#ef4444` | status (diff A/M/D, clean/dirty, errors)               |
 
@@ -42,56 +43,68 @@ and red as the brand accent. Designed in Google Stitch. Decision record:
 - **Type** (Inter, tracking 0 unless noted): `text-micro` 10/700 uppercase labels, `text-caption` 12,
   `text-nav` 14/500, `text-body` 16, `text-subheading` 20/500, `text-feature` 24/600,
   `text-section` 36/500 (−0.5px), `text-display` 60/500 (−1.5px), `text-mono` 13 (JetBrains Mono).
-- **Spacing**: `--spacing` is 8px, so `p-1` = 8, `p-2` = 16, `p-3` = 24, `p-4` = 32. Rail: 240px, guarded by a test.
-- **Radius**: `rounded-sm` 4, `rounded-button` 8, `rounded-card` 10 (panels, modals, inputs), `rounded-badge` 20, `rounded-pill`.
+- **Spacing**: `--spacing` is 8px, so `p-1` = 8, `p-2` = 16, `p-3` = 24, `p-4` = 32. Rail: 224px, 56px collapsed, guarded by a test.
+- **Radius**: `rounded-sm` 6, `rounded-button` 8, `rounded-input` 10, `rounded-card` 12 (cards, modals), `rounded-badge` 20, `rounded-pill`.
 - **Shadow**: `shadow-raised` (`0 4px 4px rgba(0,0,0,.25)`) only on modals and raised controls.
 - **Motion**: 100ms ease-out on hover, focus and tab changes; progress steps 200ms linear. All of it is
   disabled under `prefers-reduced-motion: reduce` (global rule in `index.css`).
 - **Focus**: every focusable element gets a 2px `ink` outline with 2px offset. Do not remove outlines.
 - **Scrollbar**: scroll containers (the work area, the session tabs) use `scrollbar-minimal`: 6px, no track or
   arrows, a rounded `edge-strong` thumb that turns `fog` on hover. The work area scrolls vertically only.
-- **Terminal**: `src/lib/terminalTheme.ts` is the xterm theme (True Black, Cloud White, red cursor).
+- **Terminal**: `src/lib/terminalTheme.ts` is the xterm theme (warm canvas, Cloud White, red cursor).
 
 ## Components (`src/components/ui`)
 
-- `Button`: `primary` (Paper White), `secondary` (surface + edge), `brand` (red), `ghost` (text only), `icon` (round 32px), `chrome` (square 32px, for window controls and toolbars) and `nav` (full-width rail item, red outline when `aria-current="page"`); icon-only buttons need an `aria-label`. 32px high. A disabled `primary` is muted (canvas fill, `fog` text, edge border), not Paper White. Icons come from `lucide-react`.
-- `PillTag`: small caption-size pill with a 1px outline; `neutral` (stage badge) or `brand` (red).
-- `Panel`: a surface (`void`, `canvas` or `surface`) with `p-2` padding; `flush` drops the padding and `card` adds the 1px `edge` border and `rounded-card`. Borders between flush panels are set by the layout.
-- `EmptyState`: one quiet sentence in `fog`.
+**Convention: always use these components; never hand-roll a button, tag, card, tab, input, switch, tooltip, menu or dialog in a feature.** Each one is our skin over a Radix UI primitive (or a plain element where Radix has none), so keyboard, focus and ARIA behaviour come from Radix and the look comes from the tokens. If a screen needs something the catalogue lacks, add or extend the component here first, with a test, then use it. The catalogue follows the Stitch "Catálogo e Especificação de Componentes".
 
-Still to build, with the first feature that needs them: tabs (session strip), modal (standard and alert),
-selectable table (cleanup list). The strip's tablist is an empty container until sessions exist.
+| Component                                                 | Base                                               | Notes                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| --------------------------------------------------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Button`                                                  | `<button>` / `@radix-ui/react-slot`                | `primary`, `secondary`, `brand`, `ghost`, `danger-ghost`, `icon`, `chrome`, `nav`; `loading`, `leftIcon`, `rightIcon`, `asChild`. Hover, press (`scale(.97)`), disabled and busy states built in. Icon-only buttons need an `aria-label` **and** a `Tooltip`.                                                                                                                                                                                     |
+| `DropdownMenu*`, `NewTerminalMenu` (split button)         | `react-dropdown-menu`                              | Panel `surface` + `edge`; `DropdownMenuPoint` opens it at a right-click.                                                                                                                                                                                                                                                                                                                                                                          |
+| `Card`, `CardHeader`, `CardContent`, `CardFooter`         | `div`                                              | Variants `surface`, `recessed` (default), `interactive`, `highlight`; 12px radius, 1px `edge`.                                                                                                                                                                                                                                                                                                                                                    |
+| `Tooltip`                                                 | `react-tooltip`                                    | 250ms delay, optional `shortcut` badge. Mandatory on every icon-only button.                                                                                                                                                                                                                                                                                                                                                                      |
+| `Tabs`, `SegmentedTabs*`, `UnderlineTabs*`, `SessionTab*` | `react-tabs`                                       | Segmented pill track, the red underline tabs of a page, and the browser-style strip fused to the work card (`SessionTabs`).                                                                                                                                                                                                                                                                                                                       |
+| `Tag`                                                     | `span`                                             | Tones `neutral`, `success`, `warning`, `danger`, `mono`; `dot`, `onRemove`.                                                                                                                                                                                                                                                                                                                                                                       |
+| `Input`, `Textarea`, `Field`, `Select`                    | `input`, `textarea`, `react-label`, `react-select` | Shared states: rest `edge-strong`, hover `ash`, focus or open `primary` with a 3px 30% ring, error `danger` with message. Only `border-color` and `box-shadow` transition (no blue flash). Controls carry `data-field`, which drops the global white outline so the red ring is the only focus mark. `Textarea` is `resize-y`, min 68px. `Select` takes `options` and a `placeholder` (the empty value); its panel is `surface` with a red check. |
+| `Switch`, `SwitchRow`                                     | `react-switch`                                     | 44×24, red when on.                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `Modal`                                                   | `react-dialog`                                     | Focus trap, Escape, focus returned to whoever opened it; `variant="alert"` for destructive confirmations.                                                                                                                                                                                                                                                                                                                                         |
+| `SidebarNavItem`                                          | `Button` + `Tooltip`                               | Rail item; folded to 56px it is a centred icon with a tooltip.                                                                                                                                                                                                                                                                                                                                                                                    |
+| `Panel`, `EmptyState`                                     | `div`                                              | `Panel` is a layout surface (`void`, `canvas`, `surface`, optional `card`); use `Card` for a bordered content card.                                                                                                                                                                                                                                                                                                                               |
+
+Extra tokens used by the states: `primary-hover` `#d61826`, `primary-hold` `#9e0d18`, `edge-hover` `#302d28`, `edge-press` `#1f1d1a`, `edge-bright` `#5c574e`, `danger-soft` `#f87171`. The focus ring stays the global 2px `ink` outline.
+
+`PageHeader` (`src/features/shell`) is the first row of every page in the work card.
 
 ## Layout (`src/features/shell`)
 
-| Region        | Element                  | Role                                                                                 | Surface   |
-| ------------- | ------------------------ | ------------------------------------------------------------------------------------ | --------- |
-| Title bar     | top, flush               | brand dot and name, window controls (minimize, maximize, close)                      | `surface` |
-| Rail          | left, 240px, flush       | Início, workspaces with "+", Nova sessão; collapsible                                | `surface` |
-| Work card     | main, 8px from the edges | session strip on top, then the work area (terminals, diff, home)                     | `void`    |
-| Session strip | top of the card          | 40px bar: rail toggle (40px), then session tabs; filled dot = active, hollow = saved | `surface` |
-| Status bar    | bottom, flush            | `ok` dot, "Pronto · N terminais · 190 MB"; "Local-first · Git manual"                | `surface` |
+| Region       | Element                   | Role                                                                                        | Surface   |
+| ------------ | ------------------------- | ------------------------------------------------------------------------------------------- | --------- |
+| Title bar    | top, no border            | brand dot and name (with the open workspace and its rule), window controls                  | `canvas`  |
+| Rail         | left, 224px (56px folded) | Início, workspaces with "+", session links, Nova sessão (red), Limpeza de pastas            | `canvas`  |
+| Work card    | main, 8px from the edges  | session tabs on top (when there are any), then the page header and the page                 | `surface` |
+| Session tabs | top edge of the card      | one tab per opened session (+ "Todas"); the open tab is `surface`, the others `canvas`; "+" | `canvas`  |
+| Page header  | first row of every page   | chevron (folds the rail), title, status pill, caption; actions on the right, main one last  | `surface` |
+| Status bar   | bottom, no border         | `ok` dot, "Pronto · N terminais · 190 MB"; "Local-first · Git manual"                       | `canvas`  |
 
 The window is frameless (`decorations: false`): the title bar draws the controls through the typed
 wrappers in `src/lib/appWindow.ts` and is a drag region (`data-tauri-drag-region`). The matching
-permissions are in `src-tauri/capabilities/default.json`. The rail toggle in the session strip collapses
-the rail so the card takes the full width; it is not persisted yet. Controls are on the 8px grid
-(32px square, `px-2 py-1` bars) rather than the 4px steps of the Stitch export.
+permissions are in `src-tauri/capabilities/default.json`. The chevron in `PageHeader` folds the rail to
+a 56px icon column (names move to `aria-label` and `title`; the session list is hidden);
+the state is not persisted yet. The tab row is not drawn at all while no session is open and no terminal
+runs. Controls are on the 8px grid (32px high).
 
 **Home, no workspace open** (`NoWorkspace`, in `src/features/workspaces`): Início is the current page in
-the rail; the card shows Saint George as ASCII art (white with red accents, pinned to the top; the text
-lives in `georgeAscii.ts`, `⟦ ⟧` marks the red runs; it never scrolls, a narrow window crops it evenly on both sides), the eyebrow "Início · Local-first", the `text-section`
-title "Nenhum workspace aberto", a `fog` explanation, "Novo workspace", and three `InsightCard`s (disk,
+the rail; the card shows the page header ("Nenhum workspace aberto", the red "Novo workspace" on the right), then Saint George as ASCII art (white with red accents; the text
+lives in `georgeAscii.ts`, `⟦ ⟧` marks the red runs; it never scrolls, a narrow window crops it evenly on both sides), and three `InsightCard`s (disk,
 sessions, Git control). The create buttons stay disabled until the create-workspace flow exists.
 
 **Rail, open workspace** (`WorkspaceRail`, `SessionLinks`): the open workspace stays outlined in red whether its own
 page or one of its sessions is showing, with its session count in mono on the right. Its sessions are listed
 underneath (filled dot = active, hollow = saved; "Nenhuma sessão ainda." when there are none) so the user can jump
-to a session, or click the workspace to go back to its page. Only the open workspace is expanded. A pencil next to
-each workspace opens the edit dialog.
+to a session, or click the workspace to go back to its page. Only the open workspace is expanded. Right-clicking a workspace opens a menu (Radix dropdown menu, `components/ui/dropdown-menu.tsx`) at the pointer with "Editar", and the workspace page has an "Editar workspace" button.
 
 **Workspace page** (`WorkspaceHome`, in `src/features/workspaces`): no terminals, those live only inside a session.
-Header (name, rule pill, open-session pill, "Nova sessão"), three insight cards, the activity chart and the repo
+Page header (name, rule pill, open-session pill, "Nova sessão"), three insight cards, the activity chart and the repo
 presets with a "Configurar" button. Cards without a data source yet show "—" and the chart draws only its axes;
 real data is tracked in issue #9.
 
@@ -102,8 +115,8 @@ repo folder is on; it is pulled with `--ff-only`), an optional session name (def
 the worktree path. A branch that already exists, or already has a session in that repo, is refused as you type; a
 failed pull offers "Abrir com a base local". The initial terminals (Claude, shell) arrive with the session screen.
 
-**Session screen** (`SessionPage`, in `src/features/sessions`): a header (`text-feature` name, status pill, repo, `⎇ branch` in
-`signal`, worktree path in mono; "Esconder/Mostrar diff" and a red "Guardar sessão"), then the terminals as dockable panels (`PaneDock`, dockview): Claude Code on top and the git shell below at first; each terminal is its own card (status dot, uppercase label, "PTY #n"); cards are 8px apart (the dockview theme `gap`); "Terminal na worktree" and "Terminal no repositório" in the header add an extra plain terminal (closable with the X on its card) in the session folder or in the repo folder; the user drags a card by its header to the edge of another to place it beside or above it, and drags the line between two cards to resize them. Cards are never stacked as tabs: a drop on the middle of a card is refused, and the arrangement is remembered per session (`dockLayout.ts`). The window sets `dragDropEnabled: false` in `tauri.conf.json`: with Tauri's native file drop on, WebView2 swallows HTML5 drag and drop and tabs cannot be dragged. The live read-only diff (`src/features/diff`) starts closed; "Mostrar diff" opens a card on the right (up to 440px): "Alterações não commitadas · somente leitura · ao vivo", the "Abrir no VS Code →" link, changed files with A/M/D/R letters and +/− counts, and the selected file's hunks. The strip above
+**Session screen** (`SessionPage`, in `src/features/sessions`): a page header (name, status pill; repo, `⎇ branch` in
+`signal` and the worktree path in mono; a "Novo terminal" split button and an icon-only red "Guardar sessão" with a tooltip), then underline tabs "Terminais · N panes" and "Alterações", the first showing the terminals as dockable panels (`PaneDock`, dockview): Claude Code on top and the git shell below at first; terminals sit flush against each other and the card edges, with a 1px `edge` line (the colour of the card border) only where two of them touch; no outer border, no radius; the card header shows a status dot, the title ("Claude Code", or "Shell (Worktree)" / "Shell (Repositório)"), `--resume <id>` beside the title when the terminal runs a Claude Code conversation, and the number "#n" on the right; the "Novo terminal" button opens a plain terminal in the session folder, and its arrow offers the session folder or the repo folder (an extra terminal is closable with the X on its card). Any terminal that starts Claude Code shows its `--resume` id and the id is kept in the session's `conversations`, so Save keeps it; the user drags a card by its header to the edge of another to place it beside or above it, and drags the line between two cards to resize them. Cards are never stacked as tabs: a drop on the middle of a card is refused, and the arrangement is remembered per session (`dockLayout.ts`). The window sets `dragDropEnabled: false` in `tauri.conf.json`: with Tauri's native file drop on, WebView2 swallows HTML5 drag and drop and tabs cannot be dragged. The live read-only diff (`src/features/diff`) fills the "Alterações" tab: "Alterações não commitadas · somente leitura · ao vivo", the "Abrir no VS Code →" link, changed files with A/M/D/R letters and +/− counts, and the selected file's hunks. The strip above
 shows one tab per session the user opened, from any workspace, the open one marked by a red top border: a tab opens when the
 session is picked and stays while the user visits Início or a workspace page; its X closes only the tab. The open tabs and the
 selected session are remembered between runs of the app (`tabsStorage.ts`, session ids only), and the selected one reopens in its
@@ -133,7 +146,7 @@ need one checkbox accepting their loss; a row that fails stays with its message.
 ## Naming
 
 Code keeps the domain terms from `CONTEXT-MAP.md` (Workspace, Session, Pane). Layout regions are
-described by what they are (title bar, rail, work card, session strip, status bar).
+described by what they are (title bar, rail, work card, session tabs, status bar).
 
 ## Do / don't
 

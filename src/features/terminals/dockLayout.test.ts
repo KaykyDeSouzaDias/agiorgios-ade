@@ -6,12 +6,12 @@ const two = [pane("s1:claude"), pane("s1:shell")];
 
 function fakeApi(restored: string[] = [], throws = false, stacked = false) {
   const api = {
-    panels: restored.map((id) => ({ id })),
+    panels: restored.map((id) => ({ id, api: { updateParameters: vi.fn() } })),
     get groups() {
       return [{ panels: stacked ? restored : restored.slice(0, 1) }];
     },
     addPanel: vi.fn((options: { id: string; position?: unknown }) =>
-      api.panels.push({ id: options.id }),
+      api.panels.push({ id: options.id, api: { updateParameters: vi.fn() } }),
     ),
     removePanel: vi.fn((panel: { id: string }) => {
       api.panels = api.panels.filter((p) => p.id !== panel.id);

@@ -1,7 +1,8 @@
-import { CircleCheck, FolderOpen, Plus, Terminal } from "lucide-react";
+import { CircleCheck, Clock, HardDrive, Pencil, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Panel } from "@/components/ui/panel";
-import { PillTag } from "@/components/ui/pill-tag";
+import { Tag } from "@/components/ui/tag";
+import { PageHeader } from "@/features/shell/PageHeader";
 import { useModalStore } from "@/features/shell/modal.store";
 import { sessionsOfWorkspace, useSessionsStore } from "@/features/sessions/sessions.store";
 import { t } from "@/lib/i18n";
@@ -24,82 +25,91 @@ export function WorkspaceHome({ workspace }: { workspace: Workspace }) {
   const saved = own.length - active;
 
   return (
-    <div className="flex flex-col gap-3 p-3">
-      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-edge pb-2">
-        <div className="flex flex-col gap-1">
-          <div className="flex flex-wrap items-center gap-1">
-            <h1 className="text-section">{workspace.name}</h1>
-            <PillTag tone="neutral" className="text-ink">
+    <div className="flex flex-col">
+      <PageHeader
+        title={workspace.name}
+        badge={
+          <>
+            <Tag tone="neutral" className="text-ink">
               {t(`workspaces.rule.${workspace.rule}`)}
-            </PillTag>
-            <PillTag>
+            </Tag>
+            <Tag>
               {active === 1
                 ? t("workspaces.home.openOne")
                 : t("workspaces.home.openMany", { count: active })}
-            </PillTag>
-          </div>
-          <p className="text-body text-fog text-pretty">
-            {own.length === 0
-              ? t("workspaces.home.emptyBody")
-              : t("workspaces.home.body", { active, saved })}
-          </p>
+            </Tag>
+          </>
+        }
+        subtitle={
+          own.length === 0
+            ? t("workspaces.home.emptyBody")
+            : t("workspaces.home.body", { active, saved })
+        }
+        actions={
+          <>
+            <Button
+              variant="secondary"
+              onClick={() => openModal({ kind: "editWorkspace", id: workspace.id })}
+            >
+              <Pencil aria-hidden="true" size={16} />
+              {t("workspaces.home.edit")}
+            </Button>
+            <Button onClick={() => openModal({ kind: "newSession", workspaceId: workspace.id })}>
+              <Plus aria-hidden="true" size={16} />
+              {t("shell.rail.newSession")}
+            </Button>
+          </>
+        }
+      />
+      <div className="flex flex-col gap-3 p-3">
+        <div className="grid grid-cols-3 gap-2">
+          <InsightCard
+            icon={CircleCheck}
+            iconClass="text-ok"
+            label={t("workspaces.home.done.label")}
+            value={NO_DATA}
+            text={t("workspaces.home.done.text", { active, saved })}
+          />
+          <InsightCard
+            icon={Clock}
+            iconClass="text-primary"
+            label={t("workspaces.home.time.label")}
+            value={NO_DATA}
+            text={t("workspaces.home.time.text")}
+          />
+          <InsightCard
+            icon={HardDrive}
+            iconClass="text-warn"
+            label={t("workspaces.home.disk.label")}
+            value={active === 0 ? "0 MB" : NO_DATA}
+            text={t("workspaces.home.disk.text", { count: workspace.presets.length })}
+          />
         </div>
-        <Button
-          className="shrink-0"
-          onClick={() => openModal({ kind: "newSession", workspaceId: workspace.id })}
-        >
-          <Plus aria-hidden="true" size={16} />
-          {t("shell.rail.newSession")}
-        </Button>
-      </header>
 
-      <div className="grid grid-cols-3 gap-2">
-        <InsightCard
-          icon={CircleCheck}
-          iconClass="text-signal"
-          label={t("workspaces.home.done.label")}
-          value={NO_DATA}
-          text={t("workspaces.home.done.text", { active, saved })}
-        />
-        <InsightCard
-          icon={Terminal}
-          iconClass="text-ink"
-          label={t("workspaces.home.time.label")}
-          value={NO_DATA}
-          text={t("workspaces.home.time.text")}
-        />
-        <InsightCard
-          icon={FolderOpen}
-          iconClass="text-ok"
-          label={t("workspaces.home.disk.label")}
-          value={active === 0 ? "0 MB" : NO_DATA}
-          text={t("workspaces.home.disk.text", { count: workspace.presets.length })}
-        />
-      </div>
-
-      <div className="grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-2">
-        <Panel tone="canvas" card className="flex flex-col justify-between gap-2">
-          <div className="flex flex-col">
-            <h2 className="text-subheading">{t("workspaces.chart.title")}</h2>
-            <span className="text-caption text-fog">{t("workspaces.chart.subtitle")}</span>
-            <ul className="mt-1 flex items-center gap-2 text-caption text-fog">
-              <li className="flex items-center gap-1">
-                <span aria-hidden="true" className="size-1 rounded-sm bg-signal" />
-                {t("workspaces.chart.claude")}
-              </li>
-              <li className="flex items-center gap-1">
-                <span aria-hidden="true" className="size-1 rounded-sm bg-paper" />
-                {t("workspaces.chart.others")}
-              </li>
-            </ul>
-          </div>
-          <ActivityChart />
-          <div className="flex items-center justify-between gap-1 border-t border-edge pt-1 text-mono text-fog">
-            <span>{t("workspaces.chart.peak", { value: NO_DATA })}</span>
-            <span>{t("workspaces.chart.commits", { value: NO_DATA })}</span>
-          </div>
-        </Panel>
-        <WorkspaceRepos workspace={workspace} />
+        <div className="grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-2">
+          <Panel tone="canvas" card className="flex flex-col justify-between gap-2">
+            <div className="flex flex-col">
+              <h2 className="text-subheading">{t("workspaces.chart.title")}</h2>
+              <span className="text-caption text-fog">{t("workspaces.chart.subtitle")}</span>
+              <ul className="mt-1 flex items-center gap-2 text-caption text-fog">
+                <li className="flex items-center gap-1">
+                  <span aria-hidden="true" className="size-1 rounded-sm bg-signal" />
+                  {t("workspaces.chart.claude")}
+                </li>
+                <li className="flex items-center gap-1">
+                  <span aria-hidden="true" className="size-1 rounded-sm bg-paper" />
+                  {t("workspaces.chart.others")}
+                </li>
+              </ul>
+            </div>
+            <ActivityChart />
+            <div className="flex items-center justify-between gap-1 border-t border-edge pt-1 text-mono text-fog">
+              <span>{t("workspaces.chart.peak", { value: NO_DATA })}</span>
+              <span>{t("workspaces.chart.commits", { value: NO_DATA })}</span>
+            </div>
+          </Panel>
+          <WorkspaceRepos workspace={workspace} />
+        </div>
       </div>
     </div>
   );

@@ -1,13 +1,13 @@
 import type { ITheme } from "@xterm/xterm";
 
-/** Terminals render on True Black with Cloud White text and the red brand accent for the cursor. */
+/** Terminals render on the warm canvas with Cloud White text and the red brand accent for the cursor. */
 export const terminalTheme: ITheme = {
-  background: "#000000",
+  background: "#14130f",
   foreground: "#fafafa",
   cursor: "#ef4444",
-  cursorAccent: "#000000",
-  selectionBackground: "#464646",
-  black: "#000000",
+  cursorAccent: "#14130f",
+  selectionBackground: "#3d3a34",
+  black: "#14130f",
   red: "#ef4444",
   green: "#3fb950",
   yellow: "#ffb931",

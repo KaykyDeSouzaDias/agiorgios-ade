@@ -1,4 +1,4 @@
-import { RotateCcw, Trash2 } from "lucide-react";
+import { Play, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Panel } from "@/components/ui/panel";
@@ -27,10 +27,10 @@ export function SavedSession({ session }: { session: Session }) {
   }
 
   return (
-    <div className="flex flex-col gap-2 p-3">
-      <Panel tone="canvas" card className="flex flex-col gap-1">
-        <h2 className="text-subheading">{t("sessions.saved.title")}</h2>
-        <p className="text-nav text-fog">{t("sessions.saved.body")}</p>
+    <div className="flex flex-col gap-3 bg-canvas p-3">
+      <Panel tone="surface" card className="flex flex-col gap-1">
+        <h2 className="text-nav">{t("sessions.saved.title")}</h2>
+        <p className="text-caption text-fog">{t("sessions.saved.body")}</p>
         <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-2 gap-y-0.5 text-mono">
           <dt className="text-fog">{t("sessions.saved.branch")}</dt>
           <dd className="truncate">{session.branch}</dd>
@@ -49,7 +49,7 @@ export function SavedSession({ session }: { session: Session }) {
       )}
       <div className="flex items-center gap-1">
         <Button disabled={busy} onClick={() => void resume()}>
-          <RotateCcw aria-hidden="true" size={16} />
+          <Play aria-hidden="true" size={16} />
           {busy ? t("sessions.saved.resuming") : t("sessions.saved.resume")}
         </Button>
         <Button

@@ -7,7 +7,6 @@ describe("NoWorkspace", () => {
   it("explains what a workspace is and offers to create one", () => {
     render(<NoWorkspace />);
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Nenhum workspace aberto");
-    expect(screen.getByText("Início · Local-first")).toBeInTheDocument();
     expect(screen.getByText(/regra dos agentes/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Novo workspace" })).toBeInTheDocument();
   });

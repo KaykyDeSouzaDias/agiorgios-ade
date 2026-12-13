@@ -56,6 +56,14 @@ describe("WorkspaceRail sessions", () => {
     expect(screen.getByRole("button", { name: /^Pessoal\s*1$/ })).toBeInTheDocument();
   });
 
+  it("shows each count as a tag, filled red for the open workspace", () => {
+    render(<WorkspaceRail />);
+    const tag = (name: RegExp) =>
+      screen.getByRole("button", { name }).querySelector("span.font-mono");
+    expect(tag(/^Trabalho/)?.className).toContain("bg-primary");
+    expect(tag(/^Pessoal/)?.className).not.toContain("bg-primary");
+  });
+
   it("lists the open workspace's sessions underneath, oldest first, and only those", () => {
     render(<WorkspaceRail />);
     const group = screen.getByRole("list", { name: "Sessões de Trabalho" });
@@ -122,7 +130,10 @@ describe("WorkspaceRail sessions", () => {
     expect(screen.queryByRole("button", { name: /Todas/ })).toBeNull();
     unmount();
 
-    useSessionsStore.setState({ sessions: [session("a", "w1", "API", "active", 1)] });
+    useSessionsStore.setState({
+      sessions: [session("a", "w1", "API", "active", 1)],
+      openTabs: ["a"],
+    });
     useTerminalsStore.setState({
       bySession: {
         a: [
@@ -139,6 +150,6 @@ describe("WorkspaceRail sessions", () => {
       "true",
     );
     useTerminalsStore.setState({ bySession: {} });
-    useSessionsStore.setState({ mosaic: false });
+    useSessionsStore.setState({ mosaic: false, openTabs: [] });
   });
 });

@@ -43,6 +43,15 @@ describe("claudeCommand", () => {
     expect(api.updateSession).not.toHaveBeenCalled();
   });
 
+  it("ignores the conversation of another terminal when the Claude pane has none", async () => {
+    api.updateSession.mockResolvedValue(base);
+    const session = {
+      ...base,
+      conversations: [{ paneId: "s1:extra:3", id: "other", kind: "claude" as const }],
+    };
+    expect(await claudeCommand(session)).toMatch(/^claude --session-id (?!other)/);
+  });
+
   it("starts the same id again when Claude never saved a transcript for it", async () => {
     system.claudeConversationExists.mockResolvedValue(false);
     const session = {

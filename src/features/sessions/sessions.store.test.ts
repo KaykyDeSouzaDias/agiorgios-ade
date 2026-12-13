@@ -104,6 +104,14 @@ describe("sessions store", () => {
     expect(useSessionsStore.getState()).toMatchObject({ openTabs: [], selectedId: null });
   });
 
+  it("closing the last session tab also closes the mosaic", () => {
+    useSessionsStore.setState({ openTabs: ["a", "b"], selectedId: null, mosaic: true });
+    useSessionsStore.getState().closeTab("a");
+    expect(useSessionsStore.getState().mosaic).toBe(true);
+    useSessionsStore.getState().closeTab("b");
+    expect(useSessionsStore.getState()).toMatchObject({ openTabs: [], mosaic: false });
+  });
+
   it("a created session opens a tab; a deleted or vanished one loses it", async () => {
     useSessionsStore.getState().add(session("a", "w1"));
     expect(useSessionsStore.getState().openTabs).toEqual(["a"]);

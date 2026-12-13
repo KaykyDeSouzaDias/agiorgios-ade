@@ -1,6 +1,6 @@
 # Agiorgios — Documentation Index
 
-Agiorgios is a Tauri 2 desktop app (React + TypeScript + Tailwind + shadcn/ui + Zustand) that runs
+Agiorgios is a Tauri 2 desktop app (React + TypeScript + Tailwind + Radix UI + Zustand) that runs
 real terminals grouped into persistent sessions. A session is a branch plus its agent conversations;
 the worktree behind it is disposable. Named after Agios Georgios.
 

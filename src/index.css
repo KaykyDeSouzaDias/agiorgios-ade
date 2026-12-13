@@ -2,22 +2,28 @@
 @import "tw-animate-css";
 
 /*
- * Agiorgios design system tokens (docs/design-system.md, ADR 0011): Graphite Red, a single dark theme.
+ * Agiorgios design system tokens (docs/design-system.md, ADR 0011): Graphite Red V2 (warm palette), a single dark theme.
  * Surfaces are layered (void -> canvas -> surface) and separated by 1px edges; red is the brand accent.
  */
 @theme inline {
   --color-*: initial;
-  --color-void: #000000;
-  --color-canvas: #0a0a0a;
-  --color-surface: #171717;
-  --color-edge: #262626;
-  --color-edge-strong: #464646;
+  --color-void: #14130f;
+  --color-canvas: #14130f;
+  --color-surface: #1a1814;
+  --color-edge: #272521;
+  --color-edge-strong: #3d3a34;
   --color-ink: #fafafa;
   --color-paper: #e5e5e5;
-  --color-on-paper: #171717;
+  --color-on-paper: #14130f;
   --color-fog: #a1a1a1;
   --color-ash: #737373;
-  --color-primary: #b91c1c;
+  --color-primary: #c1121f;
+  --color-primary-hover: #d61826;
+  --color-primary-hold: #9e0d18;
+  --color-edge-hover: #302d28;
+  --color-edge-press: #1f1d1a;
+  --color-edge-bright: #5c574e;
+  --color-danger-soft: #f87171;
   --color-on-primary: #fafafa;
   --color-signal: #ef4444;
   --color-ok: #3fb950;
@@ -62,9 +68,10 @@
   --spacing: 8px;
 
   --radius-*: initial;
-  --radius-sm: 4px;
+  --radius-sm: 6px;
   --radius-button: 8px;
-  --radius-card: 10px;
+  --radius-input: 10px;
+  --radius-card: 12px;
   --radius-badge: 20px;
   --radius-pill: 9999px;
 
@@ -89,10 +96,21 @@ body {
   line-height: 20px;
 }
 
+/* Native checkboxes and radios take the brand red. */
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: var(--color-primary);
+}
+
 /* Visible focus everywhere: a 2px Cloud White ring, at least 15:1 on every surface. */
 :focus-visible {
   outline: 2px solid var(--color-ink);
   outline-offset: 2px;
+}
+
+/* Form controls show focus with the primary border and ring instead of the white outline. */
+[data-field]:focus-visible {
+  outline: none;
 }
 
 /*
@@ -139,7 +157,7 @@ a,
   }
 }
 
-/* Dockable terminals (dockview): each terminal is a card, as in the Stitch design (Graphite Red tokens). */
+/* Dockable terminals (dockview): terminals sit flush; each group draws a 1px `edge` line on its left and top (the colour of the card border) and the dock is shifted 1px to clip the outer ones, so only the lines between terminals show. */
 .dockview-theme-agiorgios {
   --dv-group-view-background-color: var(--color-canvas);
   --dv-tabs-and-actions-container-background-color: var(--color-canvas);
@@ -160,12 +178,13 @@ a,
   --dv-active-sash-color: var(--color-signal);
   --dv-drag-over-background-color: rgb(239 68 68 / 15%);
   --dv-drag-over-border-color: var(--color-signal);
-  --dv-border-radius: 10px;
+  --dv-border-radius: 0;
   padding: 0;
 }
 .dockview-theme-agiorgios .dv-groupview {
-  border: 1px solid var(--color-edge);
-  border-radius: 10px;
+  border-top: 1px solid var(--color-edge);
+  border-left: 1px solid var(--color-edge);
+  border-radius: 0;
   overflow: hidden;
 }
 .dockview-theme-agiorgios .dv-tabs-and-actions-container {

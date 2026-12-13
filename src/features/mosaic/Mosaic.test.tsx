@@ -53,14 +53,25 @@ const panes = (id: string) => [
 ];
 
 describe("mosaicPanes", () => {
+  it("leaves out the terminals of a session whose tab is closed", () => {
+    const sessions = [session("a", 1), session("b", 2)];
+    const result = mosaicPanes(sessions, { a: panes("a"), b: panes("b") }, ["b"]);
+    expect(result.map((p) => p.pane.id)).toEqual(["b:claude", "b:shell"]);
+    expect(mosaicPanes(sessions, { a: panes("a"), b: panes("b") }, [])).toEqual([]);
+  });
+
   it("lists the running panes of active sessions, oldest session first", () => {
     const sessions = [session("b", 2), session("a", 1), session("c", 3, "saved")];
-    const result = mosaicPanes(sessions, { a: panes("a"), b: panes("b"), c: panes("c") });
+    const result = mosaicPanes(sessions, { a: panes("a"), b: panes("b"), c: panes("c") }, [
+      "a",
+      "b",
+      "c",
+    ]);
     expect(result.map((p) => p.pane.id)).toEqual(["a:claude", "a:shell", "b:claude", "b:shell"]);
   });
 
   it("skips sessions whose terminals never started", () => {
-    expect(mosaicPanes([session("a", 1)], {})).toEqual([]);
+    expect(mosaicPanes([session("a", 1)], {}, ["a"])).toEqual([]);
   });
 });
 
@@ -70,7 +81,7 @@ describe("MosaicPage", () => {
     useSessionsStore.setState({
       sessions: [session("a", 1), session("b", 2), session("d", 3)],
       selectedId: null,
-      openTabs: [],
+      openTabs: ["a", "b", "d"],
       mosaic: true,
     });
     useTerminalsStore.setState({ bySession: { a: panes("a"), b: panes("b") } });
@@ -82,9 +93,17 @@ describe("MosaicPage", () => {
       screen.getByRole("heading", { level: 1, name: "Todas — Mosaico de terminais" }),
     ).toBeInTheDocument();
     expect(screen.getByText("4 / 10 panes recomendados")).toBeInTheDocument();
-    expect(await screen.findByRole("region", { name: "sessão a · claude" })).toBeInTheDocument();
-    expect(screen.getByRole("region", { name: "sessão b · shell (git)" })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("region", { name: "sessão a · Claude Code" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "sessão b · Shell (Worktree)" })).toBeInTheDocument();
     expect(screen.getAllByText("⎇ feat/a")).toHaveLength(2);
+  });
+
+  it("drops the terminals of a closed tab from the mosaic", () => {
+    useSessionsStore.setState({ openTabs: ["b", "d"] });
+    render(<MosaicPage />);
+    expect(screen.getByText("2 / 10 panes recomendados")).toBeInTheDocument();
   });
 
   it("tells how many active sessions have no terminal open yet", () => {
@@ -96,7 +115,10 @@ describe("MosaicPage", () => {
 
   it("warns when there are more panes than recommended", () => {
     const many = Array.from({ length: RECOMMENDED_PANES / 2 + 1 }, (_, i) => `s${i}`);
-    useSessionsStore.setState({ sessions: many.map((id, i) => session(id, i)) });
+    useSessionsStore.setState({
+      sessions: many.map((id, i) => session(id, i)),
+      openTabs: many,
+    });
     useTerminalsStore.setState({
       bySession: Object.fromEntries(many.map((id) => [id, panes(id)])),
     });

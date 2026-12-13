@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useTerminalsStore } from "@/features/terminals/terminals.store";
 import { worktreePath } from "@/lib/store";
 import { claudeCommand } from "./claudeCommand";
+import "./recordConversations";
 import { useSessionsStore } from "./sessions.store";
 
 /** Where the session's worktree is (derived by the backend), or null until it answers. */

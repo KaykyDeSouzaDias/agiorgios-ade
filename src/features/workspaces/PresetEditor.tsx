@@ -1,5 +1,6 @@
 import { Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Tooltip } from "@/components/ui/tooltip";
 import { Field } from "@/components/ui/field";
 import { t } from "@/lib/i18n";
 
@@ -25,13 +26,15 @@ export function PresetEditor({ preset, onChange, onRemove }: PresetEditorProps) 
           <span className="text-nav">{preset.name}</span>
           <span className="truncate text-mono text-fog">{preset.path}</span>
         </div>
-        <Button
-          variant="chrome"
-          aria-label={t("workspaces.new.removePreset", { name: preset.name })}
-          onClick={onRemove}
-        >
-          <Trash2 aria-hidden="true" size={16} />
-        </Button>
+        <Tooltip content={t("workspaces.new.removePreset", { name: preset.name })}>
+          <Button
+            variant="chrome"
+            aria-label={t("workspaces.new.removePreset", { name: preset.name })}
+            onClick={onRemove}
+          >
+            <Trash2 aria-hidden="true" size={16} />
+          </Button>
+        </Tooltip>
       </div>
       <Field
         mono

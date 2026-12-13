@@ -46,6 +46,12 @@ describe("WorkspaceHome", () => {
     expect(screen.getByRole("button", { name: "Nova sessão" })).toBeEnabled();
   });
 
+  it("opens the edit dialog from the Editar workspace button in the header", () => {
+    render(<WorkspaceHome workspace={workspace} />);
+    fireEvent.click(screen.getByRole("button", { name: "Editar workspace" }));
+    expect(useModalStore.getState().modal).toEqual({ kind: "editWorkspace", id: "w1" });
+  });
+
   it("opens the New session dialog from the header and from a repo card", () => {
     render(<WorkspaceHome workspace={workspace} />);
     fireEvent.click(screen.getByRole("button", { name: "Nova sessão" }));

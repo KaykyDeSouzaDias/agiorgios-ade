@@ -1,5 +1,6 @@
+import * as Dialog from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
-import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { Button } from "./button";
@@ -16,7 +17,10 @@ interface ModalProps {
   widthClass?: string;
 }
 
-/** Centered dialog over a dimmed window. Escape closes it; focus moves in and returns on close. */
+/**
+ * Centered dialog over a dimmed window (warm surface, Steel Border), on Radix's dialog: focus is trapped
+ * and returned, Escape closes, and the page behind is inert. An `alert` ignores clicks outside.
+ */
 export function Modal({
   title,
   description,
@@ -26,73 +30,59 @@ export function Modal({
   footer,
   widthClass = "max-w-2xl",
 }: ModalProps) {
-  const titleId = useId();
-  const bodyId = useId();
-  const box = useRef<HTMLDivElement>(null);
-  const onCloseRef = useRef(onClose);
   const alert = variant === "alert";
-
-  useEffect(() => {
-    onCloseRef.current = onClose;
-  }, [onClose]);
-
-  useEffect(() => {
-    const previous = document.activeElement;
-    box.current?.focus();
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onCloseRef.current();
-    };
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      if (previous instanceof HTMLElement) previous.focus();
-    };
-  }, []);
-
+  /** Radix returns focus only to a Trigger; this dialog has none, so it remembers who opened it. */
+  const [opener] = useState(() => document.activeElement);
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-void/70 p-3"
-      onMouseDown={(event) => {
-        if (!alert && event.target === event.currentTarget) onClose();
-      }}
-    >
-      <div
-        ref={box}
-        tabIndex={-1}
-        role={alert ? "alertdialog" : "dialog"}
-        aria-modal="true"
-        aria-labelledby={titleId}
-        aria-describedby={description ? bodyId : undefined}
-        className={cn(
-          "w-full rounded-card border bg-surface p-3 text-ink shadow-raised outline-none",
-          alert ? "border-signal" : "border-edge-strong",
-          widthClass,
-        )}
-      >
-        <header className="mb-2 flex items-start justify-between gap-2">
-          <div className="flex flex-col gap-0.5">
-            <h1 id={titleId} className="text-feature">
-              {title}
-            </h1>
-            {description && (
-              <div id={bodyId} className="text-body text-fog text-pretty">
-                {description}
-              </div>
+    <Dialog.Root open onOpenChange={(open) => !open && onClose()}>
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-void/70 backdrop-blur-sm" />
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto p-3"
+          onMouseDown={(event) => {
+            if (!alert && event.target === event.currentTarget) onClose();
+          }}
+        >
+          <Dialog.Content
+            role={alert ? "alertdialog" : "dialog"}
+            {...(description ? {} : { "aria-describedby": undefined })}
+            onInteractOutside={(event) => event.preventDefault()}
+            onCloseAutoFocus={(event) => {
+              event.preventDefault();
+              if (opener instanceof HTMLElement) opener.focus();
+            }}
+            className={cn(
+              "w-full rounded-card border bg-surface p-3 text-ink shadow-raised outline-none",
+              alert ? "border-primary" : "border-edge-strong",
+              widthClass,
             )}
-          </div>
-          {!alert && (
-            <Button variant="icon" aria-label={t("ui.modal.close")} onClick={onClose}>
-              <X aria-hidden="true" size={16} />
-            </Button>
-          )}
-        </header>
-        {children}
-        {footer && (
-          <footer className="mt-2 flex items-center justify-end gap-1 border-t border-edge pt-2">
-            {footer}
-          </footer>
-        )}
-      </div>
-    </div>
+          >
+            <header className="mb-2 flex items-start justify-between gap-2 border-b border-edge pb-1.5">
+              <div className="flex flex-col gap-0.5">
+                <Dialog.Title className="text-subheading">{title}</Dialog.Title>
+                {description && (
+                  <Dialog.Description asChild>
+                    <div className="text-caption text-fog text-pretty">{description}</div>
+                  </Dialog.Description>
+                )}
+              </div>
+              {!alert && (
+                <Dialog.Close asChild>
+                  <Button variant="icon" aria-label={t("ui.modal.close")}>
+                    <X aria-hidden="true" size={16} />
+                  </Button>
+                </Dialog.Close>
+              )}
+            </header>
+            {children}
+            {footer && (
+              <footer className="mt-2 flex items-center justify-end gap-1 border-t border-edge pt-2">
+                {footer}
+              </footer>
+            )}
+          </Dialog.Content>
+        </div>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }

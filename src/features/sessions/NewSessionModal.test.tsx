@@ -53,7 +53,7 @@ function setUp(onClose = vi.fn(), initialRepo?: string) {
 }
 
 async function ready() {
-  await waitFor(() => expect(screen.getByLabelText("Branch base")).toHaveValue("main"));
+  await waitFor(() => expect(screen.getByLabelText("Branch base")).toHaveTextContent("main"));
 }
 
 describe("NewSessionModal", () => {
@@ -68,7 +68,7 @@ describe("NewSessionModal", () => {
 
   it("starts on the first preset, defaults the base to the branch the repo is on", async () => {
     setUp();
-    expect(screen.getByLabelText("Repositório")).toHaveValue(API);
+    expect(screen.getByLabelText("Repositório")).toHaveTextContent(API);
     await ready();
     expect(api.gitBranches).toHaveBeenCalledWith(API);
     expect(screen.getByRole("button", { name: "Criar sessão" })).toBeDisabled();
@@ -127,7 +127,8 @@ describe("NewSessionModal", () => {
     setUp();
     await ready();
     fireEvent.click(screen.getByRole("radio", { name: "Branch existente" }));
-    fireEvent.change(screen.getByLabelText("Branch"), { target: { value: "develop" } });
+    fireEvent.keyDown(screen.getByLabelText("Branch"), { key: "Enter" });
+    fireEvent.click(await screen.findByRole("option", { name: "develop" }));
     fireEvent.click(screen.getByRole("button", { name: "Criar sessão" }));
     await waitFor(() => expect(api.openSession).toHaveBeenCalled());
     expect(api.openSession.mock.calls[0]?.[0]).toMatchObject({
@@ -172,7 +173,9 @@ describe("NewSessionModal", () => {
     const onClose = setUp();
     await ready();
     fireEvent.click(screen.getByRole("button", { name: "Outra pasta…" }));
-    await waitFor(() => expect(screen.getByLabelText("Repositório")).toHaveValue("D:\\work\\web"));
+    await waitFor(() =>
+      expect(screen.getByLabelText("Repositório")).toHaveTextContent("D:\\work\\web"),
+    );
     fireEvent.click(screen.getByRole("checkbox", { name: /Salvar esta pasta como preset/ }));
     await ready();
     fireEvent.change(screen.getByLabelText("Nome da branch"), { target: { value: "feat/x" } });
@@ -189,7 +192,7 @@ describe("NewSessionModal", () => {
 
   it("starts on the preset the user came from", () => {
     setUp(vi.fn(), "D:\\other");
-    expect(screen.getByLabelText("Repositório")).toHaveValue("D:\\other");
+    expect(screen.getByLabelText("Repositório")).toHaveTextContent("D:\\other");
   });
 
   it("says when the folder is not a git repo", async () => {

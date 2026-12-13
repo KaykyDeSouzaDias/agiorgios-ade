@@ -1,33 +1,33 @@
-import { useId, type InputHTMLAttributes, type ReactNode } from "react";
-import { cn } from "@/lib/utils";
+import * as Label from "@radix-ui/react-label";
+import { useId, type ComponentProps, type ReactNode } from "react";
+import { Input } from "./input";
 
-interface FieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "id"> {
+interface FieldProps extends Omit<ComponentProps<typeof Input>, "id"> {
   label: ReactNode;
-  /** Names the field in monospace: paths, branches, commands. */
-  mono?: boolean;
-  /** Red border and `aria-invalid`, for a field the validation rejected. */
-  invalid?: boolean;
+  /** Shown under the input in red when `invalid`. */
+  error?: ReactNode;
 }
 
-/** A labelled text input on the `canvas` surface, 32px high, `rounded-card`. */
-export function Field({ label, mono, invalid, className, ...props }: FieldProps) {
+/** A labelled `Input` (Radix label, so a click on the text focuses the input). */
+export function Field({ label, error, invalid, ...props }: FieldProps) {
   const id = useId();
+  const errorId = useId();
   return (
     <div className="flex flex-col gap-0.5">
-      <label htmlFor={id} className="text-nav">
+      <Label.Root htmlFor={id} className="text-nav">
         {label}
-      </label>
-      <input
+      </Label.Root>
+      <Input
         id={id}
-        aria-invalid={invalid || undefined}
-        className={cn(
-          "h-4 w-full rounded-card border bg-canvas px-1.5 text-ink placeholder:text-fog read-only:text-fog",
-          mono ? "text-mono" : "text-nav",
-          invalid ? "border-signal" : "border-edge focus:border-edge-strong",
-          className,
-        )}
+        invalid={invalid || Boolean(error)}
+        aria-describedby={error ? errorId : undefined}
         {...props}
       />
+      {error && (
+        <p id={errorId} className="text-caption text-danger-soft">
+          {error}
+        </p>
+      )}
     </div>
   );
 }

@@ -10,7 +10,20 @@ export interface PaneSpec {
   cwd: string;
   /** Typed into the shell once it is up (for example `claude --resume <id>`). */
   startup?: string;
+  /** Called with the id of a Claude Code conversation seen in the output (`--resume <id>` or `--session-id <id>`). */
+  onConversation?: (id: string) => void;
 }
+
+const CONVERSATION =
+  /--(?:resume|session-id)[ \t]+([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/gi;
+
+/** Finds conversation ids in a chunk of terminal output, joined to the tail kept from the previous one. */
+export function findConversations(text: string): string[] {
+  return [...text.matchAll(CONVERSATION)].map((m) => (m[1] ?? "").toLowerCase());
+}
+
+/** Enough of the previous chunk to catch an id that arrives split in two (flag + space + 36 chars). */
+const TAIL = 60;
 
 interface Entry {
   term: Terminal;
@@ -39,7 +52,14 @@ async function start(entry: Entry, spec: PaneSpec): Promise<void> {
     return;
   }
   entry.ptyId = id;
-  entry.unlisten = await onPtyData(id, (data) => term.write(data));
+  let tail = "";
+  entry.unlisten = await onPtyData(id, (data) => {
+    term.write(data);
+    if (!spec.onConversation) return;
+    const text = tail + data;
+    tail = text.slice(-TAIL);
+    findConversations(text).forEach(spec.onConversation);
+  });
   term.onData((data) => void writePty(id, data));
   term.onResize((size) => void resizePty(id, size.cols, size.rows));
   // The pane is usually fitted while the PTY is still starting, and that resize has nobody to hear

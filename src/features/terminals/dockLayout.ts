@@ -8,12 +8,23 @@ export interface DockApi {
     id: string;
     component: string;
     title: string;
-    params: { paneId: string; subtitle?: string; badge?: string; closable?: boolean };
+    params: PaneParams;
     position?: { referencePanel: string; direction: "below" | "right" };
   }) => unknown;
   removePanel: (panel: IDockviewPanel) => void;
   fromJSON: (layout: SerializedDockview) => void;
   clear: () => void;
+}
+
+/** What a terminal card's header shows besides its title. */
+interface PaneParams {
+  paneId: string;
+  subtitle?: string;
+  /** "PTY #1", on the right of the header. */
+  badge?: string;
+  /** "--resume <id>", beside the title. */
+  resume?: string;
+  closable?: boolean;
 }
 
 export interface DockPane {
@@ -23,6 +34,8 @@ export interface DockPane {
   subtitle?: string;
   /** Small mono text on the right of the card header ("PTY #1"). */
   badge?: string;
+  /** The Claude Code conversation in this terminal, shown as `--resume <id>` beside the title. */
+  resume?: string;
   /** Shows a close button on the card header. */
   closable?: boolean;
 }
@@ -58,6 +71,16 @@ function position(panes: DockPane[], index: number, columns: number) {
   };
 }
 
+function paramsOf(pane: DockPane): PaneParams {
+  return {
+    paneId: pane.id,
+    subtitle: pane.subtitle,
+    badge: pane.badge,
+    resume: pane.resume,
+    closable: pane.closable,
+  };
+}
+
 /**
  * Makes the dock hold exactly these panes: a pane that is gone closes its panel, a new one is placed
  * by the default grid. Panels already there keep their place.
@@ -67,17 +90,16 @@ export function syncPanes(api: DockApi, panes: DockPane[], columns: number): voi
   api.panels.filter((panel) => !wanted.has(panel.id)).forEach((panel) => api.removePanel(panel));
   const present = new Set(api.panels.map((p) => p.id));
   panes.forEach((pane, index) => {
-    if (present.has(pane.id)) return;
+    if (present.has(pane.id)) {
+      // A title or conversation that arrived after the panel was made.
+      api.panels.find((p) => p.id === pane.id)?.api.updateParameters(paramsOf(pane));
+      return;
+    }
     api.addPanel({
       id: pane.id,
       component: "terminal",
       title: pane.title,
-      params: {
-        paneId: pane.id,
-        subtitle: pane.subtitle,
-        badge: pane.badge,
-        closable: pane.closable,
-      },
+      params: paramsOf(pane),
       position: position(panes, index, columns),
     });
   });

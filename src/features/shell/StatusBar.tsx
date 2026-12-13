@@ -10,9 +10,9 @@ export function StatusBar() {
   return (
     <Panel
       as="footer"
-      tone="surface"
+      tone="canvas"
       flush
-      className="flex items-center justify-between gap-2 border-t border-edge px-2 py-1"
+      className="flex items-center justify-between gap-2 px-2 py-0.5"
     >
       <div className="flex items-center gap-1">
         <span aria-hidden="true" className="size-1 rounded-pill bg-ok" />

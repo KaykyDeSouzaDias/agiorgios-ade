@@ -21,8 +21,13 @@ describe("terminals store", () => {
       id: "s1:claude",
       cwd: "C:/wt",
       startup: "claude --resume x",
+      onConversation: expect.any(Function) as unknown,
     });
-    expect(registry.openPane).toHaveBeenCalledWith({ id: "s1:shell", cwd: "C:/wt" });
+    expect(registry.openPane).toHaveBeenCalledWith({
+      id: "s1:shell",
+      cwd: "C:/wt",
+      onConversation: expect.any(Function) as unknown,
+    });
     expect(useTerminalsStore.getState().bySession.s1?.map((p) => p.kind)).toEqual([
       "claude",
       "shell",
@@ -54,7 +59,11 @@ describe("terminals store", () => {
     expect(panes.map((p) => p.kind)).toEqual(["claude", "shell", "extra", "extra"]);
     expect(panes[2]?.place).toBe("repo");
     expect(new Set(panes.map((p) => p.id)).size).toBe(4);
-    expect(registry.openPane).toHaveBeenCalledWith({ id: panes[2]?.id, cwd: "C:/repo" });
+    expect(registry.openPane).toHaveBeenCalledWith({
+      id: panes[2]?.id,
+      cwd: "C:/repo",
+      onConversation: expect.any(Function) as unknown,
+    });
 
     closeOne("s1", panes[2]?.id ?? "");
     closeOne("s1", "unknown");
@@ -64,6 +73,25 @@ describe("terminals store", () => {
       panes[0]?.id,
       panes[1]?.id,
       panes[3]?.id,
+    ]);
+  });
+
+  it("remembers the conversation a pane reports, in any terminal", () => {
+    const { start, addExtra, setResume } = useTerminalsStore.getState();
+    start("s1", "C:/wt", "c");
+    addExtra("s1", "C:/repo", "repo");
+    const extra = useTerminalsStore.getState().bySession.s1?.[2]?.id ?? "";
+    setResume("s1", extra, "9efa0b12-0000-4000-8000-000000000001");
+    setResume("s1", "unknown", "x");
+    const specs = registry.openPane.mock.calls as unknown as [
+      { id: string; onConversation: (id: string) => void },
+    ][];
+    specs.find(([spec]) => spec.id === "s1:claude")?.[0].onConversation("abc-from-output");
+    const panes = useTerminalsStore.getState().bySession.s1 ?? [];
+    expect(panes.map((p) => p.resume)).toEqual([
+      "abc-from-output",
+      undefined,
+      "9efa0b12-0000-4000-8000-000000000001",
     ]);
   });
 

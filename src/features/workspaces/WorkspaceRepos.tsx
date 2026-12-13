@@ -32,7 +32,7 @@ export function WorkspaceRepos({ workspace }: { workspace: Workspace }) {
               </span>
               <Button
                 variant="ghost"
-                className="h-auto shrink-0 px-0 text-signal"
+                className="h-auto shrink-0 px-0 text-signal hover:bg-transparent hover:underline"
                 onClick={() =>
                   openModal({ kind: "newSession", workspaceId: workspace.id, repo: preset.path })
                 }

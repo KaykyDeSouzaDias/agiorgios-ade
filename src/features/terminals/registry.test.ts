@@ -63,7 +63,7 @@ class FakeObserver {
 }
 vi.stubGlobal("ResizeObserver", FakeObserver);
 
-import { attachPane, closePane, openPane } from "./registry";
+import { attachPane, closePane, findConversations, openPane } from "./registry";
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 const sized = (el: HTMLElement) => {
@@ -195,5 +195,14 @@ describe("terminal registry", () => {
     await flush();
     expect(pty.killPty).toHaveBeenCalledWith("late");
     expect(pty.onPtyData).not.toHaveBeenCalled();
+  });
+});
+
+describe("findConversations", () => {
+  it("finds the ids Claude Code prints or is started with", () => {
+    const id = "9efa0b12-0000-4000-8000-00000000000a";
+    expect(findConversations(`claude --resume ${id}\r\n`)).toEqual([id]);
+    expect(findConversations(`claude --session-id ${id.toUpperCase()}`)).toEqual([id]);
+    expect(findConversations("claude --resume nothing")).toEqual([]);
   });
 });

@@ -21,7 +21,7 @@ export function RuleField({ value, onChange }: RuleFieldProps) {
             key={rule}
             className={cn(
               "flex cursor-pointer items-center gap-1.5 rounded-card border bg-canvas p-2",
-              value === rule ? "border-signal" : "border-edge",
+              value === rule ? "border-primary" : "border-edge",
             )}
           >
             <input

@@ -4,7 +4,7 @@
 
 - **Tauri 2** — Rust backend, WebView2 on Windows. Anything that touches the OS lives in Rust.
 - **React + TypeScript** (strict) — UI only; talks to Rust through typed Tauri commands/events.
-- **Tailwind CSS + shadcn/ui** — styling and components.
+- **Tailwind CSS + Radix UI** — styling, and our own components over Radix primitives ([ADR 0013](adr/0013-radix-component-catalogue.md)).
 - **Zustand** — client state, one store slice per context (see [[conventions]]).
 - **xterm.js** — terminal rendering. **`portable-pty`** (ConPTY on Windows) — the real PTYs, in Rust.
 - **CodeMirror 6** — only when a code viewer is added (post-MVP), loaded on demand.
@@ -15,7 +15,7 @@
 ```
 src/                    # React app
   features/<context>/   # one folder per context in CONTEXT-MAP.md (components, store slice, hooks)
-  components/ui/        # shadcn/ui primitives
+  components/ui/        # the component catalogue (Radix skins); always use it
   lib/                  # typed wrappers over Tauri commands, small pure helpers
 src-tauri/
   src/

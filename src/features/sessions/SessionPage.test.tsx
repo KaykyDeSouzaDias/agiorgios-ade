@@ -63,6 +63,13 @@ const session: Session = {
 };
 const WT = "C:/data/wt/work/api-feat-rate";
 
+// Radix opens its menu on pointer down, as a real click does.
+async function openMenu() {
+  const arrow = screen.getByRole("button", { name: "Escolher onde abrir o novo terminal" });
+  fireEvent.pointerDown(arrow, { button: 0, ctrlKey: false });
+  await screen.findByRole("menu");
+}
+
 describe("SessionPage", () => {
   beforeEach(() => {
     Object.values(api).forEach((m) => m.mockReset());
@@ -76,7 +83,7 @@ describe("SessionPage", () => {
     render(<SessionPage session={session} />);
     expect(screen.getByRole("heading", { level: 1, name: "Rate limit" })).toBeInTheDocument();
     expect(screen.getByText("Ativa")).toBeInTheDocument();
-    expect(await screen.findByText(WT, { selector: "p" })).toBeInTheDocument();
+    expect(await screen.findByText(WT, { selector: "span" })).toBeInTheDocument();
     expect(screen.getByText("⎇ feat/rate")).toBeInTheDocument();
     expect(screen.getByText("api")).toBeInTheDocument();
     await waitFor(() =>
@@ -95,8 +102,8 @@ describe("SessionPage", () => {
     });
     render(<SessionPage session={session} />);
     expect(await screen.findByRole("region", { name: "Claude Code" })).toBeInTheDocument();
-    expect(screen.getByRole("region", { name: "Terminal de git" })).toBeInTheDocument();
-    await screen.findByText(WT, { selector: "p" });
+    expect(screen.getByRole("region", { name: "Shell (Worktree)" })).toBeInTheDocument();
+    await screen.findByText(WT, { selector: "span" });
     expect(api.start).not.toHaveBeenCalled(); // already running in this run of the app
   });
 
@@ -107,30 +114,36 @@ describe("SessionPage", () => {
       addExtra,
     });
     render(<SessionPage session={session} />);
-    await screen.findByText(WT, { selector: "p" });
-    fireEvent.click(screen.getByRole("button", { name: /Terminal na worktree/ }));
-    fireEvent.click(screen.getByRole("button", { name: /Terminal no repositório/ }));
+    await screen.findByText(WT, { selector: "span" });
+    expect(screen.queryByRole("menu")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Novo terminal" }));
     expect(addExtra).toHaveBeenNthCalledWith(1, "s1", WT, "worktree");
+    await openMenu();
+    fireEvent.click(await screen.findByRole("menuitem", { name: /Terminal no repositório/ }));
     expect(addExtra).toHaveBeenNthCalledWith(2, "s1", session.repo, "repo");
+    expect(screen.queryByRole("menu")).toBeNull();
+    await openMenu();
+    fireEvent.click(await screen.findByRole("menuitem", { name: /Terminal na worktree/ }));
+    expect(addExtra).toHaveBeenNthCalledWith(3, "s1", WT, "worktree");
   });
 
-  it("starts with the diff closed, and shows and hides it", async () => {
+  it("starts on the Terminais tab and switches to Alterações and back", async () => {
     render(<SessionPage session={session} />);
-    await screen.findByText(WT, { selector: "p" });
+    await screen.findByText(WT, { selector: "span" });
     expect(screen.queryByRole("complementary", { name: "Alterações não commitadas" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Mostrar diff" }));
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "Alterações" }));
     expect(
       screen.getByRole("complementary", { name: "Alterações não commitadas" }),
     ).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Esconder diff" }));
+    fireEvent.mouseDown(screen.getByRole("tab", { name: /^Terminais/ }));
     expect(screen.queryByRole("complementary", { name: "Alterações não commitadas" })).toBeNull();
   });
 
   it("opens the worktree in VS Code and explains the two ways it can fail", async () => {
     api.openInVscode.mockResolvedValueOnce(null);
     render(<SessionPage session={session} />);
-    await screen.findByText(WT, { selector: "p" });
-    fireEvent.click(screen.getByRole("button", { name: "Mostrar diff" }));
+    await screen.findByText(WT, { selector: "span" });
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "Alterações" }));
     fireEvent.click(screen.getByRole("button", { name: "Abrir no VS Code →" }));
     await waitFor(() => expect(api.openInVscode).toHaveBeenCalledWith("s1"));
     expect(screen.queryByRole("alert")).toBeNull();
@@ -155,7 +168,8 @@ describe("SessionPage", () => {
     render(<SessionPage session={{ ...session, status: "saved" }} />);
     expect(screen.getByText("Guardada")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Retomar sessão" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Guardar sessão" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Guardar sessão" })).toBeNull();
+    expect(screen.queryByRole("tablist", { name: "Visões da sessão" })).toBeNull();
     await waitFor(() => expect(api.worktreePath).toHaveBeenCalled());
     expect(api.claudeCommand).not.toHaveBeenCalled();
   });

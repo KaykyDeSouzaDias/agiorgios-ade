@@ -33,7 +33,7 @@ export function DiffPanel({
   return (
     <aside
       aria-label={t("diff.title")}
-      className="grid min-h-0 grid-rows-[auto_auto_minmax(0,1fr)] gap-1 rounded-card border border-edge bg-surface p-2"
+      className="grid h-full min-h-0 grid-rows-[auto_auto_minmax(0,1fr)] gap-1 rounded-card border border-edge bg-surface p-2"
     >
       <div className="flex items-start justify-between gap-1 border-b border-edge pb-1">
         <div className="flex flex-col">
@@ -83,7 +83,7 @@ export function DiffPanel({
           </li>
         ))}
       </ul>
-      <div className="scrollbar-minimal min-h-0 overflow-auto rounded-sm border border-edge bg-void">
+      <div className="scrollbar-minimal min-h-0 overflow-auto rounded-sm border border-edge bg-canvas">
         {failed && <p className="p-1 text-caption text-danger">{t("diff.failed")}</p>}
         {!failed && files.length === 0 && (
           <p className="p-1 text-caption text-fog">{t("diff.clean")}</p>

@@ -37,7 +37,7 @@ describe("Tag", () => {
   it("onRemove adds a remove button that fires", () => {
     const onRemove = vi.fn();
     render(<Tag onRemove={onRemove}>gamma</Tag>);
-    fireEvent.click(screen.getByRole("button", { name: "Remover" }));
+    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
     expect(onRemove).toHaveBeenCalledOnce();
   });
 });

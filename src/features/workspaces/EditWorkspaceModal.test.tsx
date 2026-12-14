@@ -33,22 +33,22 @@ describe("EditWorkspaceModal", () => {
     useWorkspacesStore.setState({ workspaces: [work], activeId: "w1", error: null });
   });
 
-  it("starts with the current values, a locked slug, and Salvar disabled until something changes", () => {
+  it("starts with the current values, a locked slug, and Save disabled until something changes", () => {
     render(<EditWorkspaceModal workspace={work} onClose={vi.fn()} />);
-    expect(screen.getByRole("dialog", { name: 'Editar "Trabalho"' })).toBeInTheDocument();
-    expect(screen.getByLabelText("Nome do workspace")).toHaveValue("Trabalho");
-    expect(screen.getByLabelText("Slug fixo")).toHaveValue("trabalho");
-    expect(screen.getByLabelText("Slug fixo")).toHaveAttribute("readonly");
-    expect(screen.getByRole("radio", { name: /Cuidadoso/ })).toBeChecked();
-    expect(screen.getByRole("button", { name: "Salvar" })).toBeDisabled();
+    expect(screen.getByRole("dialog", { name: 'Edit "Trabalho"' })).toBeInTheDocument();
+    expect(screen.getByLabelText("Workspace name")).toHaveValue("Trabalho");
+    expect(screen.getByLabelText("Fixed slug")).toHaveValue("trabalho");
+    expect(screen.getByLabelText("Fixed slug")).toHaveAttribute("readonly");
+    expect(screen.getByRole("radio", { name: /Careful/ })).toBeChecked();
+    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
   });
 
   it("sends only the changed fields and closes", async () => {
     api.updateWorkspace.mockResolvedValue({ ...work, name: "Clientes" });
     const onClose = vi.fn();
     render(<EditWorkspaceModal workspace={work} onClose={onClose} />);
-    fireEvent.change(screen.getByLabelText("Nome do workspace"), { target: { value: "Clientes" } });
-    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+    fireEvent.change(screen.getByLabelText("Workspace name"), { target: { value: "Clientes" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
     expect(api.updateWorkspace).toHaveBeenCalledWith("w1", { name: "Clientes" });
     expect(useWorkspacesStore.getState().workspaces[0]?.name).toBe("Clientes");
@@ -57,15 +57,15 @@ describe("EditWorkspaceModal", () => {
   it("changes the rule alone", async () => {
     api.updateWorkspace.mockResolvedValue({ ...work, rule: "free" });
     render(<EditWorkspaceModal workspace={work} onClose={vi.fn()} />);
-    fireEvent.click(screen.getByRole("radio", { name: /Livre/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+    fireEvent.click(screen.getByRole("radio", { name: /Free/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(api.updateWorkspace).toHaveBeenCalledWith("w1", { rule: "free" }));
   });
 
   it("does not allow an empty name", () => {
     render(<EditWorkspaceModal workspace={work} onClose={vi.fn()} />);
-    fireEvent.change(screen.getByLabelText("Nome do workspace"), { target: { value: "  " } });
-    expect(screen.getByRole("button", { name: "Salvar" })).toBeDisabled();
+    fireEvent.change(screen.getByLabelText("Workspace name"), { target: { value: "  " } });
+    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
   });
 
   it("shows the backend error and stays open", async () => {
@@ -76,9 +76,9 @@ describe("EditWorkspaceModal", () => {
     });
     const onClose = vi.fn();
     render(<EditWorkspaceModal workspace={work} onClose={onClose} />);
-    fireEvent.change(screen.getByLabelText("Nome do workspace"), { target: { value: "X" } });
-    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Valor inválido em name");
+    fireEvent.change(screen.getByLabelText("Workspace name"), { target: { value: "X" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Invalid value in name");
     expect(onClose).not.toHaveBeenCalled();
   });
 });
@@ -95,7 +95,7 @@ describe("ModalHost", () => {
 
     useModalStore.setState({ modal: { kind: "editWorkspace", id: "w1" } });
     rerender(<ModalHost />);
-    expect(screen.getByRole("dialog", { name: 'Editar "Trabalho"' })).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: 'Edit "Trabalho"' })).toBeInTheDocument();
 
     useModalStore.setState({ modal: { kind: "editWorkspace", id: "gone" } });
     rerender(<ModalHost />);
@@ -105,13 +105,13 @@ describe("ModalHost", () => {
   it("renders the new workspace dialog", () => {
     useModalStore.setState({ modal: { kind: "newWorkspace" } });
     render(<ModalHost />);
-    expect(screen.getByRole("dialog", { name: "Novo workspace" })).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "New workspace" })).toBeInTheDocument();
   });
 
   it("renders the new session dialog for a known workspace only", () => {
     useModalStore.setState({ modal: { kind: "newSession", workspaceId: "w1" } });
     const { rerender } = render(<ModalHost />);
-    expect(screen.getByRole("dialog", { name: "Nova sessão" })).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "New session" })).toBeInTheDocument();
 
     useModalStore.setState({ modal: { kind: "newSession", workspaceId: "gone" } });
     rerender(<ModalHost />);

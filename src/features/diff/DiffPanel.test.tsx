@@ -44,7 +44,7 @@ describe("DiffPanel", () => {
   it("lists the changed files and shows the first one's diff, read only", async () => {
     render(<DiffPanel worktree="C:/wt" onOpenEditor={vi.fn()} error={null} />);
     expect(await screen.findByText("src/b.ts")).toBeInTheDocument();
-    expect(screen.getByText("2 arquivos")).toBeInTheDocument();
+    expect(screen.getByText("2 files")).toBeInTheDocument();
     expect(await screen.findByText("new line")).toBeInTheDocument();
     expect(screen.getByText("old line")).toBeInTheDocument();
     expect(api.diffFile).toHaveBeenCalledWith("C:/wt", "src/a.ts", undefined);
@@ -66,33 +66,33 @@ describe("DiffPanel", () => {
   it("says the worktree is clean", async () => {
     api.diffChangedFiles.mockResolvedValue([]);
     render(<DiffPanel worktree="C:/wt" onOpenEditor={vi.fn()} error={null} />);
-    expect(await screen.findByText("Nenhuma alteração ainda.")).toBeInTheDocument();
-    expect(screen.getByText("0 arquivos")).toBeInTheDocument();
+    expect(await screen.findByText("No changes yet.")).toBeInTheDocument();
+    expect(screen.getByText("0 files")).toBeInTheDocument();
   });
 
   it("explains a binary file, an empty diff and a truncated one", async () => {
     api.diffChangedFiles.mockResolvedValue([file("logo.png", "modified", { binary: true })]);
     api.diffFile.mockResolvedValue({ path: "logo.png", diff: "", binary: true, truncated: false });
     const { unmount } = render(<DiffPanel worktree="C:/wt" onOpenEditor={vi.fn()} error={null} />);
-    expect(await screen.findByText("Arquivo binário.")).toBeInTheDocument();
+    expect(await screen.findByText("Binary file.")).toBeInTheDocument();
     unmount();
 
     api.diffChangedFiles.mockResolvedValue([file("e.txt", "modified")]);
     api.diffFile.mockResolvedValue({ path: "e.txt", diff: "", binary: false, truncated: false });
     const second = render(<DiffPanel worktree="C:/wt2" onOpenEditor={vi.fn()} error={null} />);
-    expect(await screen.findByText("Sem diferenças para mostrar.")).toBeInTheDocument();
+    expect(await screen.findByText("No differences to show.")).toBeInTheDocument();
     second.unmount();
 
     api.diffFile.mockResolvedValue({ path: "e.txt", diff: PATCH, binary: false, truncated: true });
     render(<DiffPanel worktree="C:/wt3" onOpenEditor={vi.fn()} error={null} />);
-    expect(await screen.findByText(/Diff cortado/)).toBeInTheDocument();
+    expect(await screen.findByText(/Diff cut/)).toBeInTheDocument();
   });
 
   it("reports a worktree it cannot read", async () => {
     api.diffFingerprint.mockRejectedValue({ kind: "notARepo", message: "x" });
     render(<DiffPanel worktree="C:/wt" onOpenEditor={vi.fn()} error={null} />);
     expect(
-      await screen.findByText("Não foi possível ler as alterações desta pasta."),
+      await screen.findByText("Could not read the changes of this folder."),
     ).toBeInTheDocument();
   });
 
@@ -110,6 +110,6 @@ describe("DiffPanel", () => {
     api.diffChangedFiles.mockResolvedValue([file("src/c.ts", "deleted")]);
     await act(() => vi.advanceTimersByTimeAsync(POLL_MS));
     expect(await screen.findByText("src/c.ts")).toBeInTheDocument();
-    expect(screen.getByText("1 arquivo")).toBeInTheDocument();
+    expect(screen.getByText("1 file")).toBeInTheDocument();
   });
 });

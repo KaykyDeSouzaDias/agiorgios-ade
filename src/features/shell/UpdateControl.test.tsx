@@ -5,7 +5,7 @@ import { UpdateControl } from "./UpdateControl";
 const updater = vi.hoisted(() => ({ checkForUpdate: vi.fn() }));
 vi.mock("@/lib/updater", () => updater);
 
-const check = () => fireEvent.click(screen.getByRole("button", { name: "Verificar atualizações" }));
+const check = () => fireEvent.click(screen.getByRole("button", { name: "Check for updates" }));
 
 describe("UpdateControl", () => {
   beforeEach(() => {
@@ -21,14 +21,14 @@ describe("UpdateControl", () => {
     updater.checkForUpdate.mockResolvedValue(null);
     render(<UpdateControl />);
     check();
-    expect(await screen.findByRole("status")).toHaveTextContent("mais recente");
+    expect(await screen.findByRole("status")).toHaveTextContent("latest version");
   });
 
   it("reports a failed check", async () => {
     updater.checkForUpdate.mockRejectedValue(new Error("offline"));
     render(<UpdateControl />);
     check();
-    expect(await screen.findByRole("status")).toHaveTextContent("Não foi possível");
+    expect(await screen.findByRole("status")).toHaveTextContent("Could not check");
   });
 
   it("asks before installing, warning that terminals close", async () => {
@@ -38,10 +38,10 @@ describe("UpdateControl", () => {
     check();
     const dialog = await screen.findByRole("alertdialog");
     expect(dialog).toHaveTextContent("0.2.0");
-    expect(dialog).toHaveTextContent("fecha o Agiorgios");
+    expect(dialog).toHaveTextContent("closes Agiorgios");
     expect(dialog).toHaveTextContent("Fixes");
     expect(install).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Instalar e reiniciar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Install and restart" }));
     expect(install).toHaveBeenCalledOnce();
   });
 
@@ -51,7 +51,7 @@ describe("UpdateControl", () => {
     render(<UpdateControl />);
     check();
     await screen.findByRole("alertdialog");
-    fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(screen.queryByRole("alertdialog")).toBeNull();
     expect(install).not.toHaveBeenCalled();
   });
@@ -62,7 +62,7 @@ describe("UpdateControl", () => {
     render(<UpdateControl />);
     check();
     await screen.findByRole("alertdialog");
-    fireEvent.click(screen.getByRole("button", { name: "Instalar e reiniciar" }));
-    expect(await screen.findByRole("status")).toHaveTextContent("Não foi possível");
+    fireEvent.click(screen.getByRole("button", { name: "Install and restart" }));
+    expect(await screen.findByRole("status")).toHaveTextContent("Could not check");
   });
 });

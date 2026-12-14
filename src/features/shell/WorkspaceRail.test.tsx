@@ -31,17 +31,17 @@ describe("WorkspaceRail", () => {
 
   it("opens the New session dialog for the open workspace, and is off with none open", () => {
     const { unmount } = render(<WorkspaceRail />);
-    fireEvent.click(screen.getByRole("button", { name: "Nova sessão" }));
+    fireEvent.click(screen.getByRole("button", { name: "New session" }));
     expect(useModalStore.getState().modal).toEqual({ kind: "newSession", workspaceId: "a" });
     unmount();
     useWorkspacesStore.setState({ activeId: null });
     render(<WorkspaceRail />);
-    expect(screen.getByRole("button", { name: "Nova sessão" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "New session" })).toBeDisabled();
   });
 
-  it("opens the cleanup dialog from Limpeza de pastas", () => {
+  it("opens the cleanup dialog from Folder cleanup", () => {
     render(<WorkspaceRail />);
-    fireEvent.click(screen.getByRole("button", { name: "Limpeza de pastas" }));
+    fireEvent.click(screen.getByRole("button", { name: "Folder cleanup" }));
     expect(useModalStore.getState().modal).toEqual({ kind: "cleanup" });
   });
 
@@ -52,14 +52,14 @@ describe("WorkspaceRail", () => {
       "page",
     );
     expect(screen.getByRole("button", { name: /^Pessoal/ })).not.toHaveAttribute("aria-current");
-    expect(screen.getByRole("button", { name: "Início" })).not.toHaveAttribute("aria-current");
+    expect(screen.getByRole("button", { name: "Home" })).not.toHaveAttribute("aria-current");
   });
 
   it("switches workspace and goes home", () => {
     render(<WorkspaceRail />);
     fireEvent.click(screen.getByRole("button", { name: /^Pessoal/ }));
     expect(useWorkspacesStore.getState().activeId).toBe("b");
-    fireEvent.click(screen.getByRole("button", { name: "Início" }));
+    fireEvent.click(screen.getByRole("button", { name: "Home" }));
     expect(useWorkspacesStore.getState().activeId).toBeNull();
   });
 
@@ -67,13 +67,13 @@ describe("WorkspaceRail", () => {
     render(<WorkspaceRail />);
     expect(screen.queryByRole("button", { name: /^Editar/ })).toBeNull();
     expect(fireEvent.contextMenu(screen.getByRole("button", { name: /^Pessoal/ }))).toBe(false);
-    fireEvent.click(await screen.findByRole("menuitem", { name: "Editar Pessoal" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Edit Pessoal" }));
     expect(useModalStore.getState().modal).toEqual({ kind: "editWorkspace", id: "b" });
   });
 
   it("opens the new workspace dialog from the plus button", () => {
     render(<WorkspaceRail />);
-    fireEvent.click(screen.getByRole("button", { name: "Novo workspace" }));
+    fireEvent.click(screen.getByRole("button", { name: "New workspace" }));
     expect(useModalStore.getState().modal).toEqual({ kind: "newWorkspace" });
   });
 });
@@ -82,14 +82,14 @@ describe("WorkspaceRail collapsed", () => {
   it("keeps every action as an icon with its name in aria-label, and hides the session list and pencil", () => {
     useWorkspacesStore.setState({ workspaces: [ws("a", "Trabalho")], activeId: "a" });
     render(<WorkspaceRail collapsed />);
-    expect(screen.getByRole("button", { name: "Início" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Home" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Trabalho" })).toHaveAttribute(
       "aria-current",
       "page",
     );
-    expect(screen.getByRole("button", { name: "Nova sessão" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Limpeza de pastas" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Editar Trabalho" })).toBeNull();
+    expect(screen.getByRole("button", { name: "New session" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Folder cleanup" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Edit Trabalho" })).toBeNull();
     expect(screen.queryByText("Workspaces")).toBeNull();
   });
 });
@@ -98,7 +98,7 @@ describe("TitleBar workspace label", () => {
   it("names the active workspace with its rule, and nothing at home", () => {
     useWorkspacesStore.setState({ workspaces: [ws("a", "Trabalho")], activeId: "a" });
     const { unmount } = render(<TitleBar />);
-    expect(screen.getByRole("banner")).toHaveTextContent("Agiorgios· Trabalho (Cuidadoso)");
+    expect(screen.getByRole("banner")).toHaveTextContent("Agiorgios· Trabalho (Careful)");
     unmount();
     useWorkspacesStore.setState({ activeId: null });
     render(<TitleBar />);

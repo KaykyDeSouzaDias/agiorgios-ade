@@ -42,23 +42,23 @@ describe("WorkspaceHome", () => {
   it("introduces an empty workspace: name, rule, zero open sessions and the call to start", () => {
     render(<WorkspaceHome workspace={workspace} />);
     expect(screen.getByRole("heading", { level: 1, name: "Trabalho" })).toBeInTheDocument();
-    expect(screen.getByText("Cuidadoso")).toBeInTheDocument();
-    expect(screen.getByText("0 sessões abertas")).toBeInTheDocument();
-    expect(screen.getByText(/Nenhuma sessão ativa neste workspace no momento/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Nova sessão" })).toBeEnabled();
+    expect(screen.getByText("Careful")).toBeInTheDocument();
+    expect(screen.getByText("0 open sessions")).toBeInTheDocument();
+    expect(screen.getByText(/No active session in this workspace right now/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "New session" })).toBeEnabled();
   });
 
-  it("opens the edit dialog from the Editar workspace button in the header", () => {
+  it("opens the edit dialog from the Edit workspace button in the header", () => {
     render(<WorkspaceHome workspace={workspace} />);
-    fireEvent.click(screen.getByRole("button", { name: "Editar workspace" }));
+    fireEvent.click(screen.getByRole("button", { name: "Edit workspace" }));
     expect(useModalStore.getState().modal).toEqual({ kind: "editWorkspace", id: "w1" });
   });
 
   it("opens the New session dialog from the header and from a repo card", () => {
     render(<WorkspaceHome workspace={workspace} />);
-    fireEvent.click(screen.getByRole("button", { name: "Nova sessão" }));
+    fireEvent.click(screen.getByRole("button", { name: "New session" }));
     expect(useModalStore.getState().modal).toEqual({ kind: "newSession", workspaceId: "w1" });
-    fireEvent.click(screen.getAllByRole("button", { name: "Abrir sessão →" })[1] as HTMLElement);
+    fireEvent.click(screen.getAllByRole("button", { name: "Open session →" })[1] as HTMLElement);
     expect(useModalStore.getState().modal).toEqual({
       kind: "newSession",
       workspaceId: "w1",
@@ -69,22 +69,22 @@ describe("WorkspaceHome", () => {
   it("counts real sessions, singular and plural", () => {
     useSessionsStore.setState({ sessions: [session("a", "active")] });
     const { unmount } = render(<WorkspaceHome workspace={workspace} />);
-    expect(screen.getByText("1 sessão aberta")).toBeInTheDocument();
-    expect(screen.getByText("1 ativas · 0 guardadas neste workspace.")).toBeInTheDocument();
+    expect(screen.getByText("1 open session")).toBeInTheDocument();
+    expect(screen.getByText("1 active · 0 saved in this workspace.")).toBeInTheDocument();
     unmount();
 
     useSessionsStore.setState({
       sessions: [session("a", "active"), session("b", "active"), session("c", "saved")],
     });
     render(<WorkspaceHome workspace={workspace} />);
-    expect(screen.getByText("2 sessões abertas")).toBeInTheDocument();
-    expect(screen.getByText("2 ativas · 1 guardadas neste workspace.")).toBeInTheDocument();
+    expect(screen.getByText("2 open sessions")).toBeInTheDocument();
+    expect(screen.getByText("2 active · 1 saved in this workspace.")).toBeInTheDocument();
   });
 
   it("shows a dash on the cards that have no data source yet, and 0 MB with no active worktree", () => {
     render(<WorkspaceHome workspace={workspace} />);
-    expect(screen.getByText("Sessões concluídas")).toBeInTheDocument();
-    expect(screen.getByText("Tempo em agentes (7d)")).toBeInTheDocument();
+    expect(screen.getByText("Finished sessions")).toBeInTheDocument();
+    expect(screen.getByText("Time in agents (7d)")).toBeInTheDocument();
     expect(screen.getByText("0 MB")).toBeInTheDocument();
     expect(screen.getAllByText("—")).toHaveLength(2);
   });
@@ -98,11 +98,11 @@ describe("WorkspaceHome", () => {
   it("draws the activity chart without invented numbers", () => {
     render(<WorkspaceHome workspace={workspace} />);
     expect(
-      screen.getByRole("img", { name: "Gráfico de barras com as sessões dos últimos 7 dias" }),
+      screen.getByRole("img", { name: "Bar chart with the sessions of the last 7 days" }),
     ).toBeInTheDocument();
-    expect(screen.getByText("Hoje")).toBeInTheDocument();
-    expect(screen.getByText("Pico de sessões paralelas: —")).toBeInTheDocument();
-    expect(screen.getByText("Commits locais na semana: —")).toBeInTheDocument();
+    expect(screen.getByText("Today")).toBeInTheDocument();
+    expect(screen.getByText("Peak of parallel sessions: —")).toBeInTheDocument();
+    expect(screen.getByText("Local commits this week: —")).toBeInTheDocument();
   });
 
   it("lists the repositories with their preparation script and the workspace rule", () => {
@@ -110,27 +110,27 @@ describe("WorkspaceHome", () => {
     expect(screen.getByText("2 presets")).toBeInTheDocument();
     expect(screen.getByText("C:\\repos\\agiorgios-api")).toBeInTheDocument();
     expect(screen.getByText("Script: cargo fetch")).toBeInTheDocument();
-    expect(screen.getByText("Sem comando de preparação")).toBeInTheDocument();
-    expect(screen.getByText("Regra: agentes não dão push nem abrem PR")).toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: "Abrir sessão →" })).toHaveLength(2);
+    expect(screen.getByText("No preparation command")).toBeInTheDocument();
+    expect(screen.getByText("Rule: agents do not push or open PRs")).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "Open session →" })).toHaveLength(2);
   });
 
   it("states the free rule and an empty repository list", () => {
     render(<WorkspaceHome workspace={{ ...workspace, rule: "free", presets: [] }} />);
-    expect(screen.getByText("Regra: agentes podem dar push e abrir PR")).toBeInTheDocument();
-    expect(screen.getByText("Nenhum repositório cadastrado.")).toBeInTheDocument();
+    expect(screen.getByText("Rule: agents may push and open PRs")).toBeInTheDocument();
+    expect(screen.getByText("No repositories registered.")).toBeInTheDocument();
   });
 
-  it("opens the edit dialog from Configurar", () => {
+  it("opens the edit dialog from Configure", () => {
     render(<WorkspaceHome workspace={workspace} />);
-    fireEvent.click(screen.getByRole("button", { name: "Configurar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Configure" }));
     expect(useModalStore.getState().modal).toEqual({ kind: "editWorkspace", id: "w1" });
   });
 });
 
 describe("lastDayLabels", () => {
-  it("gives seven labels ending with Hoje, counting back from the given day", () => {
+  it("gives seven labels ending with Today, counting back from the given day", () => {
     const labels = lastDayLabels(new Date(2026, 11, 5)); // Saturday
-    expect(labels).toEqual(["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Hoje"]);
+    expect(labels).toEqual(["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Today"]);
   });
 });

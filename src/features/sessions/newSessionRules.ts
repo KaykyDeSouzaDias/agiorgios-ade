@@ -1,4 +1,4 @@
-import type { MessageKey } from "@/lib/i18n/pt-BR";
+import type { MessageKey } from "@/lib/i18n/en";
 import type { Session } from "@/lib/store";
 
 export type BranchMode = "new" | "existing";

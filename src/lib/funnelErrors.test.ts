@@ -5,11 +5,11 @@ import { describeFunnelError, describeSaveError } from "./funnelErrors";
 describe("describeFunnelError", () => {
   const cases: [FunnelError, string][] = [
     [{ kind: "invalidName", name: "a b" }, "“a b”"],
-    [{ kind: "baseNotFound" }, "base não existe"],
-    [{ kind: "repoNotOnBase", current: "dev" }, "branch dev"],
+    [{ kind: "baseNotFound" }, "base branch does not exist"],
+    [{ kind: "repoNotOnBase", current: "dev" }, "dev branch"],
     [{ kind: "pullFailed", reason: "diverged" }, "diverged"],
-    [{ kind: "branchExists" }, "já existe"],
-    [{ kind: "branchNotFound" }, "não existe neste"],
+    [{ kind: "branchExists" }, "already exists"],
+    [{ kind: "branchNotFound" }, "does not exist in this"],
     [{ kind: "branchCheckedOut", path: "C:/wt/x" }, "C:/wt/x"],
     [{ kind: "pathExists", path: "C:/wt/y" }, "C:/wt/y"],
     [{ kind: "git", message: "boom" }, "boom"],
@@ -26,7 +26,7 @@ describe("describeFunnelError", () => {
 
 describe("describeSaveError", () => {
   const cases: [SaveError, string][] = [
-    [{ kind: "ignoredFiles", paths: [".env", "node_modules/"] }, "2 arquivos"],
+    [{ kind: "ignoredFiles", paths: [".env", "node_modules/"] }, "2 ignored files"],
     [{ kind: "notAWorktree", path: "C:/x", leftovers: ["a.txt"] }, "C:/x"],
     [{ kind: "git", message: "boom" }, "boom"],
   ];

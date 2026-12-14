@@ -46,12 +46,12 @@ describe("Input", () => {
       <Input
         aria-label="n"
         leftIcon={<i data-testid="icon" />}
-        rightAction={<button onClick={onClear}>limpar</button>}
+        rightAction={<button onClick={onClear}>cleanr</button>}
       />,
     );
     expect(screen.getByTestId("icon")).toBeInTheDocument();
     expect(screen.getByLabelText("n")).toHaveClass("pl-4", "pr-4");
-    fireEvent.click(screen.getByRole("button", { name: "limpar" }));
+    fireEvent.click(screen.getByRole("button", { name: "cleanr" }));
     expect(onClear).toHaveBeenCalledOnce();
   });
 });
@@ -75,8 +75,8 @@ describe("Field", () => {
   });
 
   it("uses monospace and flags invalid input", () => {
-    render(<Field label="Pasta" mono invalid />);
-    const input = screen.getByLabelText("Pasta");
+    render(<Field label="Folder" mono invalid />);
+    const input = screen.getByLabelText("Folder");
     expect(input).toHaveClass("text-mono", "border-danger");
     expect(input).toHaveAttribute("aria-invalid", "true");
   });

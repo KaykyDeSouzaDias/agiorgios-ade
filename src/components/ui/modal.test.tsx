@@ -19,7 +19,7 @@ describe("Modal", () => {
   it("closes from the X button, Escape and the backdrop", () => {
     const onClose = vi.fn();
     render(<Modal title="T" onClose={onClose} />);
-    fireEvent.click(screen.getByRole("button", { name: "Fechar janela" }));
+    fireEvent.click(screen.getByRole("button", { name: "Close window" }));
     fireEvent.keyDown(document, { key: "Escape" });
     fireEvent.mouseDown(screen.getByRole("dialog").parentElement as HTMLElement);
     expect(onClose).toHaveBeenCalledTimes(3);
@@ -39,7 +39,7 @@ describe("Modal", () => {
     expect(dialog).toHaveClass("border-primary");
     fireEvent.mouseDown(dialog.parentElement as HTMLElement);
     expect(onClose).not.toHaveBeenCalled();
-    expect(screen.queryByRole("button", { name: "Fechar janela" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Close window" })).toBeNull();
     fireEvent.keyDown(document, { key: "Escape" });
     expect(onClose).toHaveBeenCalledOnce();
   });
@@ -63,8 +63,8 @@ describe("Field", () => {
   });
 
   it("uses monospace for copyable values and flags invalid input", () => {
-    render(<Field label="Pasta" mono invalid />);
-    const input = screen.getByLabelText("Pasta");
+    render(<Field label="Folder" mono invalid />);
+    const input = screen.getByLabelText("Folder");
     expect(input).toHaveClass("text-mono", "border-danger");
     expect(input).toHaveAttribute("aria-invalid", "true");
   });

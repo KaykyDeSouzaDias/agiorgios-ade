@@ -1,5 +1,7 @@
-/** pt-BR dictionary: the only place user-facing strings live. Keys are typed; see `t()`. */
-export const ptBR = {
+import type { MessageKey } from "./en";
+
+/** pt-BR dictionary: a full translation of `en.ts`; the compiler rejects a missing or extra key. */
+export const ptBR: Record<MessageKey, string> = {
   "app.name": "Agiorgios",
   "shell.titlebar.controls": "Controles da janela",
   "shell.titlebar.minimize": "Minimizar janela",
@@ -245,6 +247,4 @@ export const ptBR = {
   "workspaces.insight.git.value": "100% manual",
   "workspaces.insight.git.text":
     "Sem merge ou push automático. Tudo fica na sua máquina, sem conta ou nuvem.",
-} as const;
-
-export type MessageKey = keyof typeof ptBR;
+};

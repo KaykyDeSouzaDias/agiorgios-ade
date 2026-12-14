@@ -35,7 +35,7 @@ The same branch can never be in two worktrees.
 
 ## Prototype (the current spec)
 
-`docs/design/agiorgios-prototipo.html` (interactive, fake data, pt-BR) and
+`docs/design/agiorgios-prototipo.html` (interactive, fake data, in Portuguese) and
 `docs/design/agiorgios-fluxo.html` (flowcharts). Published copies are linked from the README when the
 repo goes public. When the prototype and these docs disagree, fix the docs or ask the maintainer.
 

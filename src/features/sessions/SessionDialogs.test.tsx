@@ -62,10 +62,8 @@ describe("SaveSessionModal", () => {
   it("says how many changes become the WIP commit and saves", async () => {
     const onClose = vi.fn();
     render(<SaveSessionModal session={session} onClose={onClose} />);
-    expect(
-      await screen.findByText(/2 arquivo\(s\) alterado\(s\) vão para um commit WIP/),
-    ).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Guardar sessão" }));
+    expect(await screen.findByText(/2 changed file\(s\) go into a WIP commit/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Save session" }));
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(api.saveSessionFlow).toHaveBeenCalledWith(session, "C:/wt", false);
   });
@@ -73,7 +71,7 @@ describe("SaveSessionModal", () => {
   it("says when there is nothing to commit", async () => {
     api.diffChangedFiles.mockResolvedValue([]);
     render(<SaveSessionModal session={session} onClose={vi.fn()} />);
-    expect(await screen.findByText(/nada para commitar/)).toBeInTheDocument();
+    expect(await screen.findByText(/nothing to commit/)).toBeInTheDocument();
   });
 
   it("lists the ignored files and needs the user to accept losing them", async () => {
@@ -82,8 +80,8 @@ describe("SaveSessionModal", () => {
     const onClose = vi.fn();
     render(<SaveSessionModal session={session} onClose={onClose} />);
     expect(await screen.findByText("f0.env")).toBeInTheDocument();
-    expect(screen.getByText("…e mais 2")).toBeInTheDocument();
-    const save = screen.getByRole("button", { name: "Guardar sessão" });
+    expect(screen.getByText(/…and 2 more/)).toBeInTheDocument();
+    const save = screen.getByRole("button", { name: "Save session" });
     expect(save).toBeDisabled();
 
     fireEvent.click(screen.getByRole("checkbox"));
@@ -97,12 +95,12 @@ describe("SaveSessionModal", () => {
     api.saveSessionFlow.mockResolvedValue({ ok: false, message: "mudou", ignored: [".env"] });
     const onClose = vi.fn();
     render(<SaveSessionModal session={session} onClose={onClose} />);
-    await screen.findByText(/commit WIP/);
-    fireEvent.click(screen.getByRole("button", { name: "Guardar sessão" }));
+    await screen.findByText(/WIP commit/);
+    fireEvent.click(screen.getByRole("button", { name: "Save session" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("mudou");
     expect(screen.getByText(".env")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Guardar sessão" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Save session" })).toBeDisabled();
     expect(onClose).not.toHaveBeenCalled();
   });
 
@@ -114,24 +112,24 @@ describe("SaveSessionModal", () => {
     });
     api.revealSessionFolder.mockResolvedValue(null);
     render(<SaveSessionModal session={session} onClose={vi.fn()} />);
-    await screen.findByText(/commit WIP/);
-    fireEvent.click(screen.getByRole("button", { name: "Guardar sessão" }));
+    await screen.findByText(/WIP commit/);
+    fireEvent.click(screen.getByRole("button", { name: "Save session" }));
 
     expect(await screen.findByText("bash.exe.stackdump")).toBeInTheDocument();
-    expect(screen.getByText(/Sobraram arquivos/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Abrir pasta" }));
+    expect(screen.getByText(/Files are left/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Open folder" }));
     await waitFor(() => expect(api.revealSessionFolder).toHaveBeenCalledWith("s1"));
-    expect(screen.queryByText(/Não consegui abrir a pasta/)).toBeNull();
+    expect(screen.queryByText(/Could not open the folder/)).toBeNull();
 
     api.revealSessionFolder.mockRejectedValueOnce("file-manager-not-found");
-    fireEvent.click(screen.getByRole("button", { name: "Abrir pasta" }));
-    expect(await screen.findByText(/Não consegui abrir a pasta/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Open folder" }));
+    expect(await screen.findByText(/Could not open the folder/)).toBeInTheDocument();
   });
 
   it("can still be saved when the preview cannot be read", async () => {
     api.diffChangedFiles.mockRejectedValue("x");
     render(<SaveSessionModal session={session} onClose={vi.fn()} />);
-    expect(await screen.findByText(/nada para commitar/)).toBeInTheDocument();
+    expect(await screen.findByText(/nothing to commit/)).toBeInTheDocument();
   });
 });
 
@@ -142,9 +140,9 @@ describe("DeleteSessionModal", () => {
     api.deleteSessionFlow.mockResolvedValue({ ok: true });
     const onClose = vi.fn();
     render(<DeleteSessionModal session={session} onClose={onClose} />);
-    expect(screen.getByRole("alertdialog", { name: "Excluir “Rate limit”?" })).toBeInTheDocument();
-    expect(screen.getByText(/feat\/x continua no repositório/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Excluir sessão" }));
+    expect(screen.getByRole("alertdialog", { name: "Delete “Rate limit”?" })).toBeInTheDocument();
+    expect(screen.getByText(/The feat\/x branch stays in the repository/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Delete session" }));
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(api.deleteSessionFlow).toHaveBeenCalledWith(session);
   });
@@ -153,7 +151,7 @@ describe("DeleteSessionModal", () => {
     api.deleteSessionFlow.mockResolvedValue({ ok: false, message: "disco cheio" });
     const onClose = vi.fn();
     render(<DeleteSessionModal session={session} onClose={onClose} />);
-    fireEvent.click(screen.getByRole("button", { name: "Excluir sessão" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete session" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("disco cheio");
     expect(onClose).not.toHaveBeenCalled();
   });
@@ -171,7 +169,7 @@ describe("SavedSession", () => {
     render(<SavedSession session={{ ...session, status: "saved" }} />);
     expect(screen.getByText("feat/x")).toBeInTheDocument();
     expect(screen.getByText("C:/repos/api")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Retomar sessão" }));
+    fireEvent.click(screen.getByRole("button", { name: "Resume session" }));
     await waitFor(() => expect(api.resumeSessionFlow).toHaveBeenCalled());
     expect(api.resumeSessionFlow.mock.calls[0]?.[1]).toEqual(workspace);
     expect(screen.queryByRole("alert")).toBeNull();
@@ -180,17 +178,17 @@ describe("SavedSession", () => {
   it("shows a refusal or a failed preparation command", async () => {
     api.resumeSessionFlow.mockResolvedValueOnce({ ok: false, message: "pasta existe" });
     render(<SavedSession session={{ ...session, status: "saved" }} />);
-    fireEvent.click(screen.getByRole("button", { name: "Retomar sessão" }));
+    fireEvent.click(screen.getByRole("button", { name: "Resume session" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("pasta existe");
 
-    api.resumeSessionFlow.mockResolvedValueOnce({ ok: true, warning: "preparação falhou" });
-    fireEvent.click(screen.getByRole("button", { name: "Retomar sessão" }));
-    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("preparação falhou"));
+    api.resumeSessionFlow.mockResolvedValueOnce({ ok: true, warning: "preparation failed" });
+    fireEvent.click(screen.getByRole("button", { name: "Resume session" }));
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("preparation failed"));
   });
 
   it("opens the delete confirmation", () => {
     render(<SavedSession session={{ ...session, status: "saved" }} />);
-    fireEvent.click(screen.getByRole("button", { name: "Excluir sessão" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete session" }));
     expect(useModalStore.getState().modal).toEqual({ kind: "deleteSession", sessionId: "s1" });
   });
 });

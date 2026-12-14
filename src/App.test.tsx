@@ -9,7 +9,7 @@ afterEach(() => useWorkspacesStore.setState({ workspaces: [], activeId: null }))
 describe("App", () => {
   it("shows the empty state while no workspace is open", () => {
     render(<App />);
-    expect(screen.getByRole("heading", { name: "Nenhum workspace aberto" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "No workspace open" })).toBeInTheDocument();
   });
 
   it("shows the workspace page, with no terminal, for the open workspace", () => {
@@ -27,9 +27,9 @@ describe("App", () => {
     });
     render(<App />);
     expect(screen.getByRole("heading", { level: 1, name: "Trabalho" })).toBeInTheDocument();
-    expect(screen.getByText("0 sessões abertas")).toBeInTheDocument();
+    expect(screen.getByText("0 open sessions")).toBeInTheDocument();
     expect(screen.getByText("C:\\repos\\api")).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "Nenhum workspace aberto" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "No workspace open" })).toBeNull();
     expect(document.querySelector(".xterm")).toBeNull();
   });
 
@@ -39,8 +39,8 @@ describe("App", () => {
       activeId: "w1",
     });
     render(<App />);
-    expect(screen.getByText("Nenhum repositório cadastrado.")).toBeInTheDocument();
-    expect(screen.getByText("Livre")).toBeInTheDocument();
+    expect(screen.getByText("No repositories registered.")).toBeInTheDocument();
+    expect(screen.getByText("Free")).toBeInTheDocument();
   });
 
   it("shows the selected session instead of the workspace page, with tabs in the strip", () => {
@@ -72,7 +72,7 @@ describe("App", () => {
     render(<App />);
     expect(screen.getByRole("heading", { level: 1, name: "Rate limit" })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "Rate limit", selected: true })).toBeInTheDocument();
-    expect(screen.queryByText("0 sessões abertas")).toBeNull();
+    expect(screen.queryByText("0 open sessions")).toBeNull();
     fireEvent.click(screen.getByRole("tab", { name: "Rate limit" }));
     expect(useSessionsStore.getState().selectedId).toBe("s1");
     useSessionsStore.setState({ sessions: [], selectedId: null, openTabs: [] });
@@ -86,7 +86,7 @@ describe("App", () => {
     useSessionsStore.setState({ mosaic: true });
     render(<App />);
     expect(
-      screen.getByRole("heading", { level: 1, name: "Todas — Mosaico de terminais" }),
+      screen.getByRole("heading", { level: 1, name: "All — Terminal mosaic" }),
     ).toBeInTheDocument();
     useSessionsStore.setState({ mosaic: false });
   });

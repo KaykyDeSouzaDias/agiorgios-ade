@@ -55,7 +55,7 @@ function setUp(onClose = vi.fn(), initialRepo?: string) {
 }
 
 async function ready() {
-  await waitFor(() => expect(screen.getByLabelText("Branch base")).toHaveTextContent("main"));
+  await waitFor(() => expect(screen.getByLabelText("Base branch")).toHaveTextContent("main"));
 }
 
 describe("NewSessionModal", () => {
@@ -70,16 +70,16 @@ describe("NewSessionModal", () => {
 
   it("starts on the first preset, defaults the base to the branch the repo is on", async () => {
     setUp();
-    expect(screen.getByLabelText("Repositório")).toHaveTextContent(API);
+    expect(screen.getByLabelText("Repository")).toHaveTextContent(API);
     await ready();
     expect(api.gitBranches).toHaveBeenCalledWith(API);
-    expect(screen.getByRole("button", { name: "Criar sessão" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Create session" })).toBeDisabled();
   });
 
   it("previews the worktree path once the branch is typed", async () => {
     setUp();
     await ready();
-    fireEvent.change(screen.getByLabelText("Nome da branch"), { target: { value: "feat/x" } });
+    fireEvent.change(screen.getByLabelText("Branch name"), { target: { value: "feat/x" } });
     expect(await screen.findByText(/api-feat-x/)).toBeInTheDocument();
     expect(api.previewWorktree).toHaveBeenCalledWith("w1", API, "feat/x");
   });
@@ -87,11 +87,11 @@ describe("NewSessionModal", () => {
   it("opens the session, selects it and closes", async () => {
     const onClose = setUp();
     await ready();
-    fireEvent.change(screen.getByLabelText("Nome da branch"), { target: { value: "feat/x" } });
-    fireEvent.change(screen.getByLabelText("Nome da sessão (opcional)"), {
+    fireEvent.change(screen.getByLabelText("Branch name"), { target: { value: "feat/x" } });
+    fireEvent.change(screen.getByLabelText("Session name (optional)"), {
       target: { value: "Rate limit" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Criar sessão" }));
+    fireEvent.click(screen.getByRole("button", { name: "Create session" }));
 
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(api.openSession).toHaveBeenCalledWith({
@@ -110,9 +110,9 @@ describe("NewSessionModal", () => {
   it("refuses a branch that already exists, before touching git", async () => {
     setUp();
     await ready();
-    fireEvent.change(screen.getByLabelText("Nome da branch"), { target: { value: "develop" } });
-    expect(screen.getByRole("alert")).toHaveTextContent("Essa branch já existe");
-    expect(screen.getByRole("button", { name: "Criar sessão" })).toBeDisabled();
+    fireEvent.change(screen.getByLabelText("Branch name"), { target: { value: "develop" } });
+    expect(screen.getByRole("alert")).toHaveTextContent("That branch already exists");
+    expect(screen.getByRole("button", { name: "Create session" })).toBeDisabled();
   });
 
   it("refuses a branch another session already uses in this repo", async () => {
@@ -121,17 +121,17 @@ describe("NewSessionModal", () => {
     });
     setUp();
     await ready();
-    fireEvent.change(screen.getByLabelText("Nome da branch"), { target: { value: "feat/x" } });
-    expect(screen.getByRole("alert")).toHaveTextContent("Já existe uma sessão");
+    fireEvent.change(screen.getByLabelText("Branch name"), { target: { value: "feat/x" } });
+    expect(screen.getByRole("alert")).toHaveTextContent("A session for this branch already exists");
   });
 
   it("opens an existing branch picked from the list", async () => {
     setUp();
     await ready();
-    fireEvent.click(screen.getByRole("radio", { name: "Branch existente" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Existing branch" }));
     fireEvent.keyDown(screen.getByLabelText("Branch"), { key: "Enter" });
     fireEvent.click(await screen.findByRole("option", { name: "develop" }));
-    fireEvent.click(screen.getByRole("button", { name: "Criar sessão" }));
+    fireEvent.click(screen.getByRole("button", { name: "Create session" }));
     await waitFor(() => expect(api.openSession).toHaveBeenCalled());
     expect(api.openSession.mock.calls[0]?.[0]).toMatchObject({
       mode: "existing",
@@ -143,11 +143,11 @@ describe("NewSessionModal", () => {
     api.openSession.mockResolvedValueOnce({ ok: false, message: "pull falhou", pullFailed: true });
     const onClose = setUp();
     await ready();
-    fireEvent.change(screen.getByLabelText("Nome da branch"), { target: { value: "feat/x" } });
-    fireEvent.click(screen.getByRole("button", { name: "Criar sessão" }));
+    fireEvent.change(screen.getByLabelText("Branch name"), { target: { value: "feat/x" } });
+    fireEvent.click(screen.getByRole("button", { name: "Create session" }));
     expect(await screen.findByText("pull falhou")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Abrir com a base local" }));
+    fireEvent.click(screen.getByRole("button", { name: "Open with the local base" }));
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(api.openSession).toHaveBeenLastCalledWith(
       expect.objectContaining({ continueOnPullFailure: true }),
@@ -157,15 +157,15 @@ describe("NewSessionModal", () => {
   it("keeps the dialog open and shows a plain failure", async () => {
     api.openSession.mockResolvedValue({
       ok: false,
-      message: "A pasta já existe",
+      message: "The folder already exists",
       pullFailed: false,
     });
     const onClose = setUp();
     await ready();
-    fireEvent.change(screen.getByLabelText("Nome da branch"), { target: { value: "feat/x" } });
-    fireEvent.click(screen.getByRole("button", { name: "Criar sessão" }));
-    expect(await screen.findByText("A pasta já existe")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Abrir com a base local" })).toBeNull();
+    fireEvent.change(screen.getByLabelText("Branch name"), { target: { value: "feat/x" } });
+    fireEvent.click(screen.getByRole("button", { name: "Create session" }));
+    expect(await screen.findByText("The folder already exists")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Open with the local base" })).toBeNull();
     expect(onClose).not.toHaveBeenCalled();
   });
 
@@ -174,14 +174,16 @@ describe("NewSessionModal", () => {
     api.updateWorkspace.mockResolvedValue(workspace);
     const onClose = setUp();
     await ready();
-    fireEvent.click(screen.getByRole("button", { name: "Outra pasta…" }));
+    fireEvent.click(screen.getByRole("button", { name: "Other folder…" }));
     await waitFor(() =>
-      expect(screen.getByLabelText("Repositório")).toHaveTextContent("D:\\work\\web"),
+      expect(screen.getByLabelText("Repository")).toHaveTextContent("D:\\work\\web"),
     );
-    fireEvent.click(screen.getByRole("checkbox", { name: /Salvar esta pasta como preset/ }));
+    fireEvent.click(
+      screen.getByRole("checkbox", { name: /Save this folder as a workspace preset/ }),
+    );
     await ready();
-    fireEvent.change(screen.getByLabelText("Nome da branch"), { target: { value: "feat/x" } });
-    fireEvent.click(screen.getByRole("button", { name: "Criar sessão" }));
+    fireEvent.change(screen.getByLabelText("Branch name"), { target: { value: "feat/x" } });
+    fireEvent.click(screen.getByRole("button", { name: "Create session" }));
 
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(api.updateWorkspace).toHaveBeenCalledWith("w1", {
@@ -194,18 +196,18 @@ describe("NewSessionModal", () => {
 
   it("starts on the preset the user came from", () => {
     setUp(vi.fn(), "D:\\other");
-    expect(screen.getByLabelText("Repositório")).toHaveTextContent("D:\\other");
+    expect(screen.getByLabelText("Repository")).toHaveTextContent("D:\\other");
   });
 
   it("says when the folder is not a git repo", async () => {
     api.gitBranches.mockRejectedValue({ kind: "git", message: "not a repo" });
     setUp();
-    expect(await screen.findByText(/Não foi possível ler as branches/)).toBeInTheDocument();
+    expect(await screen.findByText(/Could not read the branches/)).toBeInTheDocument();
   });
 
-  it("closes without doing anything on Cancelar", () => {
+  it("closes without doing anything on Cancel", () => {
     const onClose = setUp();
-    fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(onClose).toHaveBeenCalled();
     expect(api.openSession).not.toHaveBeenCalled();
   });

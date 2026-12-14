@@ -25,7 +25,13 @@ impl std::error::Error for GitError {}
 
 fn git_command(dir: &Path, args: &[&str]) -> Command {
     let mut command = Command::new("git");
-    command.args(args).current_dir(dir);
+    // The worktree lives under the app data folder, which is already long; without this Windows
+    // git fails a checkout with "Filename too long" on deep trees (MAX_PATH, 260 characters).
+    // It is ignored on other platforms.
+    command
+        .args(["-c", "core.longpaths=true"])
+        .args(args)
+        .current_dir(dir);
     crate::proc::no_window(&mut command);
     command
 }
@@ -177,6 +183,27 @@ mod tests {
             run_git(repo.path(), &["branch", "--show-current"]).unwrap(),
             "main"
         );
+    }
+
+    #[test]
+    fn opens_and_removes_a_worktree_whose_files_pass_260_characters() {
+        let repo = repo();
+        let deep: std::path::PathBuf = (0..8).map(|i| format!("{i}-{}", "d".repeat(30))).collect();
+        let file = deep.join("a-long-component-test-file.test.tsx");
+        fs::create_dir_all(repo.path().join(&deep)).unwrap();
+        fs::write(repo.path().join(&file), "x").unwrap();
+        git(repo.path(), &["add", "-A"]);
+        git(repo.path(), &["commit", "-m", "deep"]);
+
+        let wt = TempDir::new().unwrap();
+        let path = wt.path().join("deep-tree-worktree-with-a-long-name");
+        assert!(path.join(&file).to_string_lossy().len() > 260);
+
+        worktree_add_new(repo.path(), "main", "feature/deep", &path).unwrap();
+        assert!(path.join(&file).exists());
+
+        worktree_remove(repo.path(), &path).unwrap();
+        assert!(!path.exists());
     }
 
     #[test]

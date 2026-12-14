@@ -92,7 +92,12 @@ fn git_run(
     }
     let mut command = Command::new("git");
     command
-        .args(["--no-optional-locks", "--literal-pathspecs"])
+        .args([
+            "-c",
+            "core.longpaths=true",
+            "--no-optional-locks",
+            "--literal-pathspecs",
+        ])
         .args(args)
         .current_dir(dir)
         .stdin(Stdio::null())

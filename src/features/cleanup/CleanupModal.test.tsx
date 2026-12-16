@@ -91,7 +91,7 @@ describe("CleanupModal", () => {
     fireEvent.click(screen.getByRole("checkbox", { name: "Select Parser Logs" }));
     expect(screen.getByText("1 selected · 540 MB to free")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("checkbox", { name: "Select all" }));
-    expect(screen.getByText("3 selected · 1,3 GB to free")).toBeInTheDocument();
+    expect(screen.getByText("3 selected · 1.3 GB to free")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("checkbox", { name: "Select all" }));
     expect(screen.getByRole("button", { name: "Save selected" })).toBeDisabled();
   });

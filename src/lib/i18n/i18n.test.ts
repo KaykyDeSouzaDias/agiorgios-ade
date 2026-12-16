@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { DEFAULT_LOCALE, interpolate, locales, setLocale, t } from "./index";
+import { DEFAULT_LOCALE, currentLocale, interpolate, locales, setLocale, t } from "./index";
 import { en } from "./en";
 
 afterEach(() => setLocale(DEFAULT_LOCALE));
@@ -13,6 +13,12 @@ describe("i18n", () => {
   it("switches the active locale", () => {
     setLocale("pt-BR");
     expect(t("shell.rail.home")).toBe("Início");
+  });
+
+  it("exposes the active locale for Intl formatters", () => {
+    expect(currentLocale()).toBe("en");
+    setLocale("pt-BR");
+    expect(currentLocale()).toBe("pt-BR");
   });
 
   it("fills placeholders and keeps unknown ones", () => {

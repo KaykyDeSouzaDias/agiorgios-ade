@@ -18,6 +18,11 @@ export function setLocale(locale: Locale): void {
   current = locale;
 }
 
+/** The active locale as a BCP 47 tag, for `Intl` formatters. */
+export function currentLocale(): Locale {
+  return current;
+}
+
 /** Fills `{name}` placeholders. Unknown placeholders are left as written. */
 export function interpolate(message: string, params: Params): string {
   return message.replace(/\{(\w+)\}/g, (whole, name: string) =>

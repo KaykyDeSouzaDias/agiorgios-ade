@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { useModalStore } from "@/features/shell/modal.store";
 import { useSessionsStore } from "@/features/sessions/sessions.store";
 import type { Session, Workspace } from "@/lib/store";
+import { setLocale } from "@/lib/i18n";
 import { lastDayLabels } from "./weekdays";
 import { WorkspaceHome } from "./WorkspaceHome";
 
@@ -131,6 +132,15 @@ describe("WorkspaceHome", () => {
 describe("lastDayLabels", () => {
   it("gives seven labels ending with Today, counting back from the given day", () => {
     const labels = lastDayLabels(new Date(2026, 11, 5)); // Saturday
-    expect(labels).toEqual(["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Today"]);
+    expect(labels).toEqual(["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Today"]);
+  });
+
+  it("follows the active language", () => {
+    setLocale("pt-BR");
+    try {
+      expect(lastDayLabels(new Date(2026, 11, 5)).slice(0, 2)).toEqual(["Dom", "Seg"]);
+    } finally {
+      setLocale("en");
+    }
   });
 });

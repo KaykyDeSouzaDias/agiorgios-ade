@@ -69,61 +69,115 @@ a plain shell.
 
 ## Features
 
-**Sessions that outlive their folder**
-
-- Create a session from a new branch or an existing one. The base branch is pulled with `--ff-only`,
-  then `git worktree add` opens an isolated folder. Two branches of the same repo run at once.
-- **Save** makes a `wip:` commit if there are uncommitted changes, closes the terminals and removes the
-  worktree. **Resume** recreates it at the same path, runs your preparation command and reopens the
-  terminals in the arrangement you left.
-- Git-ignored files are deleted with the folder, so Save lists them and asks first; a per-repo
-  preparation command (copy `.env`, install dependencies) brings them back on resume.
-
-**Real terminals, many at once**
-
-- Every pane is a real PTY (`portable-pty`, ConPTY on Windows) rendered with `xterm.js`.
-- Claude Code starts with `claude --session-id <uuid>` and comes back with `claude --resume <uuid>`.
-  A dedicated git shell sits beside it: the app never merges or pushes for you.
-- Dock, drag and resize the panes of a session. The **All** tab shows every running terminal of every
-  active session in one mosaic.
-- The status bar shows the terminal count and the memory used by the app and every process below it.
-
-**See what the agent changed**
-
-- A live, read-only diff of the uncommitted changes (A/M/D/R, +/- counts, hunks), and an
-  "Open in VS Code" shortcut that only opens folders the app created.
-
-**Workspaces and housekeeping**
-
-- Separate areas (work, personal, freelance), each with its own repository presets and a rule for
-  what agents may do (careful: no push or PR; free: push and PR allowed).
-- **Folder cleanup**: a table of every active worktree with its size, state, push status and idle time;
-  it pre-selects what is clean, pushed and idle, and saves them in one go.
-- Opt-in updates: the app contacts GitHub only when you click **Check for updates**, and installs only a
-  signature-checked installer.
-
-## Screenshots
-
 <table>
-  <tr>
-    <td width="50%"><img src="docs/assets/screenshots/session.png" alt="A session with Claude Code on top and a git shell below" /><br /><sub><b>Session:</b> Claude Code and a git shell, docked side by side.</sub></td>
-    <td width="50%"><img src="docs/assets/screenshots/mosaic.png" alt="The All tab: six terminals of three sessions in one mosaic" /><br /><sub><b>All:</b> every running terminal of every active session.</sub></td>
-  </tr>
-  <tr>
-    <td><img src="docs/assets/screenshots/new-session.png" alt="The New session dialog" /><br /><sub><b>New session:</b> a base branch, a branch name and the worktree path preview.</sub></td>
-    <td><img src="docs/assets/screenshots/diff.png" alt="The read-only diff of the uncommitted changes" /><br /><sub><b>Changes:</b> a live, read-only diff next to the terminals.</sub></td>
-  </tr>
-  <tr>
-    <td><img src="docs/assets/screenshots/save.png" alt="The Save session dialog listing the git-ignored files that will be deleted" /><br /><sub><b>Save:</b> a WIP commit, and a warning before ignored files go.</sub></td>
-    <td><img src="docs/assets/screenshots/workspace.png" alt="A workspace page with its repository presets" /><br /><sub><b>Workspace:</b> repository presets and the rule agents follow.</sub></td>
-  </tr>
+<tr>
+<td width="50%" valign="middle">
+
+### Sessions
+
+Open a branch as a session: the base is pulled with `--ff-only` and an isolated git worktree opens next to your repo. Two branches run at once.
+
+[Details →](docs/features/sessions.md)
+
+</td>
+<td width="50%">
+  <a href="docs/features/sessions.md"><img src="docs/assets/features/sessions.gif" alt="Sessions" width="100%" /></a>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="middle">
+
+### Save and Resume
+
+Save a session to free the disk and keep the work: a WIP commit, the conversation ids and the terminal layout. Resume rebuilds everything in the same place.
+
+[Details →](docs/features/save-resume.md)
+
+</td>
+<td width="50%">
+  <a href="docs/features/save-resume.md"><img src="docs/assets/features/save-resume.gif" alt="Save and Resume" width="100%" /></a>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="middle">
+
+### Real terminals
+
+Every pane is a real PTY. Claude Code and a git shell open together; add more terminals, drag them, resize them.
+
+[Details →](docs/features/terminals.md)
+
+</td>
+<td width="50%">
+  <a href="docs/features/terminals.md"><img src="docs/assets/features/terminals.gif" alt="Real terminals" width="100%" /></a>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="middle">
+
+### All terminals (mosaic)
+
+One tab shows every running terminal of every active session, so you can watch several agents at once.
+
+[Details →](docs/features/mosaic.md)
+
+</td>
+<td width="50%">
+  <a href="docs/features/mosaic.md"><img src="docs/assets/features/mosaic.gif" alt="All terminals (mosaic)" width="100%" /></a>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="middle">
+
+### Review changes
+
+A live, read-only diff of what the agent changed, next to the terminals. Open the folder in VS Code when you want to edit.
+
+[Details →](docs/features/review.md)
+
+</td>
+<td width="50%">
+  <a href="docs/features/review.md"><img src="docs/assets/features/review.gif" alt="Review changes" width="100%" /></a>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="middle">
+
+### Workspaces
+
+Separate areas (work, personal, freelance) with their own repository presets and a rule for what agents may do.
+
+[Details →](docs/features/workspaces.md)
+
+</td>
+<td width="50%">
+  <a href="docs/features/workspaces.md"><img src="docs/assets/features/workspaces.gif" alt="Workspaces" width="100%" /></a>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="middle">
+
+### Folder cleanup
+
+See every active worktree with its size, state and idle time, and save the stale ones in a single step.
+
+[Details →](docs/features/cleanup.md)
+
+</td>
+<td width="50%">
+  <a href="docs/features/cleanup.md"><img src="docs/assets/features/cleanup.gif" alt="Folder cleanup" width="100%" /></a>
+</td>
+</tr>
 </table>
 
-<p align="center">
-  <img src="docs/assets/screenshots/folder-cleanup.gif" alt="Folder cleanup: selecting worktrees and saving them in one go" width="800" />
-</p>
+**Also in the box:**
 
-<sub>Screenshots use sample data.</sub>
+- **Opt-in updates**: the app contacts GitHub only when you click **Check for updates**, and installs only a signature-checked installer ([ADR 0016](docs/adr/0016-opt-in-updater.md)).
+- **Local-first**: no account, no server, no telemetry; state is plain JSON with references only.
+- **English UI**, with pt-BR as a full translation and more languages planned.
+- **Per-user installer**: no administrator prompt; sessions survive an uninstall.
+
+<sub>Screenshots and GIFs use sample data.</sub>
 
 ## Philosophy
 

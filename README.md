@@ -31,16 +31,15 @@
     <a href="#contributing">Contribute</a>
   </p>
 
-  <p>
-    <b>Author:</b> <a href="https://github.com/KaykyDeSouzaDias">Kayky de Souza Dias</a>
-  </p>
 </div>
 
 > [!IMPORTANT]
 > Agiorgios is an early release (`0.x`). The core flow works and is covered by tests, but expect rough
 > edges. Windows is the only platform with an installer today.
 
-<!-- Hero screenshot or GIF goes here: ![Agiorgios](docs/assets/hero.png) -->
+<p align="center">
+  <img src="docs/assets/screenshots/session-lifecycle.gif" alt="Creating a session, working in it, saving it and resuming another one" width="900" />
+</p>
 
 ## What Agiorgios is
 
@@ -103,7 +102,28 @@ a plain shell.
 - Opt-in updates: the app contacts GitHub only when you click **Check for updates**, and installs only a
   signature-checked installer.
 
-<!-- Screenshots go here, one per feature: session screen, new session, diff, cleanup, mosaic. -->
+## Screenshots
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/assets/screenshots/session.png" alt="A session with Claude Code on top and a git shell below" /><br /><sub><b>Session:</b> Claude Code and a git shell, docked side by side.</sub></td>
+    <td width="50%"><img src="docs/assets/screenshots/mosaic.png" alt="The All tab: six terminals of three sessions in one mosaic" /><br /><sub><b>All:</b> every running terminal of every active session.</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/assets/screenshots/new-session.png" alt="The New session dialog" /><br /><sub><b>New session:</b> a base branch, a branch name and the worktree path preview.</sub></td>
+    <td><img src="docs/assets/screenshots/diff.png" alt="The read-only diff of the uncommitted changes" /><br /><sub><b>Changes:</b> a live, read-only diff next to the terminals.</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/assets/screenshots/save.png" alt="The Save session dialog listing the git-ignored files that will be deleted" /><br /><sub><b>Save:</b> a WIP commit, and a warning before ignored files go.</sub></td>
+    <td><img src="docs/assets/screenshots/workspace.png" alt="A workspace page with its repository presets" /><br /><sub><b>Workspace:</b> repository presets and the rule agents follow.</sub></td>
+  </tr>
+</table>
+
+<p align="center">
+  <img src="docs/assets/screenshots/folder-cleanup.gif" alt="Folder cleanup: selecting worktrees and saving them in one go" width="800" />
+</p>
+
+<sub>Screenshots use sample data.</sub>
 
 ## Philosophy
 
@@ -166,19 +186,41 @@ workspaces stay in the app data folder. Details in [docs/releasing.md](docs/rele
 
 ## Roadmap
 
-The detailed list lives in [ROADMAP.md](ROADMAP.md). Dates are not promised.
+Dates are not promised, and the order of the next items is a suggestion: effort and dependencies decide it
+as much as wishes do. The [roadmap](ROADMAP.md) explains why.
 
-- [x] Workspaces and repository presets
-- [x] New, save and resume sessions on disposable worktrees
-- [x] Claude Code and shell terminals, docking and per-session layout
-- [x] Read-only live diff, folder cleanup, mosaic of all terminals
-- [x] Windows installer (NSIS) and an opt-in updater
-- [x] English UI, with pt-BR as a translation
-- [ ] Windows code signing
-- [ ] More languages
-- [ ] macOS and Linux builds
-- [ ] `CHANGELOG.md` generated from Conventional Commits
-- [ ] Post-MVP: cards and kanban, branch-vs-base and per-commit diffs, GitHub integration, an in-app code viewer
+**Shipped**
+
+| Area         | What exists today                                                        |
+| ------------ | ------------------------------------------------------------------------ |
+| Sessions     | New, save and resume on disposable git worktrees, with WIP commits       |
+| Terminals    | Real PTYs, Claude Code with `--resume`, git shell, docking, saved layout |
+| Review       | Live read-only diff, "Open in VS Code"                                   |
+| Workspaces   | Repository presets, agent rule, preparation command                      |
+| Housekeeping | Folder cleanup, mosaic of all terminals, memory in the status bar        |
+| Distribution | Windows installer (NSIS), opt-in signed updater                          |
+| Language     | English UI, with pt-BR as a full translation                             |
+| Engineering  | 11 local quality gates, tests against real git repositories              |
+
+**Next**
+
+| #   | Item                                 | Effort | Why this place                                                                          |
+| --- | ------------------------------------ | ------ | --------------------------------------------------------------------------------------- |
+| 1   | More languages and a language picker | S      | The typed dictionaries are ready; it is mostly translation work                         |
+| 2   | Codex integration                    | M      | Same flow as Claude Code: spawn, find the conversation, resume                          |
+| 3   | Job status for sessions              | M      | Shows when an agent finished or needs you; the base for 6 to 8                          |
+| 4   | Insights for sessions and workspaces | M      | Fills the "coming soon" cards, using the signals from 3                                 |
+| 5   | Custom agents                        | M      | A registry (command, arguments, resume rule) instead of hardcoded agents                |
+| 6   | macOS and Linux builds               | M/L    | The PTY layer is portable; the work is CI, paths and signing                            |
+| 7   | Kanban board with agents on cards    | L      | Needs an ADR (it reverses [ADR 0004](docs/adr/0004-mvp-scope-no-cards.md)), and 3 and 5 |
+| 8   | Orchestration of agents in the app   | XL     | A lead agent delegating to workers; needs 3, 5 and 7                                    |
+| 9   | Whiteboard for planning              | L      | Independent of the rest, so it can wait                                                 |
+
+**Also on the list:** Windows code signing, notifications when a session finishes, pull request and CI status
+per session, session notes, a command palette, WSL terminals, and a `CHANGELOG.md` generated from Conventional
+Commits.
+
+Ideas are welcome as issues labeled `post-mvp`.
 
 ## Development
 

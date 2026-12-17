@@ -258,17 +258,17 @@ as much as wishes do. The [roadmap](ROADMAP.md) explains why.
 
 **Next**
 
-| #   | Item                                 | Effort | Why this place                                                                          |
-| --- | ------------------------------------ | ------ | --------------------------------------------------------------------------------------- |
-| 1   | More languages and a language picker | S      | The typed dictionaries are ready; it is mostly translation work                         |
-| 2   | Codex integration                    | M      | Same flow as Claude Code: spawn, find the conversation, resume                          |
-| 3   | Job status for sessions              | M      | Shows when an agent finished or needs you; the base for 6 to 8                          |
-| 4   | Insights for sessions and workspaces | M      | Fills the "coming soon" cards, using the signals from 3                                 |
-| 5   | Custom agents                        | M      | A registry (command, arguments, resume rule) instead of hardcoded agents                |
-| 6   | macOS and Linux builds               | M/L    | The PTY layer is portable; the work is CI, paths and signing                            |
-| 7   | Kanban board with agents on cards    | L      | Needs an ADR (it reverses [ADR 0004](docs/adr/0004-mvp-scope-no-cards.md)), and 3 and 5 |
-| 8   | Orchestration of agents in the app   | XL     | A lead agent delegating to workers; needs 3, 5 and 7                                    |
-| 9   | Whiteboard for planning              | L      | Independent of the rest, so it can wait                                                 |
+| #   | Item                                 | Effort       | Why this place                                                                          |
+| --- | ------------------------------------ | ------------ | --------------------------------------------------------------------------------------- |
+| 1   | Job status for sessions              | Medium       | Shows when an agent finished or needs you; the base for 2, 6 and 7                      |
+| 2   | Insights for sessions and workspaces | Medium       | Fills the "coming soon" cards, using the signals from 1                                 |
+| 3   | Custom agents                        | Medium       | A registry (command, arguments, resume rule) instead of hardcoded agents                |
+| 4   | More languages and a language picker | Small        | The typed dictionaries are ready; it is mostly translation work                         |
+| 5   | Codex integration                    | Medium       | Same flow as Claude Code: spawn, find the conversation, resume                          |
+| 6   | Kanban board with agents on cards    | Large        | Needs an ADR (it reverses [ADR 0004](docs/adr/0004-mvp-scope-no-cards.md)), and 1 and 3 |
+| 7   | Orchestration of agents in the app   | Extra large  | A lead agent delegating to workers; needs 1, 3 and 6                                    |
+| 8   | Whiteboard for planning              | Large        | Independent of the rest, so it can wait                                                 |
+| 9   | macOS and Linux builds               | Medium/Large | The PTY layer is portable; the work is CI, paths and signing. Last by choice            |
 
 **Also on the list:** Windows code signing, notifications when a session finishes, pull request and CI status
 per session, session notes, a command palette, WSL terminals, and a `CHANGELOG.md` generated from Conventional

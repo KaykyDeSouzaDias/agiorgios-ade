@@ -1,4 +1,3 @@
-import { readLayout } from "@/features/terminals/dockLayout";
 import { useTerminalsStore } from "@/features/terminals/terminals.store";
 import { isFunnelError, isSaveError, resumeSession, saveSession } from "@/lib/funnel";
 import { describeFunnelError, describeSaveError } from "@/lib/funnelErrors";
@@ -14,6 +13,7 @@ import {
 import { describeStoreError } from "@/lib/storeErrors";
 import { discoverConversations } from "./discoverConversations";
 import { useSessionsStore } from "./sessions.store";
+import { terminalSnapshot } from "./snapshot";
 
 export type LifecycleResult =
   | { ok: true; warning?: string }
@@ -45,15 +45,8 @@ export async function saveSessionFlow(
   // that is about to be removed, and they would keep it locked.
   terminals.hold(session.id);
   // Taken before the terminals close: which ones were open and how the user had arranged them.
-  const panes = (terminals.bySession[session.id] ?? []).map(({ id, kind, place }) => ({
-    id,
-    kind,
-    place,
-  }));
-  const arrangement = readLayout(session.id);
   // Nothing was running (terminals never started in this run): keep what the last save recorded.
-  const snapshot: SessionPatch =
-    panes.length > 0 ? { panes, layout: arrangement ? JSON.stringify(arrangement) : "" } : {};
+  const snapshot: SessionPatch = terminalSnapshot(session.id);
   try {
     // While the terminals still run: one where Claude was typed by hand has no recorded id yet.
     const known = useSessionsStore.getState().sessions.find((s) => s.id === session.id);

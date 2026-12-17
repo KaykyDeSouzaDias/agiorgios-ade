@@ -1,5 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { applyLayout, readLayout, syncPanes, writeLayout, type DockApi } from "./dockLayout";
+import {
+  applyLayout,
+  onLayoutWritten,
+  readLayout,
+  syncPanes,
+  writeLayout,
+  type DockApi,
+} from "./dockLayout";
 
 const pane = (id: string) => ({ id, title: id });
 const two = [pane("s1:claude"), pane("s1:shell")];
@@ -97,5 +104,17 @@ describe("saved layouts", () => {
     expect(readLayout("s2")).toBeNull();
     localStorage.setItem("agiorgios.layout.s3", "{nope");
     expect(readLayout("s3")).toBeNull();
+  });
+});
+
+describe("onLayoutWritten", () => {
+  it("tells the listener which dock was written, until it unsubscribes", () => {
+    const listener = vi.fn();
+    const stop = onLayoutWritten(listener);
+    writeLayout("s1", { a: 1 });
+    expect(listener).toHaveBeenCalledWith("s1");
+    stop();
+    writeLayout("s1", { a: 2 });
+    expect(listener).toHaveBeenCalledTimes(1);
   });
 });

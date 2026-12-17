@@ -26,11 +26,13 @@ export function PageHeader({ title, badge, subtitle, actions, className }: PageH
   return (
     <header
       className={cn(
-        "flex items-center justify-between gap-2 border-b border-edge bg-surface px-2 py-1.5",
+        // Wraps: when the title block (at least the basis below) and the actions no longer fit side by
+        // side, the actions drop to a second line at the left instead of being pushed out of reach.
+        "flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-edge bg-surface px-2 py-1.5",
         className,
       )}
     >
-      <div className="flex min-w-0 flex-1 items-center gap-2">
+      <div className="flex min-w-0 flex-1 basis-[20rem] items-center gap-2">
         <Tooltip content={t("shell.sessions.toggleRail")}>
           <Button
             variant="chrome"
@@ -42,9 +44,9 @@ export function PageHeader({ title, badge, subtitle, actions, className }: PageH
           </Button>
         </Tooltip>
         <div className="flex min-w-0 flex-col">
-          <div className="flex flex-wrap items-center gap-1">
-            <h1 className="truncate text-subheading">{title}</h1>
-            {badge}
+          <div className="flex min-w-0 items-center gap-1">
+            <h1 className="min-w-0 truncate text-subheading">{title}</h1>
+            {badge && <span className="shrink-0">{badge}</span>}
           </div>
           {subtitle && <div className="min-w-0 text-caption text-fog">{subtitle}</div>}
         </div>

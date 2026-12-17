@@ -3,6 +3,7 @@ import { writeLayout } from "@/features/terminals/dockLayout";
 import { useTerminalsStore, type RestoredPane } from "@/features/terminals/terminals.store";
 import { worktreePath, type Session } from "@/lib/store";
 import { claudeCommand, startOrResume } from "./claudeCommand";
+import "./autosave";
 import "./recordConversations";
 import { useSessionsStore } from "./sessions.store";
 

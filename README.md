@@ -300,7 +300,7 @@ profile on later pushes. Read more: [product overview](docs/product-overview.md)
 
 - **Request a Feature**: [open a new issue](https://github.com/KaykyDeSouzaDias/agiorgios-ade/issues/new?template=feature.yml) and tell us what you need.
 - **Privacy**: Agiorgios has no account and collects no telemetry. The only network call is the update check you start yourself ([ADR 0016](docs/adr/0016-opt-in-updater.md)).
-- **Show Support**: star this repo to follow along with the ships.
+- **Show Support**: [Star this repo](https://github.com/KaykyDeSouzaDias/agiorgios-ade) to follow along with the ships.
 
 ## Contributing
 

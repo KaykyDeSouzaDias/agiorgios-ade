@@ -1,7 +1,7 @@
 import { t } from "@/lib/i18n";
 import type { StoreError } from "@/lib/store";
 
-/** The pt-BR sentence for a typed store error. */
+/** The sentence for a typed store error. */
 export function describeStoreError(error: StoreError): string {
   switch (error.kind) {
     case "io":

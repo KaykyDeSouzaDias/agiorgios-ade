@@ -68,7 +68,7 @@ describe("WorkspaceRail sessions", () => {
 
   it("lists the open workspace's sessions underneath, oldest first, and only those", () => {
     render(<WorkspaceRail />);
-    const group = screen.getByRole("list", { name: "Sessões de Trabalho" });
+    const group = screen.getByRole("list", { name: "Sessions of Trabalho" });
     const names = within(group)
       .getAllByRole("button")
       .map((b) => b.textContent);
@@ -109,25 +109,25 @@ describe("WorkspaceRail sessions", () => {
   it("opens another workspace and shows its sessions instead", () => {
     render(<WorkspaceRail />);
     fireEvent.click(screen.getByRole("button", { name: /^Pessoal\s*1$/ }));
-    expect(screen.getByRole("list", { name: "Sessões de Pessoal" })).toBeInTheDocument();
-    expect(screen.queryByRole("list", { name: "Sessões de Trabalho" })).toBeNull();
+    expect(screen.getByRole("list", { name: "Sessions of Pessoal" })).toBeInTheDocument();
+    expect(screen.queryByRole("list", { name: "Sessions of Trabalho" })).toBeNull();
   });
 
   it("says so when the open workspace has no sessions", () => {
     useSessionsStore.setState({ sessions: [] });
     render(<WorkspaceRail />);
-    expect(screen.getByText("Nenhuma sessão ainda.")).toBeInTheDocument();
+    expect(screen.getByText("No sessions yet.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /^Trabalho\s*0$/ })).toBeInTheDocument();
   });
 
-  it("shows no session list at Início", () => {
+  it("shows no session list at Home", () => {
     useWorkspacesStore.setState({ activeId: null });
     render(<WorkspaceRail />);
-    expect(screen.queryByRole("list", { name: /^Sessões de/ })).toBeNull();
-    expect(screen.queryByText("Nenhuma sessão ainda.")).toBeNull();
+    expect(screen.queryByRole("list", { name: /^Sessions of/ })).toBeNull();
+    expect(screen.queryByText("No sessions yet.")).toBeNull();
   });
 
-  it("lists Todas (N panes) under the open workspace only while terminals run, and opens the mosaic", () => {
+  it("lists All (N panes) under the open workspace only while terminals run, and opens the mosaic", () => {
     const { unmount } = render(<WorkspaceRail />);
     expect(screen.queryByRole("button", { name: /Todas/ })).toBeNull();
     unmount();
@@ -145,9 +145,9 @@ describe("WorkspaceRail sessions", () => {
       },
     });
     render(<WorkspaceRail />);
-    fireEvent.click(screen.getByRole("button", { name: "Todas (2 panes)" }));
+    fireEvent.click(screen.getByRole("button", { name: "All (2 panes)" }));
     expect(useSessionsStore.getState().mosaic).toBe(true);
-    expect(screen.getByRole("button", { name: "Todas (2 panes)" })).toHaveAttribute(
+    expect(screen.getByRole("button", { name: "All (2 panes)" })).toHaveAttribute(
       "aria-current",
       "true",
     );

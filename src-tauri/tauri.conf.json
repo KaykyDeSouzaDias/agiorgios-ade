@@ -49,8 +49,8 @@
       "nsis": {
         "installMode": "currentUser",
         "languages": [
-          "PortugueseBR",
-          "English"
+          "English",
+          "PortugueseBR"
         ],
         "displayLanguageSelector": false,
         "compression": "lzma",

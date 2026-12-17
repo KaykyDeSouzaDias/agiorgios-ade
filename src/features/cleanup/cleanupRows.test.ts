@@ -1,3 +1,4 @@
+import { setLocale } from "@/lib/i18n";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { SessionHealth } from "@/lib/funnel";
 import type { Session } from "@/lib/store";
@@ -78,9 +79,18 @@ describe("suggested", () => {
 describe("sizes", () => {
   it("formats MB, GB and tiny folders, and sums what would be freed", () => {
     expect(formatSize(540 * 1_048_576)).toBe("540 MB");
-    expect(formatSize(1.5 * 1024 * 1_048_576)).toBe("1,5 GB");
+    expect(formatSize(1.5 * 1024 * 1_048_576)).toBe("1.5 GB");
     expect(formatSize(1000)).toBe("< 1 MB");
     expect(bytesToFree([row(), row({ sizeBytes: 380 * 1_048_576 })])).toBe(920 * 1_048_576);
+  });
+
+  it("uses the decimal mark of the active language", () => {
+    setLocale("pt-BR");
+    try {
+      expect(formatSize(1.5 * 1024 * 1_048_576)).toBe("1,5 GB");
+    } finally {
+      setLocale("en");
+    }
   });
 });
 

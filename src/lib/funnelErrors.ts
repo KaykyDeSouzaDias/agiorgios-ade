@@ -1,7 +1,7 @@
 import { t } from "@/lib/i18n";
 import type { FunnelError, SaveError } from "@/lib/funnel";
 
-/** The pt-BR sentence for a typed error of New and Resume. */
+/** The sentence for a typed error of New and Resume. */
 export function describeFunnelError(error: FunnelError): string {
   switch (error.kind) {
     case "invalidName":
@@ -25,7 +25,7 @@ export function describeFunnelError(error: FunnelError): string {
   }
 }
 
-/** The pt-BR sentence for a typed error of Save. */
+/** The sentence for a typed error of Save. */
 export function describeSaveError(error: SaveError): string {
   switch (error.kind) {
     case "ignoredFiles":

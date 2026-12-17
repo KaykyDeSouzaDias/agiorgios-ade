@@ -5,13 +5,13 @@ import { Tooltip } from "./tooltip";
 describe("Tooltip", () => {
   it("is closed until the trigger gets focus, then shows its text", async () => {
     render(
-      <Tooltip content="Guardar sessão">
+      <Tooltip content="Save session">
         <button type="button">ok</button>
       </Tooltip>,
     );
     expect(screen.queryByRole("tooltip")).toBeNull();
     fireEvent.focus(screen.getByRole("button", { name: "ok" }));
-    expect(await screen.findByRole("tooltip")).toHaveTextContent("Guardar sessão");
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("Save session");
   });
 
   it("shows a keyboard shortcut as a mono badge", async () => {

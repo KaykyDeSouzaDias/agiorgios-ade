@@ -18,7 +18,7 @@ import { NewWorkspaceModal } from "./NewWorkspaceModal";
 import { useWorkspacesStore } from "./workspaces.store";
 
 const created = { id: "w1", name: "Clientes", slug: "clientes", rule: "careful", presets: [] };
-const PREP = "Comando de preparação (opcional, usa AGIORGIOS_REPO)";
+const PREP = "Preparation command (optional, uses AGIORGIOS_REPO)";
 
 function type(label: string, value: string) {
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
@@ -33,11 +33,11 @@ describe("NewWorkspaceModal", () => {
 
   it("keeps Criar disabled until there is a name and shows the slug as you type", () => {
     render(<NewWorkspaceModal onClose={vi.fn()} />);
-    expect(screen.getByRole("button", { name: "Criar workspace" })).toBeDisabled();
-    type("Nome do workspace", "Meu Trabalho");
-    expect(screen.getByLabelText("Slug fixo")).toHaveValue("meu-trabalho");
-    expect(screen.getByLabelText("Slug fixo")).toHaveAttribute("readonly");
-    expect(screen.getByRole("button", { name: "Criar workspace" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Create workspace" })).toBeDisabled();
+    type("Workspace name", "Meu Trabalho");
+    expect(screen.getByLabelText("Fixed slug")).toHaveValue("meu-trabalho");
+    expect(screen.getByLabelText("Fixed slug")).toHaveAttribute("readonly");
+    expect(screen.getByRole("button", { name: "Create workspace" })).toBeEnabled();
   });
 
   it("creates the workspace with the chosen rule and presets, activates it and closes", async () => {
@@ -46,12 +46,12 @@ describe("NewWorkspaceModal", () => {
     const onClose = vi.fn();
     render(<NewWorkspaceModal onClose={onClose} />);
 
-    type("Nome do workspace", "Clientes");
-    fireEvent.click(screen.getByRole("radio", { name: /Livre/ }));
-    fireEvent.click(screen.getByRole("button", { name: "+ Adicionar pasta" }));
+    type("Workspace name", "Clientes");
+    fireEvent.click(screen.getByRole("radio", { name: /Free/ }));
+    fireEvent.click(screen.getByRole("button", { name: "+ Add folder" }));
     expect(await screen.findByText("portal-cliente")).toBeInTheDocument();
     type(PREP, "pnpm install");
-    fireEvent.click(screen.getByRole("button", { name: "Criar workspace" }));
+    fireEvent.click(screen.getByRole("button", { name: "Create workspace" }));
 
     await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
     expect(api.createWorkspace).toHaveBeenCalledWith({
@@ -75,8 +75,8 @@ describe("NewWorkspaceModal", () => {
       .mockResolvedValueOnce("C:\\a")
       .mockResolvedValueOnce("C:\\a");
     render(<NewWorkspaceModal onClose={vi.fn()} />);
-    type("Nome do workspace", "X");
-    const add = screen.getByRole("button", { name: "+ Adicionar pasta" });
+    type("Workspace name", "X");
+    const add = screen.getByRole("button", { name: "+ Add folder" });
     fireEvent.click(add);
     await waitFor(() => expect(dialog.pickFolder).toHaveBeenCalledTimes(1));
     fireEvent.click(add);
@@ -85,7 +85,7 @@ describe("NewWorkspaceModal", () => {
     await waitFor(() => expect(dialog.pickFolder).toHaveBeenCalledTimes(3));
     expect(screen.getAllByText("C:\\a")).toHaveLength(1);
 
-    fireEvent.click(screen.getByRole("button", { name: "Criar workspace" }));
+    fireEvent.click(screen.getByRole("button", { name: "Create workspace" }));
     await waitFor(() => expect(api.createWorkspace).toHaveBeenCalled());
     expect(api.createWorkspace).toHaveBeenCalledWith(
       expect.objectContaining({ presets: [{ name: "a", path: "C:\\a" }] }),
@@ -95,9 +95,9 @@ describe("NewWorkspaceModal", () => {
   it("removes a preset", async () => {
     dialog.pickFolder.mockResolvedValue("C:\\repos\\api");
     render(<NewWorkspaceModal onClose={vi.fn()} />);
-    fireEvent.click(screen.getByRole("button", { name: "+ Adicionar pasta" }));
+    fireEvent.click(screen.getByRole("button", { name: "+ Add folder" }));
     await screen.findByText("C:\\repos\\api");
-    fireEvent.click(screen.getByRole("button", { name: "Remover api" }));
+    fireEvent.click(screen.getByRole("button", { name: "Remove api" }));
     expect(screen.queryByText("C:\\repos\\api")).toBeNull();
   });
 
@@ -109,9 +109,9 @@ describe("NewWorkspaceModal", () => {
     });
     const onClose = vi.fn();
     render(<NewWorkspaceModal onClose={onClose} />);
-    type("Nome do workspace", "X");
-    fireEvent.click(screen.getByRole("button", { name: "Criar workspace" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Valor inválido em presets.name");
+    type("Workspace name", "X");
+    fireEvent.click(screen.getByRole("button", { name: "Create workspace" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Invalid value in presets.name");
     expect(onClose).not.toHaveBeenCalled();
   });
 });

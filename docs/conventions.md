@@ -31,8 +31,9 @@ Icon-only buttons carry an `aria-label` and a `Tooltip`. Need something new? Ext
 
 ## Language
 
-Code, identifiers, comments, docs, commits, issues and PRs are in **English**. The UI starts in
-pt-BR; all user-facing strings live in one place (`src/lib/i18n`) so other languages can be added.
+Code, identifiers, comments, docs, commits, issues and PRs are in **English**. The UI is in
+English by default; all user-facing strings live in one place (`src/lib/i18n`: `en.ts` defines the keys, each
+other language is a dictionary typed on them, `pt-BR.ts` being the first) so languages can be added.
 
 ## Windows first
 

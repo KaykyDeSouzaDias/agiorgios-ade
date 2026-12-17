@@ -14,7 +14,7 @@ const session = (
 ): Session => ({
   id,
   workspaceId,
-  name: `sessão ${id}`,
+  name: `session ${id}`,
   repo: "C:/api",
   branch: `feat/${id}`,
   baseBranch: "main",
@@ -46,21 +46,24 @@ describe("SessionTabs", () => {
     useSessionsStore.setState({ openTabs: ["a", "b"], selectedId: null });
     render(<SessionTabs />);
     expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual([
-      "sessão a",
-      "sessão b",
+      "session a",
+      "session b",
     ]);
-    expect(screen.getByRole("tab", { name: "sessão a" })).toHaveAttribute("aria-selected", "false");
+    expect(screen.getByRole("tab", { name: "session a" })).toHaveAttribute(
+      "aria-selected",
+      "false",
+    );
   });
 
   it("opens the tab's session and switches to its workspace", () => {
     useSessionsStore.setState({ openTabs: ["a", "b"], selectedId: "a" });
     render(<SessionTabs />);
-    fireEvent.click(screen.getByRole("tab", { name: "sessão b" }));
+    fireEvent.click(screen.getByRole("tab", { name: "session b" }));
     expect(useWorkspacesStore.getState().activeId).toBe("w2");
     expect(useSessionsStore.getState().selectedId).toBe("b");
   });
 
-  it("shows Todas (N panes) first only while terminals run, and opens the mosaic", () => {
+  it("shows All (N panes) first only while terminals run, and opens the mosaic", () => {
     const { unmount } = render(<SessionTabs />);
     expect(screen.queryByRole("tab", { name: /Todas/ })).toBeNull();
     unmount();
@@ -75,8 +78,8 @@ describe("SessionTabs", () => {
     });
     useSessionsStore.setState({ openTabs: ["a"] });
     render(<SessionTabs />);
-    expect(screen.getAllByRole("tab")[0]).toHaveTextContent("Todas (2 panes)");
-    fireEvent.click(screen.getByRole("tab", { name: "Todas (2 panes)" }));
+    expect(screen.getAllByRole("tab")[0]).toHaveTextContent("All (2 panes)");
+    fireEvent.click(screen.getByRole("tab", { name: "All (2 panes)" }));
     expect(useSessionsStore.getState().mosaic).toBe(true);
     useTerminalsStore.setState({ bySession: {} });
   });
@@ -84,7 +87,7 @@ describe("SessionTabs", () => {
   it("closes a tab without touching the session", () => {
     useSessionsStore.setState({ openTabs: ["a"], selectedId: "a" });
     render(<SessionTabs />);
-    fireEvent.click(screen.getByRole("button", { name: "Fechar a aba sessão a" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Close the session a/ }));
     expect(useSessionsStore.getState().openTabs).toEqual([]);
     expect(useSessionsStore.getState().sessions).toHaveLength(3);
   });
@@ -106,14 +109,14 @@ describe("SessionTabs", () => {
     useModalStore.setState({ modal: null });
     useSessionsStore.setState({ openTabs: ["a"] });
     render(<SessionTabs />);
-    fireEvent.click(screen.getByRole("button", { name: "Abrir nova aba de sessão" }));
+    fireEvent.click(screen.getByRole("button", { name: "Open a new session tab" }));
     expect(useModalStore.getState().modal).toEqual({ kind: "newSession", workspaceId: "w1" });
   });
 
   it("fuses the open tab with the card surface and leaves the others on the canvas", () => {
     useSessionsStore.setState({ openTabs: ["a", "c"], selectedId: "a" });
     render(<SessionTabs />);
-    expect(screen.getByRole("tab", { name: "sessão a" }).parentElement).toHaveClass("bg-surface");
-    expect(screen.getByRole("tab", { name: "sessão c" }).parentElement).toHaveClass("border-b");
+    expect(screen.getByRole("tab", { name: "session a" }).parentElement).toHaveClass("bg-surface");
+    expect(screen.getByRole("tab", { name: "session c" }).parentElement).toHaveClass("border-b");
   });
 });

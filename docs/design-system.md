@@ -17,8 +17,9 @@ primitives in `src/components/ui`; strings in `src/lib/i18n`.
   `signal` marks links, active icons and focus of attention. Secondary buttons are `edge` with a Steel Border.
 - **Compact and technical.** 8px unit, dense controls, `font-mono` for anything the user may copy
   (terminals, diffs, branches, worktree paths).
-- **Portuguese, direct.** All copy is pt-BR and keeps the product glossary (Workspace, Sessão ativa/guardada,
-  Worktree, Branch base, Pane, Terminal de git, Commit WIP, Comando de preparação, Limpeza de pastas).
+- **English, direct.** All copy is English by default (pt-BR is a full translation) and keeps the product glossary
+  (Workspace, Active/Saved session, Worktree, Base branch, Pane, Git terminal, WIP commit, Preparation command,
+  Folder cleanup).
 
 ## Tokens
 
@@ -153,6 +154,6 @@ described by what they are (title bar, rail, work card, session tabs, status bar
 - Do use 1px `edge` borders and surface layering for structure; don't add shadows to cards or panels.
 - Don't use meanders or temple clip-art; the Saint George ASCII art on the home screen is the one illustration.
 - Do keep red for brand and active state; don't use it for every button.
-- Do add every user-facing string to `src/lib/i18n/pt-BR.ts`; don't inline strings in components.
+- Do add every user-facing string to `src/lib/i18n/en.ts` (and its `pt-BR.ts` translation); don't inline strings in components.
 - Do use `font-mono` for terminals, diffs, branches and paths.
 - Don't use `ash` for text; don't invent radii, sizes or colors outside the tokens.

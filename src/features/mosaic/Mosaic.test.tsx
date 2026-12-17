@@ -36,7 +36,7 @@ import { mosaicPanes, RECOMMENDED_PANES } from "./mosaicPanes";
 const session = (id: string, createdAt: number, status: Session["status"] = "active"): Session => ({
   id,
   workspaceId: id === "b" ? "w2" : "w1",
-  name: `sessão ${id}`,
+  name: `session ${id}`,
   repo: "C:/api",
   branch: `feat/${id}`,
   baseBranch: "main",
@@ -92,26 +92,28 @@ describe("MosaicPage", () => {
   it("shows a panel per running terminal with its session, kind and branch", async () => {
     render(<MosaicPage />);
     expect(
-      screen.getByRole("heading", { level: 1, name: "Todas — Mosaico de terminais" }),
+      screen.getByRole("heading", { level: 1, name: "All — Terminal mosaic" }),
     ).toBeInTheDocument();
-    expect(screen.getByText("4 / 10 panes recomendados")).toBeInTheDocument();
+    expect(screen.getByText("4 / 10 recommended panes")).toBeInTheDocument();
     expect(
-      await screen.findByRole("region", { name: "sessão a · Claude Code" }),
+      await screen.findByRole("region", { name: "session a · Claude Code" }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("region", { name: "sessão b · Shell (Worktree)" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("region", { name: "session b · Shell (Worktree)" }),
+    ).toBeInTheDocument();
     expect(screen.getAllByText("⎇ feat/a")).toHaveLength(2);
   });
 
   it("drops the terminals of a closed tab from the mosaic", () => {
     useSessionsStore.setState({ openTabs: ["b", "d"] });
     render(<MosaicPage />);
-    expect(screen.getByText("2 / 10 panes recomendados")).toBeInTheDocument();
+    expect(screen.getByText("2 / 10 recommended panes")).toBeInTheDocument();
   });
 
   it("tells how many active sessions have no terminal open yet", () => {
     render(<MosaicPage />);
     expect(
-      screen.getByText(/1 sessão\(ões\) ativa\(s\) ainda sem terminais abertos/),
+      screen.getByText(/1 active session\(s\) with no terminals open yet/),
     ).toBeInTheDocument();
   });
 
@@ -125,7 +127,7 @@ describe("MosaicPage", () => {
       bySession: Object.fromEntries(many.map((id) => [id, panes(id)])),
     });
     render(<MosaicPage />);
-    expect(screen.getByText("12 / 10 panes recomendados")).toHaveClass("text-warn");
+    expect(screen.getByText("12 / 10 recommended panes")).toHaveClass("text-warn");
   });
 
   it("opens a pane's session in its workspace", async () => {

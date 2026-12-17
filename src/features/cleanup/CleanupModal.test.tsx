@@ -75,36 +75,36 @@ describe("CleanupModal", () => {
 
   it("pre-selects the clean, pushed, idle folders and sums what they free", async () => {
     open();
-    expect(await screen.findByText("2 selecionadas · 920 MB a liberar")).toBeInTheDocument();
-    expect(screen.getByRole("checkbox", { name: "Selecionar Migração SQLite" })).toBeChecked();
-    expect(screen.getByRole("checkbox", { name: "Selecionar Parser Logs" })).toBeChecked();
-    expect(screen.getByRole("checkbox", { name: "Selecionar API Auth JWT" })).not.toBeChecked();
-    expect(screen.getByText("3 alterações: vira commit WIP")).toBeInTheDocument();
-    expect(screen.getByText("não enviada")).toBeInTheDocument();
-    expect(screen.getByText("hoje")).toBeInTheDocument();
-    expect(screen.getByText("6 dias")).toBeInTheDocument();
+    expect(await screen.findByText("2 selected · 920 MB to free")).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "Select Migração SQLite" })).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "Select Parser Logs" })).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "Select API Auth JWT" })).not.toBeChecked();
+    expect(screen.getByText("3 changes: becomes a WIP commit")).toBeInTheDocument();
+    expect(screen.getByText("not pushed")).toBeInTheDocument();
+    expect(screen.getByText("today")).toBeInTheDocument();
+    expect(screen.getByText("6 days")).toBeInTheDocument();
   });
 
   it("changes the total as the selection changes, and selects all", async () => {
     open();
-    await screen.findByText("2 selecionadas · 920 MB a liberar");
-    fireEvent.click(screen.getByRole("checkbox", { name: "Selecionar Parser Logs" }));
-    expect(screen.getByText("1 selecionadas · 540 MB a liberar")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("checkbox", { name: "Selecionar todas" }));
-    expect(screen.getByText("3 selecionadas · 1,3 GB a liberar")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("checkbox", { name: "Selecionar todas" }));
-    expect(screen.getByRole("button", { name: "Guardar selecionadas" })).toBeDisabled();
+    await screen.findByText("2 selected · 920 MB to free");
+    fireEvent.click(screen.getByRole("checkbox", { name: "Select Parser Logs" }));
+    expect(screen.getByText("1 selected · 540 MB to free")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Select all" }));
+    expect(screen.getByText("3 selected · 1.3 GB to free")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Select all" }));
+    expect(screen.getByRole("button", { name: "Save selected" })).toBeDisabled();
   });
 
   it("saves the selected sessions one by one and drops the ones that were saved", async () => {
     open();
-    await screen.findByText("2 selecionadas · 920 MB a liberar");
-    fireEvent.click(screen.getByRole("button", { name: "Guardar selecionadas" }));
+    await screen.findByText("2 selected · 920 MB to free");
+    fireEvent.click(screen.getByRole("button", { name: "Save selected" }));
 
     await waitFor(() => expect(api.saveSessionFlow).toHaveBeenCalledTimes(2));
     expect(api.saveSessionFlow.mock.calls.map((c) => (c[0] as Session).id)).toEqual(["a", "b"]);
     expect(api.saveSessionFlow.mock.calls[0]?.slice(1)).toEqual(["C:/wt/a", false]);
-    expect(await screen.findByText("0 selecionadas · < 1 MB a liberar")).toBeInTheDocument();
+    expect(await screen.findByText("0 selected · < 1 MB to free")).toBeInTheDocument();
   });
 
   it("keeps a row that failed to save and says why", async () => {
@@ -112,8 +112,8 @@ describe("CleanupModal", () => {
       .mockResolvedValueOnce({ ok: true })
       .mockResolvedValueOnce({ ok: false, message: "pasta em uso" });
     open();
-    await screen.findByText("2 selecionadas · 920 MB a liberar");
-    fireEvent.click(screen.getByRole("button", { name: "Guardar selecionadas" }));
+    await screen.findByText("2 selected · 920 MB to free");
+    fireEvent.click(screen.getByRole("button", { name: "Save selected" }));
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("pasta em uso");
     expect(within(alert.closest("tr") as HTMLElement).getByText("Parser Logs")).toBeInTheDocument();
@@ -122,11 +122,13 @@ describe("CleanupModal", () => {
   it("asks to accept the loss of ignored files before saving folders that have them", async () => {
     rowsApi.rows = [row("a", "Com env", { ignored: [".env", "node_modules/"] })];
     open();
-    await screen.findByText(/1 selecionadas/);
-    expect(screen.getByText("2 item(ns) ignorado(s) pelo git")).toBeInTheDocument();
-    const save = screen.getByRole("button", { name: "Guardar selecionadas" });
+    await screen.findByText(/1 selected/);
+    expect(screen.getByText("2 item(s) ignored by git")).toBeInTheDocument();
+    const save = screen.getByRole("button", { name: "Save selected" });
     expect(save).toBeDisabled();
-    fireEvent.click(screen.getByRole("checkbox", { name: /Aceito apagar os itens ignorados/ }));
+    fireEvent.click(
+      screen.getByRole("checkbox", { name: /I accept deleting the git-ignored items/ }),
+    );
     fireEvent.click(save);
     await waitFor(() => expect(api.saveSessionFlow).toHaveBeenCalled());
     expect(api.saveSessionFlow.mock.calls[0]?.[2]).toBe(true);
@@ -136,7 +138,7 @@ describe("CleanupModal", () => {
     rowsApi.rows = [];
     open();
     expect(
-      await screen.findByText("Nenhuma sessão ativa com pasta para limpar."),
+      await screen.findByText("No active session with a folder to clean."),
     ).toBeInTheDocument();
   });
 });

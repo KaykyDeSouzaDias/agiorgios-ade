@@ -71,7 +71,7 @@ describe("openSession", () => {
     api.newSession.mockRejectedValue({ kind: "branchExists" });
     const result = await openSession(input);
     expect(result).toMatchObject({ ok: false, pullFailed: false });
-    expect(result.ok ? "" : result.message).toContain("já existe");
+    expect(result.ok ? "" : result.message).toContain("already exists");
     expect(api.createSession).not.toHaveBeenCalled();
   });
 

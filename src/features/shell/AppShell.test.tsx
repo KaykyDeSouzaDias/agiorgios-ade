@@ -31,8 +31,8 @@ describe("AppShell", () => {
     expect(screen.getByRole("navigation", { name: "Workspaces" })).toBeInTheDocument();
     expect(screen.queryByRole("tablist")).toBeNull();
     expect(screen.getByRole("main")).toContainElement(screen.getByTestId("content"));
-    expect(screen.getByRole("contentinfo")).toHaveTextContent("Pronto · 0 terminais · —");
-    expect(screen.getByRole("contentinfo")).toHaveTextContent("Local-first · Git manual");
+    expect(screen.getByRole("contentinfo")).toHaveTextContent("Ready · 0 terminals · —");
+    expect(screen.getByRole("contentinfo")).toHaveTextContent("Local-first · Manual git");
   });
 
   it("shows the terminal count and the measured memory in the status bar", async () => {
@@ -47,7 +47,7 @@ describe("AppShell", () => {
       },
     });
     render(<AppShell>x</AppShell>);
-    expect(screen.getByRole("contentinfo")).toHaveTextContent("3 terminais");
+    expect(screen.getByRole("contentinfo")).toHaveTextContent("3 terminals");
     expect(await screen.findByText(/190 MB/)).toBeInTheDocument();
     useTerminalsStore.setState({ bySession: {} });
   });
@@ -92,7 +92,7 @@ describe("AppShell", () => {
         {
           id: "a",
           workspaceId: "w1",
-          name: "sessão a",
+          name: "session a",
           repo: "C:/api",
           branch: "feat/a",
           baseBranch: "main",
@@ -109,7 +109,7 @@ describe("AppShell", () => {
       selectedId: "a",
     });
     render(<AppShell>x</AppShell>);
-    const tabs = screen.getByRole("tablist", { name: "Sessões do workspace" });
+    const tabs = screen.getByRole("tablist", { name: "Workspace sessions" });
     expect(tabs).toHaveClass("scrollbar-minimal", "bg-canvas");
     expect(screen.getByRole("main").firstElementChild).toBe(tabs.parentElement);
     useSessionsStore.setState({ sessions: [], openTabs: [], selectedId: null });
@@ -121,22 +121,22 @@ describe("AppShell", () => {
         <PageHeader title="Página" />
       </AppShell>,
     );
-    const toggle = screen.getByRole("button", { name: "Minimizar ou maximizar menu lateral" });
+    const toggle = screen.getByRole("button", { name: "Collapse or expand the side menu" });
     expect(toggle).toHaveAttribute("aria-expanded", "true");
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     expect(screen.getByRole("navigation")).toBeInTheDocument();
     expect(screen.queryByText("Workspaces")).toBeNull();
-    expect(screen.getByRole("button", { name: "Início" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Home" })).toBeInTheDocument();
     fireEvent.click(toggle);
     expect(screen.getByText("Workspaces")).toBeInTheDocument();
   });
 
   it("drives the native window from the title bar controls", () => {
     render(<AppShell>x</AppShell>);
-    fireEvent.click(screen.getByRole("button", { name: "Minimizar janela" }));
-    fireEvent.click(screen.getByRole("button", { name: "Maximizar janela" }));
-    fireEvent.click(screen.getByRole("button", { name: "Fechar janela" }));
+    fireEvent.click(screen.getByRole("button", { name: "Minimize window" }));
+    fireEvent.click(screen.getByRole("button", { name: "Maximize window" }));
+    fireEvent.click(screen.getByRole("button", { name: "Close window" }));
     expect(win.minimizeWindow).toHaveBeenCalledOnce();
     expect(win.toggleMaximizeWindow).toHaveBeenCalledOnce();
     expect(win.closeWindow).toHaveBeenCalledOnce();
@@ -147,12 +147,12 @@ describe("AppShell", () => {
     expect(screen.getByRole("banner")).toHaveAttribute("data-tauri-drag-region");
   });
 
-  it("marks Início as the current page while no workspace is open", () => {
+  it("marks Home as the current page while no workspace is open", () => {
     render(<AppShell>x</AppShell>);
-    expect(screen.getByRole("button", { name: "Início" })).toHaveAttribute("aria-current", "page");
-    expect(screen.getByRole("button", { name: "Novo workspace" })).toBeEnabled();
-    expect(screen.getByRole("button", { name: "Nova sessão" })).toBeDisabled();
-    expect(screen.getByText("Nenhum workspace ainda.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Home" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("button", { name: "New workspace" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "New session" })).toBeDisabled();
+    expect(screen.getByText("No workspaces yet.")).toBeInTheDocument();
   });
 
   it("keeps the rail at 224px open and 56px collapsed, not a rem multiple", () => {

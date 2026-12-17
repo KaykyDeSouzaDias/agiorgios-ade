@@ -1,4 +1,5 @@
 import { diffChangedFiles } from "@/lib/diff";
+import { currentLocale } from "@/lib/i18n";
 import { sessionHealth, sessionIgnoredFiles, type SessionHealth } from "@/lib/funnel";
 import { worktreePath, type Session } from "@/lib/store";
 
@@ -25,10 +26,11 @@ export function bytesToFree(rows: CleanupRow[]): number {
   return rows.reduce((sum, row) => sum + row.health.sizeBytes, 0);
 }
 
-/** "540 MB", "1,2 GB"; below one MB it says "< 1 MB". */
+/** "540 MB", "1.2 GB" (decimal mark of the active language); below one MB it says "< 1 MB". */
 export function formatSize(bytes: number): string {
   const mb = bytes / 1_048_576;
-  if (mb >= 1024) return `${(mb / 1024).toFixed(1).replace(".", ",")} GB`;
+  if (mb >= 1024)
+    return `${new Intl.NumberFormat(currentLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(mb / 1024)} GB`;
   return mb < 1 ? "< 1 MB" : `${Math.round(mb)} MB`;
 }
 

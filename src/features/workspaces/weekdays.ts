@@ -1,10 +1,10 @@
-import { t } from "@/lib/i18n";
+import { currentLocale, t } from "@/lib/i18n";
 
 export const DAYS = 7;
 
-/** Short pt-BR weekday names for the last seven days, ending with "Hoje". */
+/** Short weekday names (in the active language) for the last seven days, ending with "Today". */
 export function lastDayLabels(today: Date): string[] {
-  const format = new Intl.DateTimeFormat("pt-BR", { weekday: "short" });
+  const format = new Intl.DateTimeFormat(currentLocale(), { weekday: "short" });
   return Array.from({ length: DAYS }, (_, i) => {
     if (i === DAYS - 1) return t("workspaces.chart.today");
     const day = new Date(today);

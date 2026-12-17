@@ -32,7 +32,7 @@ build and sign the installer and attach it to a **draft** release; the maintaine
 7. Edit the notes (they start from the commit titles since the previous tag) and **Publish**. Do not
    mark it as a pre-release: the updater endpoint (`releases/latest/download/latest.json`) ignores
    pre-releases and drafts.
-8. To test the updater, install the previous version and click "Verificar atualizações".
+8. To test the updater, install the previous version and click "Check for updates".
 
 `pnpm release v0.1.0` does the same build on your machine (set `TAURI_SIGNING_PRIVATE_KEY_PATH` and
 `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` first) and writes the files to `src-tauri/target/release/bundle/nsis/`.
@@ -45,7 +45,7 @@ Use it to debug the build; the draft that users get should come from the workflo
 - **SmartScreen warns** ("Windows protected your PC") because the installer is not code-signed: "More
   info", then "Run anyway". Users can verify the download with
   `Get-FileHash .\Agiorgios_<version>_x64-setup.exe -Algorithm SHA256` against `SHA256SUMS.txt`.
-- Updates happen only when the user clicks "Verificar atualizações" in the status bar; installing closes
+- Updates happen only when the user clicks "Check for updates" in the status bar; installing closes
   the app and its terminals, so the dialog asks first.
 - Uninstall removes the app; sessions and workspaces stay in the app data directory.
 

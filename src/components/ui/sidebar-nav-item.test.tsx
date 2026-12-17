@@ -4,9 +4,9 @@ import { SidebarNavItem } from "./sidebar-nav-item";
 
 describe("SidebarNavItem", () => {
   it("shows icon, label and badge when the rail is open", () => {
-    render(<SidebarNavItem label="Início" icon={<i data-testid="icon" />} badge={<b>3</b>} />);
-    const button = screen.getByRole("button", { name: "Início3" });
-    expect(button).toHaveTextContent("Início");
+    render(<SidebarNavItem label="Home" icon={<i data-testid="icon" />} badge={<b>3</b>} />);
+    const button = screen.getByRole("button", { name: "Home3" });
+    expect(button).toHaveTextContent("Home");
     expect(button).toHaveTextContent("3");
     expect(screen.getByTestId("icon")).toBeInTheDocument();
     expect(button).toHaveClass("w-full", "justify-start");
@@ -18,28 +18,28 @@ describe("SidebarNavItem", () => {
   });
 
   it("folded, it is a centred icon named by aria-label, with no text or badge", () => {
-    render(<SidebarNavItem label="Início" icon={<i />} collapsed badge={<b>3</b>} />);
-    const button = screen.getByRole("button", { name: "Início" });
+    render(<SidebarNavItem label="Home" icon={<i />} collapsed badge={<b>3</b>} />);
+    const button = screen.getByRole("button", { name: "Home" });
     expect(button).toHaveClass("justify-center", "px-0");
-    expect(button).not.toHaveTextContent("Início");
+    expect(button).not.toHaveTextContent("Home");
     expect(button).not.toHaveTextContent("3");
   });
 
   it("folded, it shows the name in a tooltip on focus", async () => {
-    render(<SidebarNavItem label="Início" icon={<i />} collapsed />);
-    fireEvent.focus(screen.getByRole("button", { name: "Início" }));
-    expect(await screen.findByRole("tooltip")).toHaveTextContent("Início");
+    render(<SidebarNavItem label="Home" icon={<i />} collapsed />);
+    fireEvent.focus(screen.getByRole("button", { name: "Home" }));
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("Home");
   });
 
   it("open, it has no tooltip", () => {
-    render(<SidebarNavItem label="Início" icon={<i />} />);
+    render(<SidebarNavItem label="Home" icon={<i />} />);
     fireEvent.focus(screen.getByRole("button"));
     expect(screen.queryByRole("tooltip")).toBeNull();
   });
 
   it("marks the current page and fires onClick", () => {
     const onClick = vi.fn();
-    render(<SidebarNavItem label="Início" icon={<i />} aria-current="page" onClick={onClick} />);
+    render(<SidebarNavItem label="Home" icon={<i />} aria-current="page" onClick={onClick} />);
     const button = screen.getByRole("button");
     expect(button).toHaveAttribute("aria-current", "page");
     expect(button).toHaveClass("aria-[current=page]:bg-edge");

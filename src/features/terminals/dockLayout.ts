@@ -51,12 +51,22 @@ export function readLayout(name: string): unknown {
   }
 }
 
+type LayoutListener = (name: string) => void;
+const layoutListeners = new Set<LayoutListener>();
+
+/** Calls `listener` with the dock's name each time the user's arrangement is written. Returns the unsubscribe. */
+export function onLayoutWritten(listener: LayoutListener): () => void {
+  layoutListeners.add(listener);
+  return () => layoutListeners.delete(listener);
+}
+
 export function writeLayout(name: string, layout: unknown): void {
   try {
     localStorage.setItem(key(name), JSON.stringify(layout));
   } catch {
     // Storage full or blocked: the arrangement just will not come back next time.
   }
+  layoutListeners.forEach((listener) => listener(name));
 }
 
 /** Where the pane at `index` goes in the default grid, `columns` wide (one column stacks them). */

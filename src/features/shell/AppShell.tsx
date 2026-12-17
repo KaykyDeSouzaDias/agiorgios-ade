@@ -40,7 +40,7 @@ export function AppShell({ children }: AppShellProps) {
             tone="surface"
             card
             flush
-            className="grid min-h-0 min-w-0 grid-rows-[auto_minmax(0,1fr)] overflow-hidden"
+            className="grid min-h-0 min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)] overflow-hidden"
           >
             <SessionTabs />
             <div className="scrollbar-minimal min-h-0 overflow-x-hidden overflow-y-auto">

@@ -128,9 +128,10 @@ export function PaneDock({
     <OpenPane.Provider value={onOpenPane ?? null}>
       <ClosePane.Provider value={onClosePane ?? null}>
         {/* Every group draws its left and top border; shifting the dock 1px clips the ones on its outer edge. */}
-        <div className="h-full min-h-0 min-w-0 overflow-hidden">
+        {/* A narrow window scrolls the dock sideways instead of hiding the cards that do not fit. */}
+        <div className="scrollbar-minimal h-full min-h-0 min-w-0 overflow-x-auto overflow-y-hidden">
           <DockviewReact
-            className="-ml-px -mt-px h-[calc(100%+1px)] w-[calc(100%+1px)] min-h-0 min-w-0"
+            className="-ml-px -mt-px h-[calc(100%+1px)] w-[calc(100%+1px)] min-h-0 min-w-[40rem]"
             theme={THEME}
             components={components}
             defaultTabComponent={CardHeader}

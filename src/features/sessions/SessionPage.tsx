@@ -55,7 +55,7 @@ export function SessionPage({ session }: { session: Session }) {
   return (
     <div
       className={cn(
-        "grid h-full min-h-0",
+        "grid h-full min-h-0 grid-cols-[minmax(0,1fr)]",
         active ? "grid-rows-[auto_auto_minmax(0,1fr)]" : "grid-rows-[auto_minmax(0,1fr)]",
       )}
     >
@@ -68,9 +68,11 @@ export function SessionPage({ session }: { session: Session }) {
         }
         subtitle={
           <span className="flex min-w-0 items-center gap-1 text-mono">
-            <span>{repoName(session.repo)}</span>
-            <span className="shrink-0 text-signal">⎇ {session.branch}</span>
-            <span className="truncate" title={worktree ?? undefined}>
+            <span className="max-w-[30%] truncate">{repoName(session.repo)}</span>
+            <span className="max-w-[40%] truncate text-signal" title={session.branch}>
+              ⎇ {session.branch}
+            </span>
+            <span className="min-w-0 flex-1 truncate" title={worktree ?? undefined}>
               {worktree ?? session.repo}
             </span>
           </span>

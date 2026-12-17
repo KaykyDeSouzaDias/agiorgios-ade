@@ -44,7 +44,7 @@ Terminals outlive the page that shows them (`src/features/terminals/registry.ts`
 PTY while the user looks at another session or a workspace page, and only closing the session's panes kills them.
 An active session opens two panes in its worktree: Claude Code (typed as `claude --session-id <uuid>` the first
 time; `claude --resume <uuid>` afterwards, ADR 0007, but only when `claude_conversation_exists` finds its transcript: Claude saves one after the first message, so an id never used is started again with `--session-id`) and a git shell. "Abrir no VS Code" takes the session id, not a
-path, so the frontend can only open folders the app created. The status bar memory is the app process plus every
+path, so the frontend can only open folders the app created. While a session is active, its open terminals and their arrangement are written to the session record as they change (`src/features/sessions/autosave.ts`, debounced), so closing the app without saving the session reopens them as they were; Save still records them and removes the worktree. The status bar memory is the app process plus every
 process below it (`sysinfo`, `src-tauri/src/memory.rs`).
 
 ## Persistence

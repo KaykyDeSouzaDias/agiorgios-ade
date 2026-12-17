@@ -296,15 +296,24 @@ Quality gates run **on your machine**, not in CI: see [docs/testing.md](docs/tes
 profile on later pushes. Read more: [product overview](docs/product-overview.md) ·
 [architecture](docs/architecture.md) · [context map](CONTEXT-MAP.md) · [decisions](docs/adr).
 
+## Community & Support
+
+- **Request a Feature**: [open a new issue](https://github.com/KaykyDeSouzaDias/agiorgios-ade/issues/new?template=feature.yml) and tell us what you need.
+- **Privacy**: Agiorgios has no account and collects no telemetry. The only network call is the update check you start yourself ([ADR 0016](docs/adr/0016-opt-in-updater.md)).
+- **Show Support**: star this repo to follow along with the ships.
+
 ## Contributing
 
-Contributions are welcome, and so is "not now" as an answer: read [CONTRIBUTING.md](CONTRIBUTING.md)
-and the [roadmap](ROADMAP.md) first. Open an issue before a large change. Commits follow Conventional
-Commits with a DCO sign-off (`git commit -s`). By participating you agree to the
-[Code of Conduct](CODE_OF_CONDUCT.md). Security issues: see [SECURITY.md](SECURITY.md).
+Want to contribute or run locally? See our [CONTRIBUTING.md](CONTRIBUTING.md) guide.
+
+### Contributors
+
+<a href="https://github.com/KaykyDeSouzaDias/agiorgios-ade/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=KaykyDeSouzaDias/agiorgios-ade" alt="Contributors" />
+</a>
 
 ## License
 
-[MIT](LICENSE). Maintainer: [@KaykyDeSouzaDias](https://github.com/KaykyDeSouzaDias).
+Agiorgios is free and open source under the [MIT License](LICENSE).
 
 <p align="right"><a href="#readme-top">back to top</a></p>

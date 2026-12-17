@@ -29,7 +29,7 @@ build and sign the installer and attach it to a **draft** release; the maintaine
    `SHA256SUMS.txt` and `latest.json`.
 6. Download the installer from the draft and smoke-test it on a machine or VM without the dev toolchain:
    install, create a workspace and a session, open the terminals, save and resume, uninstall.
-7. Edit the notes (they start from the commit titles since the previous tag) and **Publish**. Do not
+7. Write the notes as described in [Release notes](#release-notes) below, replacing the generated text, and **Publish**. Do not
    mark it as a pre-release: the updater endpoint (`releases/latest/download/latest.json`) ignores
    pre-releases and drafts.
 8. To test the updater, install the previous version and click "Check for updates".
@@ -37,6 +37,37 @@ build and sign the installer and attach it to a **draft** release; the maintaine
 `pnpm release v0.1.0` does the same build on your machine (set `TAURI_SIGNING_PRIVATE_KEY_PATH` and
 `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` first) and writes the files to `src-tauri/target/release/bundle/nsis/`.
 Use it to debug the build; the draft that users get should come from the workflow.
+
+## Release notes
+
+Every release uses the same layout, so readers know where to look. The template is
+[`docs/releases/TEMPLATE.md`](releases/TEMPLATE.md) and the first release, [`v0.1.0.md`](releases/v0.1.0.md), is the example.
+Write the notes in `docs/releases/vX.Y.Z.md` (reviewed in a PR with the version bump) and paste them into the draft
+with `gh release edit vX.Y.Z --notes-file docs/releases/vX.Y.Z.md`. Never publish the text GitHub generates.
+
+1. **Title and promise.** `## Agiorgios X.Y.Z: <one line>`, then two or three sentences for the user.
+2. **Download and warnings.** The platform line, how it installs, and the SmartScreen or other warning while it applies.
+3. **Highlights**, after a `---`: sections with an emoji and a short heading, each a list of **bold lead.** plus
+   one or two lines. Cover what the user gains, the local-first and safety rules that matter, and how it is built
+   (the gates, the tests). Say what changed for the user, not which files moved.
+4. **Known limits** and **What's next** (a paragraph and a link to [ROADMAP.md](../ROADMAP.md)).
+5. **`## What's Changed`**: only the merged pull requests since the previous tag, one line each, in the form
+   `- <title> by @<author> in #<number>`. The title is the PR title as merged (a Conventional Commit), unedited, with no
+   grouping, no sub-headings and no "New Contributors" block. GitHub turns `#<number>` into a link. Build the list with:
+
+   ```bash
+   gh pr list --state merged --base main --limit 200 --search "merged:>=YYYY-MM-DD" \
+     --json number,title,author,mergedAt \
+     --jq 'sort_by(.mergedAt) | .[] | "- \(.title) by @\(.author.login) in #\(.number)"'
+   ```
+
+   `YYYY-MM-DD` is the date of the previous tag (`git log -1 --format=%cs vPREVIOUS`); drop any PR that is already in
+   the previous release. For the first release, leave out `--search`.
+
+6. **Footer** after a `---`: how to verify the download (`SHA256SUMS.txt`) and a link to the full changelog
+   (`compare/vPREVIOUS...vX.Y.Z`; for the first release, `commits/vX.Y.Z`).
+
+Keep the draft a draft until the smoke test passes, and never mark it as a pre-release.
 
 ## What users see
 

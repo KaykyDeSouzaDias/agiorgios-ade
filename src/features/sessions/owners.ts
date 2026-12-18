@@ -9,7 +9,7 @@ import {
 import { useSessionsStore } from "./sessions.store";
 
 /** What the app writes back about a terminal owner: its terminals, their arrangement and Claude ids. */
-export type TerminalPatch = Pick<SessionPatch, "panes" | "layout" | "conversations">;
+type TerminalPatch = Pick<SessionPatch, "panes" | "layout" | "conversations">;
 
 /**
  * Whoever owns a set of terminals: a session or a conversation in a plain folder. Both keep the same

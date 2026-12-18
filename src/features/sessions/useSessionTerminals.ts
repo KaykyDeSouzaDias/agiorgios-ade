@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { writeLayout } from "@/features/terminals/dockLayout";
 import { useTerminalsStore, type RestoredPane } from "@/features/terminals/terminals.store";
 import { worktreePath, type PaneRef } from "@/lib/store";
@@ -59,6 +59,11 @@ export function useOwnerTerminals(
   // When the panes are closed under an active owner (a failed save), they start again.
   const running = useTerminalsStore((s) => s.bySession[ownerId] !== undefined);
   const held = useTerminalsStore((s) => s.held[ownerId] === true);
+  // A closure of the caller, read when the terminals start; a new one must not restart them.
+  const place = useRef(cwdFor);
+  useEffect(() => {
+    place.current = cwdFor;
+  });
 
   useEffect(() => {
     if (!enabled || !cwd || held) return;
@@ -68,7 +73,7 @@ export function useOwnerTerminals(
     let current = true;
     void Promise.all([
       claudeCommand({ id: ownerId, conversations: owner.conversations }),
-      restoredPanes(owner, cwdFor),
+      restoredPanes(owner, place.current),
     ]).then(([command, restored]) => {
       if (!current) return;
       // The arrangement the user saved; the dock reads it when the panes appear.
@@ -78,8 +83,6 @@ export function useOwnerTerminals(
     return () => {
       current = false;
     };
-    // `cwdFor` is a closure of the caller; what it reads does not change while the owner lives.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ownerId, enabled, cwd, start, running, held]);
 }
 

@@ -1,7 +1,7 @@
 # Conversations
 
 Work with Claude or a shell in a plain folder, outside any workspace and without git. Decision:
-[ADR 0017](../../adr/0017-conversations-outside-workspaces.md) (accepted; step 1, the record, the rail entry and the terminals, is built).
+[ADR 0017](../../adr/0017-conversations-outside-workspaces.md) (accepted; steps 1 and 2 are built: the record, the rail entry, the terminals, and the git detection with its banner).
 
 ## Language
 

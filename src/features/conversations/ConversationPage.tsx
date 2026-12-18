@@ -7,7 +7,11 @@ import { PageHeader } from "@/features/shell/PageHeader";
 import { useOwnerTerminals } from "@/features/sessions/useSessionTerminals";
 import { useTerminalsStore } from "@/features/terminals/terminals.store";
 import { t } from "@/lib/i18n";
-import type { Conversation } from "@/lib/store";
+import { updateConversation, type Conversation } from "@/lib/store";
+import { cn } from "@/lib/utils";
+import { GitBanner } from "./GitBanner";
+import { useConversationsStore } from "./conversations.store";
+import { useFolderGit } from "./useFolderGit";
 
 // The docking library is large: it loads as its own chunk, like on a session screen.
 const PaneDock = lazy(() =>
@@ -22,9 +26,25 @@ export function ConversationPage({ conversation }: { conversation: Conversation 
   const addExtra = useTerminalsStore((s) => s.addExtra);
   const closeOne = useTerminalsStore((s) => s.closeOne);
   const openModal = useModalStore((s) => s.open);
+  const git = useFolderGit(id);
+  const replace = useConversationsStore((s) => s.replace);
+  const offerSession = git?.kind === "repo" && !conversation.gitPromptDismissed;
+
+  async function dismissGit() {
+    try {
+      replace(await updateConversation(id, { gitPromptDismissed: true }));
+    } catch {
+      // The suggestion stays; the user can dismiss it again.
+    }
+  }
 
   return (
-    <div className="grid h-full min-h-0 grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)]">
+    <div
+      className={cn(
+        "grid h-full min-h-0 grid-cols-[minmax(0,1fr)]",
+        offerSession ? "grid-rows-[auto_auto_minmax(0,1fr)]" : "grid-rows-[auto_minmax(0,1fr)]",
+      )}
+    >
       <PageHeader
         title={conversation.name}
         subtitle={
@@ -57,6 +77,7 @@ export function ConversationPage({ conversation }: { conversation: Conversation 
           </>
         }
       />
+      {offerSession && <GitBanner repo={git} onDismiss={() => void dismissGit()} />}
       <div className="min-h-0 bg-canvas">
         {panes.length > 0 && (
           <Suspense fallback={null}>

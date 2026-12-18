@@ -18,6 +18,14 @@ export const en = {
   "conversations.page.newTerminal.hint": "Opens a plain terminal in the conversation's folder",
   "conversations.page.delete": "Delete conversation",
   "conversations.page.views": "Conversation views",
+  "conversations.git.title": "This folder is now a git repository",
+  "conversations.git.body": "Repository: {root}.",
+  "conversations.git.noCommits": "It has no commit yet.",
+  "conversations.git.dirty": "It has changes that are not committed.",
+  "conversations.git.clean": "It has no pending changes.",
+  "conversations.git.hint":
+    "A session gives the work a branch and its own worktree, so it can be committed and pushed.",
+  "conversations.git.dismiss": "Not now",
   "conversations.delete.title": "Delete “{name}”?",
   "conversations.delete.description":
     "Closes its terminals and removes the record. The folder and its files stay.",

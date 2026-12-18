@@ -4,9 +4,8 @@ import { Modal } from "@/components/ui/modal";
 import { diffChangedFiles } from "@/lib/diff";
 import { sessionIgnoredFiles } from "@/lib/funnel";
 import { t } from "@/lib/i18n";
-import { revealSessionFolder } from "@/lib/system";
 import type { Session } from "@/lib/store";
-import { saveSessionFlow } from "./lifecycle";
+import { queueSave } from "./saveQueue";
 import { useWorktree } from "./useSessionTerminals";
 
 const SHOWN = 8;
@@ -44,46 +43,18 @@ function summary(preview: Preview | null, name: string): string {
   return t("sessions.save.wip", { count: preview.changed, name });
 }
 
-/** Save session: WIP commit if dirty, list the ignored files that go with the folder, then remove it. */
+/** Save session: confirms what will happen, then hands the work to the background queue (the bell shows it). */
 export function SaveSessionModal({ session, onClose }: { session: Session; onClose: () => void }) {
   const worktree = useWorktree(session.id);
   const preview = usePreview(worktree);
   const [accepted, setAccepted] = useState(false);
-  const [late, setLate] = useState<string[] | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [leftovers, setLeftovers] = useState<string[]>([]);
-  const [revealFailed, setRevealFailed] = useState(false);
-  const ignored = late ?? preview?.ignored ?? [];
-  const canSave = !busy && preview !== null && (ignored.length === 0 || accepted);
+  const ignored = preview?.ignored ?? [];
+  const canSave = worktree !== null && preview !== null && (ignored.length === 0 || accepted);
 
-  /** Opens the folder like `explorer .`, so the user can delete what the app will not. */
-  async function openFolder() {
-    try {
-      await revealSessionFolder(session.id);
-    } catch {
-      setRevealFailed(true);
-    }
-  }
-
-  async function save() {
+  function save() {
     if (!worktree) return;
-    setBusy(true);
-    setError(null);
-    setLeftovers([]);
-    setRevealFailed(false);
-    const result = await saveSessionFlow(session, worktree, accepted);
-    if (result.ok) {
-      onClose();
-      return;
-    }
-    setBusy(false);
-    setError(result.message);
-    setLeftovers(result.leftovers ?? []);
-    if (result.ignored) {
-      setLate(result.ignored);
-      setAccepted(false);
-    }
+    queueSave(session, worktree, accepted);
+    onClose();
   }
 
   return (
@@ -93,11 +64,11 @@ export function SaveSessionModal({ session, onClose }: { session: Session; onClo
       onClose={onClose}
       footer={
         <>
-          <Button variant="secondary" onClick={onClose} disabled={busy}>
+          <Button variant="secondary" onClick={onClose}>
             {t("ui.cancel")}
           </Button>
-          <Button disabled={!canSave} onClick={() => void save()}>
-            {busy ? t("sessions.save.saving") : t("sessions.save.submit")}
+          <Button disabled={!canSave} onClick={save}>
+            {t("sessions.save.submit")}
           </Button>
         </>
       }
@@ -107,6 +78,7 @@ export function SaveSessionModal({ session, onClose }: { session: Session; onClo
         <p className="text-caption text-fog">
           {t("sessions.save.kept", { branch: session.branch })}
         </p>
+        <p className="text-caption text-fog">{t("sessions.save.background")}</p>
         {ignored.length > 0 && (
           <section className="flex flex-col gap-1 rounded-card border border-edge bg-canvas p-2">
             <h2 className="text-nav text-warn">{t("sessions.save.ignoredTitle")}</h2>
@@ -128,38 +100,6 @@ export function SaveSessionModal({ session, onClose }: { session: Session; onClo
               {t("sessions.save.accept")}
             </label>
           </section>
-        )}
-        {leftovers.length > 0 ? (
-          <section
-            role="alert"
-            className="flex flex-col gap-1 rounded-card border border-edge bg-canvas p-2"
-          >
-            <h2 className="text-nav text-warn">{t("sessions.save.leftoversTitle")}</h2>
-            <p className="text-caption text-fog">
-              {t("sessions.save.leftoversHelp", { path: worktree ?? "" })}
-            </p>
-            <ul className="text-mono text-fog">
-              {leftovers.map((name) => (
-                <li key={name}>{name}</li>
-              ))}
-            </ul>
-            <div>
-              <Button variant="secondary" onClick={() => void openFolder()}>
-                {t("sessions.save.openFolder")}
-              </Button>
-            </div>
-            {revealFailed && (
-              <p className="text-caption text-danger">
-                {t("errors.save.reveal", { path: worktree ?? "" })}
-              </p>
-            )}
-          </section>
-        ) : (
-          error && (
-            <p role="alert" className="text-nav text-danger">
-              {error}
-            </p>
-          )
         )}
       </div>
     </Modal>

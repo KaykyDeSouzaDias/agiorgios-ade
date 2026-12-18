@@ -6,12 +6,10 @@ const api = vi.hoisted(() => ({
   worktreePath: vi.fn(),
   diffChangedFiles: vi.fn(),
   sessionIgnoredFiles: vi.fn(),
-  saveSessionFlow: vi.fn(),
+  queueSave: vi.fn(),
   resumeSessionFlow: vi.fn(),
   deleteSessionFlow: vi.fn(),
-  revealSessionFolder: vi.fn(),
 }));
-vi.mock("@/lib/system", () => ({ revealSessionFolder: api.revealSessionFolder }));
 vi.mock("@/lib/store", async () => ({
   ...(await vi.importActual<Record<string, unknown>>("@/lib/store")),
   worktreePath: api.worktreePath,
@@ -21,8 +19,8 @@ vi.mock("@/lib/funnel", async () => ({
   ...(await vi.importActual<Record<string, unknown>>("@/lib/funnel")),
   sessionIgnoredFiles: api.sessionIgnoredFiles,
 }));
+vi.mock("./saveQueue", () => ({ queueSave: api.queueSave }));
 vi.mock("./lifecycle", () => ({
-  saveSessionFlow: api.saveSessionFlow,
   resumeSessionFlow: api.resumeSessionFlow,
   deleteSessionFlow: api.deleteSessionFlow,
 }));
@@ -56,7 +54,6 @@ describe("SaveSessionModal", () => {
     api.worktreePath.mockResolvedValue("C:/wt");
     api.diffChangedFiles.mockResolvedValue([{ path: "a" }, { path: "b" }]);
     api.sessionIgnoredFiles.mockResolvedValue([]);
-    api.saveSessionFlow.mockResolvedValue({ ok: true });
   });
 
   it("says how many changes become the WIP commit and saves", async () => {
@@ -65,7 +62,7 @@ describe("SaveSessionModal", () => {
     expect(await screen.findByText(/2 changed file\(s\) go into a WIP commit/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Save session" }));
     await waitFor(() => expect(onClose).toHaveBeenCalled());
-    expect(api.saveSessionFlow).toHaveBeenCalledWith(session, "C:/wt", false);
+    expect(api.queueSave).toHaveBeenCalledWith(session, "C:/wt", false);
   });
 
   it("says when there is nothing to commit", async () => {
@@ -88,42 +85,7 @@ describe("SaveSessionModal", () => {
     expect(save).toBeEnabled();
     fireEvent.click(save);
     await waitFor(() => expect(onClose).toHaveBeenCalled());
-    expect(api.saveSessionFlow).toHaveBeenCalledWith(session, "C:/wt", true);
-  });
-
-  it("shows a failure, and asks again when new ignored files appeared meanwhile", async () => {
-    api.saveSessionFlow.mockResolvedValue({ ok: false, message: "mudou", ignored: [".env"] });
-    const onClose = vi.fn();
-    render(<SaveSessionModal session={session} onClose={onClose} />);
-    await screen.findByText(/WIP commit/);
-    fireEvent.click(screen.getByRole("button", { name: "Save session" }));
-
-    expect(await screen.findByRole("alert")).toHaveTextContent("mudou");
-    expect(screen.getByText(".env")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Save session" })).toBeDisabled();
-    expect(onClose).not.toHaveBeenCalled();
-  });
-
-  it("names the files Save will not delete and opens the folder for the user", async () => {
-    api.saveSessionFlow.mockResolvedValue({
-      ok: false,
-      message: "x",
-      leftovers: ["bash.exe.stackdump"],
-    });
-    api.revealSessionFolder.mockResolvedValue(null);
-    render(<SaveSessionModal session={session} onClose={vi.fn()} />);
-    await screen.findByText(/WIP commit/);
-    fireEvent.click(screen.getByRole("button", { name: "Save session" }));
-
-    expect(await screen.findByText("bash.exe.stackdump")).toBeInTheDocument();
-    expect(screen.getByText(/Files are left/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Open folder" }));
-    await waitFor(() => expect(api.revealSessionFolder).toHaveBeenCalledWith("s1"));
-    expect(screen.queryByText(/Could not open the folder/)).toBeNull();
-
-    api.revealSessionFolder.mockRejectedValueOnce("file-manager-not-found");
-    fireEvent.click(screen.getByRole("button", { name: "Open folder" }));
-    expect(await screen.findByText(/Could not open the folder/)).toBeInTheDocument();
+    expect(api.queueSave).toHaveBeenCalledWith(session, "C:/wt", true);
   });
 
   it("can still be saved when the preview cannot be read", async () => {

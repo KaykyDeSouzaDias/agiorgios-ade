@@ -4,10 +4,18 @@ const win = {
   minimize: vi.fn(),
   toggleMaximize: vi.fn(),
   close: vi.fn(),
+  destroy: vi.fn(),
+  onCloseRequested: vi.fn(),
 };
 vi.mock("@tauri-apps/api/window", () => ({ getCurrentWindow: () => win }));
 
-import { closeWindow, minimizeWindow, toggleMaximizeWindow } from "./appWindow";
+import {
+  closeWindow,
+  destroyWindow,
+  minimizeWindow,
+  onCloseRequested,
+  toggleMaximizeWindow,
+} from "./appWindow";
 
 describe("appWindow", () => {
   beforeEach(() => vi.clearAllMocks());
@@ -19,5 +27,13 @@ describe("appWindow", () => {
     expect(win.minimize).toHaveBeenCalledOnce();
     expect(win.toggleMaximize).toHaveBeenCalledOnce();
     expect(win.close).toHaveBeenCalledOnce();
+  });
+
+  it("can destroy the window and hook the close request", () => {
+    const handler = vi.fn();
+    void destroyWindow();
+    void onCloseRequested(handler);
+    expect(win.destroy).toHaveBeenCalledOnce();
+    expect(win.onCloseRequested).toHaveBeenCalledWith(handler);
   });
 });

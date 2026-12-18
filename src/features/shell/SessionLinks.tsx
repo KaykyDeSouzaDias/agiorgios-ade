@@ -1,3 +1,4 @@
+import { Lock } from "lucide-react";
 import type { Session } from "@/lib/store";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -7,6 +8,8 @@ interface SessionLinksProps {
   sessions: Session[];
   selectedId: string | null;
   onSelect: (id: string) => void;
+  /** Sessions being saved: shown with a lock and not clickable until the save ends. */
+  lockedIds?: ReadonlySet<string>;
   /** Running terminals across sessions; the mosaic link shows only when there are some. */
   mosaic: { count: number; selected: boolean; onOpen: () => void };
 }
@@ -17,6 +20,7 @@ export function SessionLinks({
   sessions,
   selectedId,
   onSelect,
+  lockedIds,
   mosaic,
 }: SessionLinksProps) {
   if (sessions.length === 0) {
@@ -47,26 +51,34 @@ export function SessionLinks({
         </li>
       )}
       {sessions.map((session) => {
-        const selected = session.id === selectedId;
+        const locked = lockedIds?.has(session.id) ?? false;
+        const selected = session.id === selectedId && !locked;
         return (
           <li key={session.id}>
             <button
               type="button"
               aria-current={selected ? "true" : undefined}
+              disabled={locked}
+              title={locked ? t("sessions.queue.locked") : undefined}
               onClick={() => onSelect(session.id)}
               className={cn(
-                "flex w-full cursor-pointer items-center gap-1 rounded-sm px-1 py-0.5 text-left text-caption",
+                "flex w-full cursor-pointer items-center gap-1 rounded-sm px-1 py-0.5 text-left text-caption disabled:cursor-not-allowed disabled:opacity-60",
                 selected ? "bg-surface text-ink" : "text-fog hover:bg-edge hover:text-ink",
+                locked && "hover:bg-transparent hover:text-fog",
               )}
             >
-              <span
-                aria-hidden="true"
-                data-status={session.status}
-                className={cn(
-                  "size-1 shrink-0 rounded-pill",
-                  session.status === "active" ? "bg-ok" : "border border-fog",
-                )}
-              />
+              {locked ? (
+                <Lock aria-hidden="true" size={12} className="shrink-0" />
+              ) : (
+                <span
+                  aria-hidden="true"
+                  data-status={session.status}
+                  className={cn(
+                    "size-1 shrink-0 rounded-pill",
+                    session.status === "active" ? "bg-ok" : "border border-fog",
+                  )}
+                />
+              )}
               <span className="truncate">{session.name}</span>
             </button>
           </li>

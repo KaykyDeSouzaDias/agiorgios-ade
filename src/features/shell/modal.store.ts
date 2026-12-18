@@ -8,6 +8,8 @@ type ModalState =
   | { kind: "newSession"; workspaceId: string; repo?: string }
   | { kind: "saveSession"; sessionId: string }
   | { kind: "cleanup" }
+  /** The window was asked to close while saves were still running. */
+  | { kind: "quit" }
   | { kind: "deleteSession"; sessionId: string }
   | null;
 

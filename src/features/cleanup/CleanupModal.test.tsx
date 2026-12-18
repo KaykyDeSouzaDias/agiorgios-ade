@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Session } from "@/lib/store";
 import type { CleanupRow } from "./cleanupRows";
@@ -11,9 +11,9 @@ vi.mock("./cleanupRows", async () => ({
   loadCleanupRows: () => Promise.resolve(rowsApi.rows),
 }));
 
+import { useSaveQueueStore } from "@/features/sessions/saveQueue.store";
 import { useSessionsStore } from "@/features/sessions/sessions.store";
 import { CleanupModal } from "./CleanupModal";
-import { saveSelected } from "./saveSelected";
 
 const session = (id: string, name: string): Session => ({
   id,
@@ -58,14 +58,18 @@ const row = (
   ignored: more.ignored ?? [],
 });
 
+const onClose = vi.fn();
+
 function open() {
   useSessionsStore.setState({ sessions: (rowsApi.rows as CleanupRow[]).map((r) => r.session) });
-  return render(<CleanupModal onClose={vi.fn()} />);
+  return render(<CleanupModal onClose={onClose} />);
 }
 
 describe("CleanupModal", () => {
   beforeEach(() => {
     api.saveSessionFlow.mockReset().mockResolvedValue({ ok: true });
+    onClose.mockReset();
+    useSaveQueueStore.setState({ jobs: [] });
     rowsApi.rows = [
       row("a", "Migração SQLite", { mb: 540, daysIdle: 6 }),
       row("b", "Parser Logs", { mb: 380, daysIdle: 3 }),
@@ -96,27 +100,33 @@ describe("CleanupModal", () => {
     expect(screen.getByRole("button", { name: "Save selected" })).toBeDisabled();
   });
 
-  it("saves the selected sessions one by one and drops the ones that were saved", async () => {
+  it("queues the selected sessions, saves them in order and closes the dialog", async () => {
     open();
     await screen.findByText("2 selected · 920 MB to free");
     fireEvent.click(screen.getByRole("button", { name: "Save selected" }));
 
+    expect(onClose).toHaveBeenCalled();
     await waitFor(() => expect(api.saveSessionFlow).toHaveBeenCalledTimes(2));
     expect(api.saveSessionFlow.mock.calls.map((c) => (c[0] as Session).id)).toEqual(["a", "b"]);
     expect(api.saveSessionFlow.mock.calls[0]?.slice(1)).toEqual(["C:/wt/a", false]);
-    expect(await screen.findByText("0 selected · < 1 MB to free")).toBeInTheDocument();
   });
 
-  it("keeps a row that failed to save and says why", async () => {
-    api.saveSessionFlow
-      .mockResolvedValueOnce({ ok: true })
-      .mockResolvedValueOnce({ ok: false, message: "pasta em uso" });
+  it("does not offer a session that is already being saved", async () => {
+    useSaveQueueStore.setState({
+      jobs: [
+        {
+          session: session("a", "Migração SQLite"),
+          worktree: "C:/wt/a",
+          acceptIgnoredLoss: false,
+          status: "saving",
+          seen: false,
+          toast: false,
+        },
+      ],
+    });
     open();
-    await screen.findByText("2 selected · 920 MB to free");
-    fireEvent.click(screen.getByRole("button", { name: "Save selected" }));
-    const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent("pasta em uso");
-    expect(within(alert.closest("tr") as HTMLElement).getByText("Parser Logs")).toBeInTheDocument();
+    await screen.findByText("1 selected · 380 MB to free");
+    expect(screen.queryByRole("checkbox", { name: "Select Migração SQLite" })).toBeNull();
   });
 
   it("asks to accept the loss of ignored files before saving folders that have them", async () => {
@@ -140,22 +150,5 @@ describe("CleanupModal", () => {
     expect(
       await screen.findByText("No active session with a folder to clean."),
     ).toBeInTheDocument();
-  });
-});
-
-describe("saveSelected", () => {
-  it("reports each outcome in order", async () => {
-    api.saveSessionFlow
-      .mockReset()
-      .mockResolvedValueOnce({ ok: true })
-      .mockResolvedValueOnce({ ok: false, message: "x" });
-    const seen: [string, boolean][] = [];
-    await saveSelected([row("a", "A"), row("b", "B")], false, (id, outcome) =>
-      seen.push([id, outcome.ok]),
-    );
-    expect(seen).toEqual([
-      ["a", true],
-      ["b", false],
-    ]);
   });
 });

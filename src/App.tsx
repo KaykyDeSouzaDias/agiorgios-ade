@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { AppShell } from "@/features/shell/AppShell";
+import { CloseGuard } from "@/features/shell/CloseGuard";
 import { ModalHost } from "@/features/shell/ModalHost";
 import { MosaicPage } from "@/features/mosaic/MosaicPage";
 import { SessionPage } from "@/features/sessions/SessionPage";
@@ -44,6 +45,7 @@ export default function App() {
         <NoWorkspace />
       )}
       <ModalHost />
+      <CloseGuard />
     </AppShell>
   );
 }

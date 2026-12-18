@@ -1,14 +1,24 @@
-import { LayoutGrid, Plus, X } from "lucide-react";
+import { LayoutGrid, MessageSquare, Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SessionTabList, SessionTabTrigger, Tabs } from "@/components/ui/tabs";
 import { Tooltip } from "@/components/ui/tooltip";
+import { useConversationsStore } from "@/features/conversations/conversations.store";
 import { mosaicPanes } from "@/features/mosaic/mosaicPanes";
 import { useTerminalsStore } from "@/features/terminals/terminals.store";
 import { useSessionsStore } from "@/features/sessions/sessions.store";
 import { useWorkspacesStore } from "@/features/workspaces/workspaces.store";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import type { Session } from "@/lib/store";
 import { useModalStore } from "./modal.store";
+import { StatusDot } from "./StatusDot";
+
+/** A tab of the strip: `status` is null for a conversation in a plain folder. */
+interface Tab {
+  id: string;
+  name: string;
+  status: Session["status"] | null;
+}
 
 /**
  * The tabs fused to the top edge of the work card (V2): one per session the user opened, from any workspace;
@@ -23,7 +33,14 @@ export function SessionTabs() {
   const select = useSessionsStore((s) => s.select);
   const closeTab = useSessionsStore((s) => s.closeTab);
   const setActive = useWorkspacesStore((s) => s.setActive);
-  const tabs = openTabs.flatMap((id) => sessions.find((s) => s.id === id) ?? []);
+  const conversations = useConversationsStore((s) => s.conversations);
+  // One strip for both: a session shows its status dot, a conversation in a plain folder a chat icon.
+  const tabs = openTabs.flatMap((id): Tab[] => {
+    const session = sessions.find((s) => s.id === id);
+    if (session) return [{ id, name: session.name, status: session.status }];
+    const conversation = conversations.find((c) => c.id === id);
+    return conversation ? [{ id, name: conversation.name, status: null }] : [];
+  });
   const mosaic = useSessionsStore((s) => s.mosaic);
   const showMosaic = useSessionsStore((s) => s.showMosaic);
   const bySession = useTerminalsStore((s) => s.bySession);
@@ -37,8 +54,9 @@ export function SessionTabs() {
   const value = mosaic ? MOSAIC : (selectedId ?? "");
   const openSession = (id: string) => {
     const session = sessions.find((s) => s.id === id);
-    if (!session) return;
-    setActive(session.workspaceId);
+    // A conversation belongs to no workspace: opening it leaves the open workspace as it is.
+    if (session) setActive(session.workspaceId);
+    else if (!conversations.some((c) => c.id === id)) return;
     select(id);
   };
   const onValueChange = (next: string) => (next === MOSAIC ? showMosaic() : openSession(next));
@@ -75,14 +93,11 @@ export function SessionTabs() {
               onClick={() => openSession(session.id)}
               className="flex min-w-0 items-center gap-1 border-b-0 bg-transparent py-1 pl-2 pr-1 hover:bg-transparent data-[state=active]:bg-transparent"
             >
-              <span
-                aria-hidden="true"
-                data-status={session.status}
-                className={cn(
-                  "size-1 shrink-0 rounded-pill",
-                  session.status === "active" ? "bg-ok" : "border border-fog",
-                )}
-              />
+              {session.status === null ? (
+                <MessageSquare aria-hidden="true" size={12} className="shrink-0" />
+              ) : (
+                <StatusDot status={session.status} />
+              )}
               <span className="truncate">{session.name}</span>
             </SessionTabTrigger>
             <button

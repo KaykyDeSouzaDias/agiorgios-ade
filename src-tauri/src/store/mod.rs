@@ -12,6 +12,7 @@ mod validate;
 
 pub use error::StoreError;
 pub use model::{
-    NewSession, NewWorkspace, Session, SessionPatch, StoreData, Workspace, WorkspacePatch,
+    Conversation, ConversationPatch, NewConversation, NewSession, NewWorkspace, Session,
+    SessionPatch, StoreData, Workspace, WorkspacePatch,
 };
 pub use ops::Store;

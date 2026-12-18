@@ -9,8 +9,8 @@ use crate::git::save::{HealthRequest, SaveError, SaveRequest, SaveResult, Sessio
 use crate::git::worktrees::{self, BranchList};
 use crate::pty::{PtyManager, default_shell};
 use crate::store::{
-    NewSession, NewWorkspace, Session, SessionPatch, Store, StoreData, StoreError, Workspace,
-    WorkspacePatch,
+    Conversation, ConversationPatch, NewConversation, NewSession, NewWorkspace, Session,
+    SessionPatch, Store, StoreData, StoreError, Workspace, WorkspacePatch,
 };
 use serde::Serialize;
 use std::path::Path;
@@ -237,6 +237,28 @@ pub fn store_update_session(
 #[tauri::command]
 pub fn store_delete_session(store: State<'_, Store>, id: String) -> Result<(), StoreError> {
     store.delete_session(&id)
+}
+
+#[tauri::command]
+pub fn store_create_conversation(
+    store: State<'_, Store>,
+    input: NewConversation,
+) -> Result<Conversation, StoreError> {
+    store.create_conversation(input)
+}
+
+#[tauri::command]
+pub fn store_update_conversation(
+    store: State<'_, Store>,
+    id: String,
+    patch: ConversationPatch,
+) -> Result<Conversation, StoreError> {
+    store.update_conversation(&id, patch)
+}
+
+#[tauri::command]
+pub fn store_delete_conversation(store: State<'_, Store>, id: String) -> Result<(), StoreError> {
+    store.delete_conversation(&id)
 }
 
 #[tauri::command]

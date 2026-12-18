@@ -38,6 +38,7 @@ describe("tabs across restarts", () => {
       schemaVersion: 2,
       workspaces: [],
       sessions: [session("a"), session("b")],
+      conversations: [],
     });
     writeTabs({ openTabs: ["a", "gone", "b"], selectedId: "b" });
     await useSessionsStore.getState().load();

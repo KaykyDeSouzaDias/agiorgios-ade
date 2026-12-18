@@ -40,6 +40,7 @@ describe("workspaces store", () => {
       schemaVersion: 2,
       workspaces: [ws("a"), ws("b")],
       sessions: [],
+      conversations: [],
     });
     await state().load();
     expect(selectWorkspaces(state())).toHaveLength(2);
@@ -52,6 +53,7 @@ describe("workspaces store", () => {
       schemaVersion: 2,
       workspaces: [ws("a"), ws("b")],
       sessions: [],
+      conversations: [],
     });
     await state().load();
     state().setActive("b");

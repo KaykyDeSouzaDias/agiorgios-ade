@@ -2,6 +2,7 @@ import { Lock } from "lucide-react";
 import type { Session } from "@/lib/store";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { StatusDot } from "./StatusDot";
 
 interface SessionLinksProps {
   workspaceName: string;
@@ -70,14 +71,7 @@ export function SessionLinks({
               {locked ? (
                 <Lock aria-hidden="true" size={12} className="shrink-0" />
               ) : (
-                <span
-                  aria-hidden="true"
-                  data-status={session.status}
-                  className={cn(
-                    "size-1 shrink-0 rounded-pill",
-                    session.status === "active" ? "bg-ok" : "border border-fog",
-                  )}
-                />
+                <StatusDot status={session.status} />
               )}
               <span className="truncate">{session.name}</span>
             </button>

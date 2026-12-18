@@ -27,7 +27,7 @@ export interface ConversationRef {
 }
 
 /** A terminal a session had when it was saved (mirrors `PaneRef` in Rust). */
-interface PaneRef {
+export interface PaneRef {
   id: string;
   kind: "claude" | "shell" | "extra";
   /** Only for extra terminals: the session's worktree or the repo folder. */
@@ -52,10 +52,27 @@ export interface Session {
   updatedAt: number;
 }
 
+/** Work in a plain folder outside any workspace, without git (mirrors `Conversation` in Rust, ADR 0017). */
+export interface Conversation {
+  id: string;
+  name: string;
+  folder: string;
+  /** The Claude Code conversations its terminals held. */
+  conversations: ConversationRef[];
+  panes: PaneRef[];
+  layout: string;
+  notes: string;
+  /** The user answered "Not now" to moving this folder into a session. */
+  gitPromptDismissed: boolean;
+  createdAt: number;
+  updatedAt: number;
+}
+
 export interface StoreData {
   schemaVersion: number;
   workspaces: Workspace[];
   sessions: Session[];
+  conversations: Conversation[];
 }
 
 export interface NewWorkspace {
@@ -76,6 +93,16 @@ export interface NewSession {
 
 export type SessionPatch = Partial<
   Pick<Session, "name" | "status" | "conversations" | "panes" | "layout" | "notes">
+>;
+
+export interface NewConversation {
+  /** Defaults to the folder's name. */
+  name?: string;
+  folder: string;
+}
+
+export type ConversationPatch = Partial<
+  Pick<Conversation, "name" | "conversations" | "panes" | "layout" | "notes" | "gitPromptDismissed">
 >;
 
 /** Mirrors `StoreError` in Rust: what a rejected store command carries. */
@@ -122,6 +149,14 @@ export const updateSession = (id: string, patch: SessionPatch) =>
   invoke<Session>("store_update_session", { id, patch });
 
 export const deleteSession = (id: string) => invoke<null>("store_delete_session", { id });
+
+export const createConversation = (input: NewConversation) =>
+  invoke<Conversation>("store_create_conversation", { input });
+
+export const updateConversation = (id: string, patch: ConversationPatch) =>
+  invoke<Conversation>("store_update_conversation", { id, patch });
+
+export const deleteConversation = (id: string) => invoke<null>("store_delete_conversation", { id });
 
 export const worktreePath = (sessionId: string) =>
   invoke<string>("store_worktree_path", { sessionId });

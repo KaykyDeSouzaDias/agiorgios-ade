@@ -19,6 +19,7 @@ import { useWorkspacesStore } from "@/features/workspaces/workspaces.store";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { useModalStore } from "./modal.store";
+import { ConversationLinks } from "./ConversationLinks";
 import { SessionLinks } from "./SessionLinks";
 
 /**
@@ -82,6 +83,8 @@ export function WorkspaceRail({ collapsed = false }: { collapsed?: boolean }) {
             />
           }
         />
+
+        <ConversationLinks collapsed={collapsed} />
 
         <div
           className={cn(

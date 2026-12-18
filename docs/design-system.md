@@ -130,6 +130,15 @@ worktree at the same path, runs the preset's preparation command, reopens the te
 dialog: only the record goes, the branch stays). Delete is offered for saved sessions only, so a folder is never
 removed by it.
 
+**Conversations** (`ConversationLinks`, `ConversationPage`, in `src/features/conversations`): "Conversas" sits in the rail above the
+workspaces, outside any of them, with its own "+" (it opens the native folder picker; the name defaults to the folder's name) and
+the list of conversations. A conversation is Claude Code and a shell in a plain folder, with no git ([ADR 0017](adr/0017-conversations-outside-workspaces.md)):
+it opens as a tab in the same strip as the sessions (a chat icon instead of the status dot), shows its folder in the header, and has
+"Novo terminal" (a plain terminal in the folder) and an icon-only delete button. There is no Save, Resume or cleanup: its terminals
+and arrangement are autosaved like a session's, so reopening it restores them; closing the tab keeps the terminals running; "Excluir
+conversa" (an alert dialog) closes them and removes only the record, never the folder. Git detection and the move into a session
+come in later steps of the ADR.
+
 **Mosaic "Todas"** (`MosaicPage`, in `src/features/mosaic`): the first tab of the strip ("Todas (N panes)") and the
 first link under the open workspace in the rail, shown only while terminals run. One dockable panel per running terminal of every
 active session (Claude and the git shell), laid out in two columns at first and then moved and resized by the user like the

@@ -110,12 +110,41 @@ pub struct Session {
     pub updated_at: i64,
 }
 
+/// Work in a plain folder, outside any workspace and without git (ADR 0017). Unlike a session it
+/// has no branch and no worktree: the folder is the real thing and the app never removes it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Conversation {
+    pub id: String,
+    pub name: String,
+    pub folder: String,
+    #[serde(default)]
+    pub conversations: Vec<ConversationRef>,
+    /// The terminals open at the last change (empty: the default two).
+    #[serde(default)]
+    pub panes: Vec<PaneRef>,
+    /// The dock arrangement of those terminals, as the UI serialised it (opaque JSON text).
+    #[serde(default)]
+    pub layout: String,
+    #[serde(default)]
+    pub notes: String,
+    /// The user answered "Not now" to the offer to move this folder into a session.
+    #[serde(default)]
+    pub git_prompt_dismissed: bool,
+    /// Unix milliseconds.
+    pub created_at: i64,
+    pub updated_at: i64,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct StoreData {
     pub schema_version: u32,
     pub workspaces: Vec<Workspace>,
     pub sessions: Vec<Session>,
+    /// Additive (ADR 0017): files written before it load with none, so the schema version stays.
+    #[serde(default)]
+    pub conversations: Vec<Conversation>,
 }
 
 impl Default for StoreData {
@@ -124,6 +153,7 @@ impl Default for StoreData {
             schema_version: SCHEMA_VERSION,
             workspaces: Vec::new(),
             sessions: Vec::new(),
+            conversations: Vec::new(),
         }
     }
 }
@@ -166,4 +196,25 @@ pub struct SessionPatch {
     pub panes: Option<Vec<PaneRef>>,
     pub layout: Option<String>,
     pub notes: Option<String>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct NewConversation {
+    /// Defaults to the folder's name.
+    #[serde(default)]
+    pub name: Option<String>,
+    pub folder: String,
+}
+
+/// The folder is immutable, like a session's repo and branch.
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ConversationPatch {
+    pub name: Option<String>,
+    pub conversations: Option<Vec<ConversationRef>>,
+    pub panes: Option<Vec<PaneRef>>,
+    pub layout: Option<String>,
+    pub notes: Option<String>,
+    pub git_prompt_dismissed: Option<bool>,
 }

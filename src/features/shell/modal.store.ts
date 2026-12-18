@@ -11,6 +11,7 @@ type ModalState =
   /** The window was asked to close while saves were still running. */
   | { kind: "quit" }
   | { kind: "deleteSession"; sessionId: string }
+  | { kind: "deleteConversation"; conversationId: string }
   | null;
 
 interface ModalStore {

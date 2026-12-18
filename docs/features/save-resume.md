@@ -2,7 +2,7 @@
 
 ![Save and Resume](../assets/features/save-resume.gif)
 
-Save a session to free the disk and keep the work: a WIP commit, the conversation ids and the terminal layout. Resume rebuilds everything in the same place.
+Save a session to free the disk and keep the work: a WIP commit, the conversation ids and the terminal layout. Saving runs in the background, so you keep working. Resume rebuilds everything in the same place.
 
 Saving removes the folder, not the work.
 
@@ -12,6 +12,17 @@ Saving removes the folder, not the work.
 - Lists the **git-ignored files** that go with the folder (`.env`, `node_modules`) and asks you to accept losing them, because `git worktree remove` deletes them silently ([ADR 0008](../adr/0008-ignored-files-and-preparation-command.md)).
 - Closes the terminals, kills the process tree, removes the worktree. The branch stays.
 - Records the terminals and their arrangement ([ADR 0014](../adr/0014-save-the-terminals-and-their-layout.md)).
+
+## The save queue
+
+Confirming the Save dialog closes it and the session's tab, and queues the save. Nothing else blocks.
+
+- **One at a time.** Queued sessions are saved in order, so a locked folder cannot stall the others.
+- **Locked in the rail.** A session that is waiting or being saved shows a lock and cannot be opened until it ends. A failed save unlocks it.
+- **The bell.** Beside the window controls, it lists each save (waiting, saving, saved, or failed with the reason) and shows a badge for what is running or unread. When files are left that the app will not delete, the entry has an "Open folder" button. "Clear finished" empties the list.
+- **A toast** tells you when a save finishes or fails, whatever page you are on.
+- **The queue lives in memory.** If you close the window while saves are waiting or running (the X, Alt+F4, the taskbar), the app asks first, because quitting interrupts them.
+- **Folder cleanup** uses the same queue.
 
 ## Resume
 

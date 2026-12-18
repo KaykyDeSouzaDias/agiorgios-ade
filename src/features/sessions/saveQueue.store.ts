@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import type { Session } from "@/lib/store";
 
-export type SaveJobStatus = "queued" | "saving" | "done" | "failed";
+type SaveJobStatus = "queued" | "saving" | "done" | "failed";
 
 export interface SaveJob {
   session: Session;

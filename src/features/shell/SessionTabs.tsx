@@ -11,6 +11,7 @@ import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import type { Session } from "@/lib/store";
 import { useModalStore } from "./modal.store";
+import { StatusDot } from "./StatusDot";
 
 /** A tab of the strip: `status` is null for a conversation in a plain folder. */
 interface Tab {
@@ -95,14 +96,7 @@ export function SessionTabs() {
               {session.status === null ? (
                 <MessageSquare aria-hidden="true" size={12} className="shrink-0" />
               ) : (
-                <span
-                  aria-hidden="true"
-                  data-status={session.status}
-                  className={cn(
-                    "size-1 shrink-0 rounded-pill",
-                    session.status === "active" ? "bg-ok" : "border border-fog",
-                  )}
-                />
+                <StatusDot status={session.status} />
               )}
               <span className="truncate">{session.name}</span>
             </SessionTabTrigger>

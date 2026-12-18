@@ -29,6 +29,7 @@ pub fn run() {
             commands::new_session,
             commands::resume_session,
             commands::git_branches,
+            commands::conversation_git_state,
             commands::session_ignored_files,
             commands::save_session,
             commands::session_health,

@@ -20,6 +20,14 @@ export const ptBR: Record<MessageKey, string> = {
   "conversations.page.newTerminal.hint": "Abre um terminal comum na pasta da conversa",
   "conversations.page.delete": "Excluir conversa",
   "conversations.page.views": "Telas da conversa",
+  "conversations.git.title": "Esta pasta agora é um repositório git",
+  "conversations.git.body": "Repositório: {root}.",
+  "conversations.git.noCommits": "Ainda não tem nenhum commit.",
+  "conversations.git.dirty": "Tem alterações sem commit.",
+  "conversations.git.clean": "Não tem alterações pendentes.",
+  "conversations.git.hint":
+    "Uma sessão dá ao trabalho uma branch e um worktree próprio, para commitar e subir.",
+  "conversations.git.dismiss": "Agora não",
   "conversations.delete.title": "Excluir “{name}”?",
   "conversations.delete.description":
     "Fecha os terminais e remove o registro. A pasta e os arquivos continuam.",

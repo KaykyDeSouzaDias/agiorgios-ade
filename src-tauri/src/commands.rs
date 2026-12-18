@@ -2,6 +2,7 @@
 
 use crate::git;
 use crate::git::diff::{self, ChangedFile, DiffError, FileDiff};
+use crate::git::folder::FolderGit;
 use crate::git::funnel::{
     FunnelError, NewSessionRequest, NewSessionResult, ResumeRequest, ResumeResult,
 };
@@ -119,6 +120,21 @@ pub async fn git_branches(repo: String) -> Result<BranchList, FunnelError> {
     blocking(
         move || worktrees::branch_list(Path::new(&repo)).map_err(FunnelError::from),
         |message| FunnelError::Git { message },
+    )
+    .await
+}
+
+/// Whether a conversation's folder has become a git repository (read-only). It takes the
+/// conversation id, so only folders the user chose for a conversation can be asked about.
+#[tauri::command]
+pub async fn conversation_git_state(
+    store: State<'_, Store>,
+    conversation_id: String,
+) -> Result<FolderGit, StoreError> {
+    let folder = store.conversation_folder(&conversation_id)?;
+    blocking(
+        move || Ok(git::folder::folder_git_state(&folder)),
+        |message| StoreError::Io { message },
     )
     .await
 }

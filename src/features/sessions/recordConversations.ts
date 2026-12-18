@@ -1,23 +1,22 @@
 import { useTerminalsStore } from "@/features/terminals/terminals.store";
-import { updateSession } from "@/lib/store";
-import { useSessionsStore } from "./sessions.store";
+import { findOwner } from "./owners";
 
 let writing: Promise<unknown> = Promise.resolve();
 
 /**
  * Keeps the Claude Code conversation of every pane (the first one and any started later in an extra
- * terminal) in the session's `conversations`, so saving the session keeps them all.
+ * terminal) in the owner's `conversations` (a session or a conversation), so saving the session keeps them all.
  */
-function record(sessionId: string, paneId: string, id: string): void {
+function record(ownerId: string, paneId: string, id: string): void {
   writing = writing.then(async () => {
-    const session = useSessionsStore.getState().sessions.find((s) => s.id === sessionId);
-    if (!session || session.conversations.some((c) => c.paneId === paneId && c.id === id)) return;
+    const owner = findOwner(ownerId);
+    if (!owner || owner.conversations.some((c) => c.paneId === paneId && c.id === id)) return;
     const conversations = [
-      ...session.conversations.filter((c) => c.paneId !== paneId),
+      ...owner.conversations.filter((c) => c.paneId !== paneId),
       { paneId, id, kind: "claude" as const },
     ];
     try {
-      useSessionsStore.getState().replace(await updateSession(sessionId, { conversations }));
+      await owner.persist({ conversations });
     } catch {
       // The header still shows it; only a later Resume would not know the conversation.
     }

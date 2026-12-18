@@ -41,7 +41,9 @@ export const useSessionsStore = create<SessionsState>((set) => ({
   load: async () => {
     try {
       const data = await loadStore();
-      const exists = (id: string | null) => data.sessions.some((x) => x.id === id);
+      // Tabs hold sessions and conversations alike: both are opened from the same strip.
+      const exists = (id: string | null) =>
+        data.sessions.some((x) => x.id === id) || data.conversations.some((x) => x.id === id);
       // The first read brings back the tabs of the last run; later reads only drop what is gone.
       const saved = restored ? { openTabs: [], selectedId: null } : readTabs();
       restored = true;

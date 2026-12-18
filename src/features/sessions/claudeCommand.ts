@@ -1,19 +1,22 @@
 import { claudeConversationExists } from "@/lib/system";
-import { updateSession, type Session } from "@/lib/store";
+import type { Session } from "@/lib/store";
 import { paneId } from "@/features/terminals/terminals.store";
-import { useSessionsStore } from "./sessions.store";
+import { findOwner } from "./owners";
 
 /** One id per session while its first start is being recorded (React may run the effect twice). */
 const pending = new Map<string, Promise<string>>();
 
-async function create(session: Session): Promise<string> {
+/** What the command needs of its owner: a session or a conversation in a plain folder. */
+type Owner = Pick<Session, "id" | "conversations">;
+
+async function create(session: Owner): Promise<string> {
   const id = crypto.randomUUID();
   const conversations = [
     ...session.conversations,
     { paneId: paneId(session.id, "claude"), id, kind: "claude" as const },
   ];
   try {
-    useSessionsStore.getState().replace(await updateSession(session.id, { conversations }));
+    await findOwner(session.id)?.persist({ conversations });
   } catch {
     // The terminal still starts; only a later Resume would not find the conversation.
   }
@@ -33,7 +36,7 @@ export async function startOrResume(id: string): Promise<string> {
  * The command that starts Claude Code in a session's terminal: resume the conversation the session
  * already has (ADR 0007), or begin one under a fresh id that is stored with the session first.
  */
-export function claudeCommand(session: Session): Promise<string> {
+export function claudeCommand(session: Owner): Promise<string> {
   const own = paneId(session.id, "claude");
   const known = session.conversations.find((c) => c.paneId === own && c.kind === "claude");
   if (known) return startOrResume(known.id);

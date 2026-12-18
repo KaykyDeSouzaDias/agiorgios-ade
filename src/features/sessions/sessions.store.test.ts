@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Session } from "@/lib/store";
+import { conversation } from "@/features/conversations/fixtures";
 
 const api = vi.hoisted(() => ({ loadStore: vi.fn() }));
 vi.mock("@/lib/store", async () => ({
@@ -36,6 +37,7 @@ describe("sessions store", () => {
       schemaVersion: 2,
       workspaces: [],
       sessions: [session("a", "w1")],
+      conversations: [],
     });
     await useSessionsStore.getState().load();
     expect(useSessionsStore.getState().sessions.map((s) => s.id)).toEqual(["a"]);
@@ -46,12 +48,18 @@ describe("sessions store", () => {
       schemaVersion: 2,
       workspaces: [],
       sessions: [session("a", "w1")],
+      conversations: [],
     });
     useSessionsStore.getState().select("a");
     await useSessionsStore.getState().load();
     expect(useSessionsStore.getState().selectedId).toBe("a");
 
-    api.loadStore.mockResolvedValue({ schemaVersion: 2, workspaces: [], sessions: [] });
+    api.loadStore.mockResolvedValue({
+      schemaVersion: 2,
+      workspaces: [],
+      sessions: [],
+      conversations: [],
+    });
     await useSessionsStore.getState().load();
     expect(useSessionsStore.getState().selectedId).toBeNull();
   });
@@ -121,7 +129,12 @@ describe("sessions store", () => {
     useSessionsStore.getState().remove("a");
     expect(useSessionsStore.getState().openTabs).toEqual(["b"]);
 
-    api.loadStore.mockResolvedValue({ schemaVersion: 2, workspaces: [], sessions: [] });
+    api.loadStore.mockResolvedValue({
+      schemaVersion: 2,
+      workspaces: [],
+      sessions: [],
+      conversations: [],
+    });
     await useSessionsStore.getState().load();
     expect(useSessionsStore.getState().openTabs).toEqual([]);
   });
@@ -147,5 +160,26 @@ describe("sessions store", () => {
   it("lists one workspace's sessions oldest first", () => {
     const all = [session("late", "w1", 20), session("other", "w2", 5), session("early", "w1", 10)];
     expect(sessionsOfWorkspace(all, "w1").map((s) => s.id)).toEqual(["early", "late"]);
+  });
+
+  it("keeps the tab of a conversation on load, and drops it once the conversation is gone", async () => {
+    useSessionsStore.setState({ selectedId: "c1", openTabs: ["c1"] });
+    api.loadStore.mockResolvedValue({
+      schemaVersion: 2,
+      workspaces: [],
+      sessions: [],
+      conversations: [conversation("c1")],
+    });
+    await useSessionsStore.getState().load();
+    expect(useSessionsStore.getState()).toMatchObject({ selectedId: "c1", openTabs: ["c1"] });
+
+    api.loadStore.mockResolvedValue({
+      schemaVersion: 2,
+      workspaces: [],
+      sessions: [],
+      conversations: [],
+    });
+    await useSessionsStore.getState().load();
+    expect(useSessionsStore.getState()).toMatchObject({ selectedId: null, openTabs: [] });
   });
 });

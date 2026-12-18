@@ -220,6 +220,93 @@ impl Store {
         })
     }
 
+    /// A conversation in a plain folder (ADR 0017). The folder must exist; the name defaults to its name.
+    pub fn create_conversation(&self, input: NewConversation) -> Result<Conversation, StoreError> {
+        let folder = validate::required("folder", &input.folder)?;
+        if !Path::new(&folder).is_dir() {
+            return Err(StoreError::invalid("folder", "not an existing folder"));
+        }
+        let name = match input
+            .name
+            .as_deref()
+            .map(str::trim)
+            .filter(|n| !n.is_empty())
+        {
+            Some(name) => name.to_string(),
+            None => folder_name(&folder),
+        };
+        self.mutate(|data| {
+            let now = now_ms();
+            let conversation = Conversation {
+                id: new_id("c"),
+                name,
+                folder,
+                conversations: Vec::new(),
+                panes: Vec::new(),
+                layout: String::new(),
+                notes: String::new(),
+                git_prompt_dismissed: false,
+                created_at: now,
+                updated_at: now,
+            };
+            data.conversations.push(conversation.clone());
+            Ok(conversation)
+        })
+    }
+
+    pub fn update_conversation(
+        &self,
+        id: &str,
+        patch: ConversationPatch,
+    ) -> Result<Conversation, StoreError> {
+        let name = patch
+            .name
+            .map(|n| validate::required("name", &n))
+            .transpose()?;
+        if let Some(refs) = &patch.conversations {
+            validate::conversations(refs)?;
+        }
+        self.mutate(|data| {
+            let conversation = data
+                .conversations
+                .iter_mut()
+                .find(|c| c.id == id)
+                .ok_or_else(|| StoreError::not_found("conversation", id))?;
+            if let Some(name) = name {
+                conversation.name = name;
+            }
+            if let Some(conversations) = patch.conversations {
+                conversation.conversations = conversations;
+            }
+            if let Some(panes) = patch.panes {
+                conversation.panes = panes;
+            }
+            if let Some(layout) = patch.layout {
+                conversation.layout = layout;
+            }
+            if let Some(notes) = patch.notes {
+                conversation.notes = notes;
+            }
+            if let Some(dismissed) = patch.git_prompt_dismissed {
+                conversation.git_prompt_dismissed = dismissed;
+            }
+            conversation.updated_at = now_ms();
+            Ok(conversation.clone())
+        })
+    }
+
+    /// Forgets the conversation; the folder is never touched.
+    pub fn delete_conversation(&self, id: &str) -> Result<(), StoreError> {
+        self.mutate(|data| {
+            let before = data.conversations.len();
+            data.conversations.retain(|c| c.id != id);
+            if data.conversations.len() == before {
+                return Err(StoreError::not_found("conversation", id));
+            }
+            Ok(())
+        })
+    }
+
     /// Where a session of `workspace_id` on `repo` and `branch` would put its worktree, for the
     /// New session form to preview.
     pub fn preview_worktree_path(
@@ -259,6 +346,15 @@ impl Store {
             ))
         })
     }
+}
+
+/// The last component of a folder path, or the whole path when it has none (a drive root).
+fn folder_name(folder: &str) -> String {
+    folder
+        .split(['/', '\\'])
+        .rfind(|part| !part.is_empty())
+        .unwrap_or(folder)
+        .to_string()
 }
 
 fn find_workspace<'a>(data: &'a mut StoreData, id: &str) -> Result<&'a mut Workspace, StoreError> {
@@ -567,5 +663,130 @@ mod tests {
         store.create_workspace(new_ws("Extra")).unwrap();
         let on_disk = std::fs::read_to_string(dir.path().join(FILE_NAME)).unwrap();
         assert!(on_disk.contains(&format!("\"schemaVersion\": {SCHEMA_VERSION}")));
+    }
+
+    #[test]
+    fn a_conversation_needs_an_existing_folder_and_defaults_its_name() {
+        let (dir, store) = store();
+        let folder = dir.path().join("notes");
+        std::fs::create_dir(&folder).unwrap();
+        let path = folder.to_string_lossy().to_string();
+
+        let made = store
+            .create_conversation(NewConversation {
+                name: None,
+                folder: path.clone(),
+            })
+            .unwrap();
+        assert_eq!(made.name, "notes");
+        assert_eq!(made.folder, path);
+        assert!(!made.git_prompt_dismissed);
+
+        let named = store
+            .create_conversation(NewConversation {
+                name: Some("  Ideas ".into()),
+                folder: path.clone(),
+            })
+            .unwrap();
+        assert_eq!(named.name, "Ideas");
+
+        for bad in ["", "   ", "C:\\definitely\\not\\here"] {
+            let err = store.create_conversation(NewConversation {
+                name: None,
+                folder: bad.into(),
+            });
+            assert!(matches!(err, Err(StoreError::Validation { .. })), "{bad:?}");
+        }
+    }
+
+    #[test]
+    fn a_conversation_keeps_its_terminals_and_survives_a_reopen() {
+        let (dir, store) = store();
+        let made = store
+            .create_conversation(NewConversation {
+                name: None,
+                folder: dir.path().to_string_lossy().to_string(),
+            })
+            .unwrap();
+        let panes = vec![PaneRef {
+            id: format!("{}:extra:1", made.id),
+            kind: PaneKind::Extra,
+            place: Some(PanePlace::Worktree),
+        }];
+        let updated = store
+            .update_conversation(
+                &made.id,
+                ConversationPatch {
+                    panes: Some(panes.clone()),
+                    layout: Some("{}".into()),
+                    git_prompt_dismissed: Some(true),
+                    ..ConversationPatch::default()
+                },
+            )
+            .unwrap();
+        assert_eq!(updated.panes, panes);
+        assert!(updated.git_prompt_dismissed);
+
+        // A patch that omits a field leaves it alone.
+        let renamed = store
+            .update_conversation(
+                &made.id,
+                ConversationPatch {
+                    name: Some("Renamed".into()),
+                    ..ConversationPatch::default()
+                },
+            )
+            .unwrap();
+        assert_eq!((renamed.layout.as_str(), renamed.panes.len()), ("{}", 1));
+
+        let reopened = Store::new(dir.path().to_path_buf()).snapshot().unwrap();
+        assert_eq!(reopened.conversations, vec![renamed]);
+        assert!(
+            store
+                .update_conversation(
+                    &made.id,
+                    ConversationPatch {
+                        name: Some(" ".into()),
+                        ..ConversationPatch::default()
+                    }
+                )
+                .is_err()
+        );
+    }
+
+    #[test]
+    fn deleting_a_conversation_leaves_its_folder_alone() {
+        let (dir, store) = store();
+        let made = store
+            .create_conversation(NewConversation {
+                name: None,
+                folder: dir.path().to_string_lossy().to_string(),
+            })
+            .unwrap();
+        store.delete_conversation(&made.id).unwrap();
+        assert!(dir.path().is_dir());
+        assert!(store.snapshot().unwrap().conversations.is_empty());
+        assert!(matches!(
+            store.delete_conversation(&made.id),
+            Err(StoreError::NotFound { .. })
+        ));
+    }
+
+    #[test]
+    fn a_file_without_conversations_loads_with_an_empty_list() {
+        let (dir, store) = store();
+        std::fs::write(
+            dir.path().join("store.json"),
+            r#"{"schemaVersion":2,"workspaces":[],"sessions":[]}"#,
+        )
+        .unwrap();
+        assert!(store.snapshot().unwrap().conversations.is_empty());
+    }
+
+    #[test]
+    fn folder_names_come_from_the_last_component() {
+        assert_eq!(folder_name("C:\\work\\notes\\"), "notes");
+        assert_eq!(folder_name("/home/me/ideas"), "ideas");
+        assert_eq!(folder_name("C:\\"), "C:");
     }
 }

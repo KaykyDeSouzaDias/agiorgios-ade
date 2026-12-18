@@ -2,6 +2,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { Panel } from "@/components/ui/panel";
 import { cn } from "@/lib/utils";
 import { SidebarContext } from "./sidebar";
+import { SaveToasts } from "./SaveToasts";
 import { SessionTabs } from "./SessionTabs";
 import { StatusBar } from "./StatusBar";
 import { TitleBar } from "./TitleBar";
@@ -50,6 +51,7 @@ export function AppShell({ children }: AppShellProps) {
         </div>
 
         <StatusBar />
+        <SaveToasts />
       </div>
     </SidebarContext.Provider>
   );

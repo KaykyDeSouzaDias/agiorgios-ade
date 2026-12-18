@@ -1,5 +1,5 @@
 import { BrushCleaning, Folder, FolderOpen, House, Pencil, Plus } from "lucide-react";
-import { useState, type ReactElement } from "react";
+import { useMemo, useState, type ReactElement } from "react";
 import { Button } from "@/components/ui/button";
 import { SidebarNavItem } from "@/components/ui/sidebar-nav-item";
 import { Tag } from "@/components/ui/tag";
@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Panel } from "@/components/ui/panel";
 import { mosaicPanes } from "@/features/mosaic/mosaicPanes";
+import { lockedSessionIds, useSaveQueueStore } from "@/features/sessions/saveQueue.store";
 import { sessionsOfWorkspace, useSessionsStore } from "@/features/sessions/sessions.store";
 import { useTerminalsStore } from "@/features/terminals/terminals.store";
 import { useWorkspacesStore } from "@/features/workspaces/workspaces.store";
@@ -39,6 +40,8 @@ export function WorkspaceRail({ collapsed = false }: { collapsed?: boolean }) {
   const bySession = useTerminalsStore((s) => s.bySession);
   const running = mosaicPanes(sessions, bySession, openTabs).length;
   const openModal = useModalStore((s) => s.open);
+  const jobs = useSaveQueueStore((s) => s.jobs);
+  const lockedIds = useMemo(() => lockedSessionIds(jobs), [jobs]);
 
   // Right-clicking a workspace opens its menu at the pointer.
   const [menu, setMenu] = useState<{ id: string; name: string; x: number; y: number } | null>(null);
@@ -158,6 +161,7 @@ export function WorkspaceRail({ collapsed = false }: { collapsed?: boolean }) {
                       sessions={own}
                       selectedId={selectedId}
                       onSelect={select}
+                      lockedIds={lockedIds}
                       mosaic={{ count: running, selected: mosaic, onOpen: showMosaic }}
                     />
                   )}

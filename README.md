@@ -89,7 +89,7 @@ Open a branch as a session: the base is pulled with `--ff-only` and an isolated 
 
 ### Save and Resume
 
-Save a session to free the disk and keep the work: a WIP commit, the conversation ids and the terminal layout. Resume rebuilds everything in the same place.
+Save a session to free the disk and keep the work: a WIP commit, the conversation ids and the terminal layout. Saving runs in a background queue, so you keep working while a bell shows the progress. Resume rebuilds everything in the same place.
 
 [Details →](docs/features/save-resume.md)
 
@@ -159,7 +159,7 @@ Separate areas (work, personal, freelance) with their own repository presets and
 
 ### Folder cleanup
 
-See every active worktree with its size, state and idle time, and save the stale ones in a single step.
+See every active worktree with its size, state and idle time, and send the stale ones to the save queue in a single step.
 
 [Details →](docs/features/cleanup.md)
 
@@ -235,7 +235,7 @@ Download `Agiorgios_<version>_x64-setup.exe` from the
 > same release. Code signing is on the [roadmap](#roadmap).
 
 Updates are never automatic: click **Check for updates** in the status bar. Installing closes the app
-and its terminals, so save your sessions first. Uninstalling removes the app; your sessions and
+and its terminals, so save your sessions first (the app also asks before quitting while saves are still queued). Uninstalling removes the app; your sessions and
 workspaces stay in the app data folder. Details in [docs/releasing.md](docs/releasing.md).
 
 ## Roadmap

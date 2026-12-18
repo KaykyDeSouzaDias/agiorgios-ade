@@ -3,6 +3,11 @@ import type { MessageKey } from "./en";
 /** pt-BR dictionary: a full translation of `en.ts`; the compiler rejects a missing or extra key. */
 export const ptBR: Record<MessageKey, string> = {
   "app.name": "Agiorgios",
+  "shell.quit.title": "Sair com salvamentos em andamento?",
+  "shell.quit.body":
+    "Ainda há {count} salvamento(s) de sessão na fila. Sair agora interrompe: as pastas podem ficar meio removidas e as sessões continuam ativas.",
+  "shell.quit.wait": "Continuar esperando",
+  "shell.quit.submit": "Sair mesmo assim",
   "shell.titlebar.controls": "Controles da janela",
   "shell.titlebar.minimize": "Minimizar janela",
   "shell.titlebar.maximize": "Maximizar janela",
@@ -140,7 +145,6 @@ export const ptBR: Record<MessageKey, string> = {
     "Aceito apagar os itens ignorados pelo git das pastas selecionadas; o comando de preparação do preset os traz de volta ao retomar.",
   "cleanup.summary": "{count} selecionadas · {size} a liberar",
   "cleanup.submit": "Guardar selecionadas",
-  "cleanup.saving": "Guardando…",
   "mosaic.tab": "Todas ({count} panes)",
   "mosaic.title": "Todas — Mosaico de terminais",
   "mosaic.count": "{count} / {max} panes recomendados",
@@ -192,6 +196,19 @@ export const ptBR: Record<MessageKey, string> = {
     "Entendo. O comando de preparação do preset pode trazê-los de volta ao retomar.",
   "sessions.save.submit": "Guardar sessão",
   "sessions.save.saving": "Guardando…",
+  "sessions.save.background":
+    "Roda em segundo plano: a sessão fecha e fica bloqueada na lateral até terminar de guardar.",
+  "sessions.queue.bell": "Fila de salvamento",
+  "sessions.queue.title": "Fila de salvamento",
+  "sessions.queue.empty": "Nada na fila.",
+  "sessions.queue.queued": "Aguardando…",
+  "sessions.queue.done": "Guardada",
+  "sessions.queue.failed": "Não foi possível guardar",
+  "sessions.queue.clear": "Limpar concluídos",
+  "sessions.queue.locked": "Sendo guardada: bloqueada até terminar",
+  "sessions.queue.toastDone": "“{name}” foi guardada.",
+  "sessions.queue.toastFailed": "Não foi possível guardar “{name}”.",
+  "sessions.queue.dismiss": "Dispensar notificação",
   "sessions.saved.title": "Sessão guardada",
   "sessions.saved.body":
     "A pasta foi removida. A branch e a conversa com o Claude continuam salvas; retomar recria a pasta no mesmo lugar.",

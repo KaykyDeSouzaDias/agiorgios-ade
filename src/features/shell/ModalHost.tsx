@@ -1,3 +1,4 @@
+import { QuitModal } from "./QuitModal";
 import { CleanupModal } from "@/features/cleanup/CleanupModal";
 import { DeleteSessionModal } from "@/features/sessions/DeleteSessionModal";
 import { NewSessionModal } from "@/features/sessions/NewSessionModal";
@@ -36,6 +37,7 @@ export function ModalHost() {
       <NewSessionModal workspace={sessionWorkspace} initialRepo={modal.repo} onClose={close} />
     );
   }
+  if (modal?.kind === "quit") return <QuitModal onClose={close} />;
   if (modal?.kind === "cleanup") return <CleanupModal onClose={close} />;
   if (modal?.kind === "newWorkspace") return <NewWorkspaceModal onClose={close} />;
   if (editing) return <EditWorkspaceModal workspace={editing} onClose={close} />;

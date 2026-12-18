@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
+import { queueSave } from "@/features/sessions/saveQueue";
+import { lockedSessionIds, useSaveQueueStore } from "@/features/sessions/saveQueue.store";
 import { useSessionsStore } from "@/features/sessions/sessions.store";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -11,7 +13,6 @@ import {
   suggested,
   type CleanupRow,
 } from "./cleanupRows";
-import { saveSelected } from "./saveSelected";
 
 function idle(days: number): string {
   if (days === 0) return t("cleanup.today");
@@ -28,11 +29,10 @@ function state(row: CleanupRow): { text: string; tone: string } {
 /** Cleanup: save several active sessions at once to free their folders (branches and chats stay). */
 export function CleanupModal({ onClose }: { onClose: () => void }) {
   const sessions = useSessionsStore((s) => s.sessions);
+  const jobs = useSaveQueueStore((s) => s.jobs);
   const [rows, setRows] = useState<CleanupRow[] | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [accepted, setAccepted] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [failures, setFailures] = useState<Record<string, string>>({});
 
   useEffect(() => {
     let current = true;
@@ -47,12 +47,15 @@ export function CleanupModal({ onClose }: { onClose: () => void }) {
     // Read once when the dialog opens: the list must not shift under the user's checkboxes.
   }, []);
 
-  const shown = (rows ?? []).filter((r) =>
-    sessions.some((s) => s.id === r.session.id && s.status === "active"),
+  const locked = lockedSessionIds(jobs);
+  const shown = (rows ?? []).filter(
+    (r) =>
+      !locked.has(r.session.id) &&
+      sessions.some((s) => s.id === r.session.id && s.status === "active"),
   );
   const chosen = shown.filter((r) => selected.has(r.session.id));
   const needsAccept = chosen.some((r) => r.ignored.length > 0);
-  const canSave = !busy && chosen.length > 0 && (!needsAccept || accepted);
+  const canSave = chosen.length > 0 && (!needsAccept || accepted);
 
   function toggle(id: string) {
     setSelected((all) => {
@@ -62,14 +65,10 @@ export function CleanupModal({ onClose }: { onClose: () => void }) {
     });
   }
 
-  async function save() {
-    setBusy(true);
-    setFailures({});
-    await saveSelected(chosen, accepted, (id, outcome) => {
-      if (outcome.ok) setSelected((all) => new Set([...all].filter((x) => x !== id)));
-      else setFailures((all) => ({ ...all, [id]: outcome.message }));
-    });
-    setBusy(false);
+  /** Hands every chosen folder to the save queue (one at a time, in the background) and closes. */
+  function save() {
+    for (const row of chosen) queueSave(row.session, row.worktree, accepted);
+    onClose();
   }
 
   return (
@@ -83,11 +82,11 @@ export function CleanupModal({ onClose }: { onClose: () => void }) {
           <span className="mr-auto text-mono tabular-nums text-signal">
             {t("cleanup.summary", { count: chosen.length, size: formatSize(bytesToFree(chosen)) })}
           </span>
-          <Button variant="secondary" onClick={onClose} disabled={busy}>
+          <Button variant="secondary" onClick={onClose}>
             {t("ui.cancel")}
           </Button>
-          <Button disabled={!canSave} onClick={() => void save()}>
-            {busy ? t("cleanup.saving") : t("cleanup.submit")}
+          <Button disabled={!canSave} onClick={save}>
+            {t("cleanup.submit")}
           </Button>
         </>
       }
@@ -136,7 +135,6 @@ export function CleanupModal({ onClose }: { onClose: () => void }) {
                 {shown.map((row) => {
                   const { session, health } = row;
                   const { text, tone } = state(row);
-                  const failure = failures[session.id];
                   return (
                     <tr
                       key={session.id}
@@ -149,7 +147,6 @@ export function CleanupModal({ onClose }: { onClose: () => void }) {
                           aria-label={t("cleanup.select", { name: session.name })}
                           className="accent-primary"
                           checked={selected.has(session.id)}
-                          disabled={busy}
                           onChange={() => toggle(session.id)}
                         />
                       </td>
@@ -157,11 +154,6 @@ export function CleanupModal({ onClose }: { onClose: () => void }) {
                         <div className="flex flex-col">
                           <span className="text-nav">{session.name}</span>
                           <span className="text-mono text-fog">{session.branch}</span>
-                          {failure && (
-                            <span role="alert" className="text-caption text-danger">
-                              {failure}
-                            </span>
-                          )}
                         </div>
                       </td>
                       <td className="py-1.5 pr-2 text-mono tabular-nums">

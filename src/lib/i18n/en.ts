@@ -1,6 +1,11 @@
 /** English dictionary: the source of truth for user-facing strings and the typed keys. See `t()`. */
 export const en = {
   "app.name": "Agiorgios",
+  "shell.quit.title": "Quit with saves running?",
+  "shell.quit.body":
+    "{count} session save(s) are still in the queue. Quitting now interrupts them: the folders may be left half-removed and the sessions stay active.",
+  "shell.quit.wait": "Keep waiting",
+  "shell.quit.submit": "Quit anyway",
   "shell.titlebar.controls": "Window controls",
   "shell.titlebar.minimize": "Minimize window",
   "shell.titlebar.maximize": "Maximize window",
@@ -137,7 +142,6 @@ export const en = {
     "I accept deleting the git-ignored items of the selected folders; the preset's preparation command brings them back on resume.",
   "cleanup.summary": "{count} selected · {size} to free",
   "cleanup.submit": "Save selected",
-  "cleanup.saving": "Saving…",
   "mosaic.tab": "All ({count} panes)",
   "mosaic.title": "All — Terminal mosaic",
   "mosaic.count": "{count} / {max} recommended panes",
@@ -190,6 +194,19 @@ export const en = {
     "I understand. The preset's preparation command can bring them back on resume.",
   "sessions.save.submit": "Save session",
   "sessions.save.saving": "Saving…",
+  "sessions.save.background":
+    "It runs in the background: the session closes and stays locked in the rail until it is saved.",
+  "sessions.queue.bell": "Save queue",
+  "sessions.queue.title": "Save queue",
+  "sessions.queue.empty": "Nothing in the queue.",
+  "sessions.queue.queued": "Waiting…",
+  "sessions.queue.done": "Saved",
+  "sessions.queue.failed": "Could not save",
+  "sessions.queue.clear": "Clear finished",
+  "sessions.queue.locked": "Being saved: locked until it finishes",
+  "sessions.queue.toastDone": "“{name}” was saved.",
+  "sessions.queue.toastFailed": "Could not save “{name}”.",
+  "sessions.queue.dismiss": "Dismiss notification",
   "sessions.saved.title": "Session saved",
   "sessions.saved.body":
     "The folder was removed. The branch and the conversation with Claude stay saved; resuming recreates the folder in the same place.",

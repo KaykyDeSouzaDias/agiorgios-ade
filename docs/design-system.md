@@ -136,8 +136,10 @@ the list of conversations. A conversation is Claude Code and a shell in a plain 
 it opens as a tab in the same strip as the sessions (a chat icon instead of the status dot), shows its folder in the header, and has
 "Novo terminal" (a plain terminal in the folder) and an icon-only delete button. There is no Save, Resume or cleanup: its terminals
 and arrangement are autosaved like a session's, so reopening it restores them; closing the tab keeps the terminals running; "Excluir
-conversa" (an alert dialog) closes them and removes only the record, never the folder. Git detection and the move into a session
-come in later steps of the ADR.
+conversa" (an alert dialog) closes them and removes only the record, never the folder. When the folder turns into a git repository
+(asked when the conversation opens and whenever the window regains focus, by conversation id, read-only: `conversation_git_state`) a banner
+under the header says so (repository root, whether it has commits or changes) and suggests working in a session; "Agora não" is remembered
+in the record. The move into a session is the next step of the ADR.
 
 **Mosaic "Todas"** (`MosaicPage`, in `src/features/mosaic`): the first tab of the strip ("Todas (N panes)") and the
 first link under the open workspace in the rail, shown only while terminals run. One dockable panel per running terminal of every

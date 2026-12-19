@@ -295,6 +295,17 @@ impl Store {
         })
     }
 
+    /// The folder of a conversation, so commands take the id and never a path from the frontend.
+    pub fn conversation_folder(&self, id: &str) -> Result<PathBuf, StoreError> {
+        self.read(|data| {
+            data.conversations
+                .iter()
+                .find(|c| c.id == id)
+                .map(|c| PathBuf::from(&c.folder))
+                .ok_or_else(|| StoreError::not_found("conversation", id))
+        })
+    }
+
     /// Forgets the conversation; the folder is never touched.
     pub fn delete_conversation(&self, id: &str) -> Result<(), StoreError> {
         self.mutate(|data| {
@@ -788,5 +799,21 @@ mod tests {
         assert_eq!(folder_name("C:\\work\\notes\\"), "notes");
         assert_eq!(folder_name("/home/me/ideas"), "ideas");
         assert_eq!(folder_name("C:\\"), "C:");
+    }
+
+    #[test]
+    fn the_folder_of_a_conversation_comes_from_its_id() {
+        let (dir, store) = store();
+        let made = store
+            .create_conversation(NewConversation {
+                name: None,
+                folder: dir.path().to_string_lossy().to_string(),
+            })
+            .unwrap();
+        assert_eq!(store.conversation_folder(&made.id).unwrap(), dir.path());
+        assert!(matches!(
+            store.conversation_folder("c-missing"),
+            Err(StoreError::NotFound { .. })
+        ));
     }
 }

@@ -2,6 +2,7 @@
 //! Every call passes an argument array; nothing is ever interpolated into a shell string.
 
 pub mod diff;
+pub mod folder;
 pub mod funnel;
 pub mod save;
 #[cfg(test)]

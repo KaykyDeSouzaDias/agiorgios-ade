@@ -9,6 +9,7 @@ const session = (repo: string, branch: string): Session => ({
   repo,
   branch,
   baseBranch: "main",
+  subdir: "",
   status: "saved",
   conversations: [],
   panes: [],

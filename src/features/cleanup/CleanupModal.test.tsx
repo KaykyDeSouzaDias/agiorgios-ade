@@ -22,6 +22,7 @@ const session = (id: string, name: string): Session => ({
   repo: "C:/api",
   branch: `feat/${id}`,
   baseBranch: "main",
+  subdir: "",
   status: "active",
   conversations: [],
   panes: [],

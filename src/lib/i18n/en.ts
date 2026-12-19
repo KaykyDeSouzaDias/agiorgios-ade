@@ -26,6 +26,27 @@ export const en = {
   "conversations.git.hint":
     "A session gives the work a branch and its own worktree, so it can be committed and pushed.",
   "conversations.git.dismiss": "Not now",
+  "conversations.git.convert": "Move to a session",
+  "conversations.convert.title": "Move to a session",
+  "conversations.convert.description":
+    "“{name}” gets a branch and its own worktree, with its terminals and Claude conversations.",
+  "conversations.convert.scope": "The whole repository moves: {repo}.",
+  "conversations.convert.subdir": "The terminals open in {dir} again.",
+  "conversations.convert.workspace": "Workspace",
+  "conversations.convert.noWorkspace": "Create a workspace first: a session belongs to one.",
+  "conversations.convert.initialCommit": "Create an empty initial commit on {branch}",
+  "conversations.convert.initialCommitHint":
+    "The repository has no commit yet. The branch needs one to start from. It is empty and is the only change made to the base.",
+  "conversations.convert.moves":
+    "Uncommitted and untracked changes move to the worktree. The folder goes back to its last commit.",
+  "conversations.convert.stays": "Git-ignored files stay in the original folder: {files}.",
+  "conversations.convert.submit": "Move to a session",
+  "conversations.convert.submitting": "Moving…",
+  "conversations.convert.close": "Close",
+  "conversations.convert.doneTitle": "Session created",
+  "conversations.convert.doneDescription": "The conversation is now a session.",
+  "conversations.convert.stashKept":
+    "The changes could not be applied in the worktree. They are safe in the git stash “{name}”; apply them with git stash apply.",
   "conversations.delete.title": "Delete “{name}”?",
   "conversations.delete.description":
     "Closes its terminals and removes the record. The folder and its files stay.",
@@ -261,6 +282,9 @@ export const en = {
   "errors.funnel.branchNotFound": "That branch does not exist in this repository.",
   "errors.funnel.branchCheckedOut": "That branch is already open at {path}.",
   "errors.funnel.pathExists": "The folder {path} already exists.",
+  "errors.funnel.notARepository": "This folder is no longer inside a git repository.",
+  "errors.funnel.needsInitialCommit":
+    "The repository has no commit yet. Agree to the empty initial commit to go on.",
   "errors.funnel.git": "Git failed: {message}",
   "errors.io": "Failed to access the disk: {message}",
   "errors.corrupt": "The data file is corrupted. A copy was kept at {backupPath}.",

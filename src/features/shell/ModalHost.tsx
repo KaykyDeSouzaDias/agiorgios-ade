@@ -1,5 +1,6 @@
 import { QuitModal } from "./QuitModal";
 import { CleanupModal } from "@/features/cleanup/CleanupModal";
+import { ConvertModal } from "@/features/conversations/ConvertModal";
 import { DeleteConversationModal } from "@/features/conversations/DeleteConversationModal";
 import { useConversationsStore } from "@/features/conversations/conversations.store";
 import { DeleteSessionModal } from "@/features/sessions/DeleteSessionModal";
@@ -30,11 +31,14 @@ export function ModalHost() {
   );
 
   const conversation = useConversationsStore((s) =>
-    modal?.kind === "deleteConversation"
+    modal?.kind === "deleteConversation" || modal?.kind === "convertConversation"
       ? s.conversations.find((x) => x.id === modal.conversationId)
       : undefined,
   );
 
+  if (conversation && modal?.kind === "convertConversation") {
+    return <ConvertModal conversation={conversation} onClose={close} />;
+  }
   if (conversation) return <DeleteConversationModal conversation={conversation} onClose={close} />;
   if (target && modal?.kind === "saveSession")
     return <SaveSessionModal session={target} onClose={close} />;

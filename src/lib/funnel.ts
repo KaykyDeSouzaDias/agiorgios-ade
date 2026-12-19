@@ -32,6 +32,8 @@ export type FunnelError =
   | { kind: "branchNotFound" }
   | { kind: "branchCheckedOut"; path: string }
   | { kind: "pathExists"; path: string }
+  | { kind: "notARepository" }
+  | { kind: "needsInitialCommit" }
   | { kind: "git"; message: string };
 
 export interface ResumeRequest {
@@ -136,6 +138,8 @@ const FUNNEL_ERROR_KINDS = [
   "branchNotFound",
   "branchCheckedOut",
   "pathExists",
+  "notARepository",
+  "needsInitialCommit",
   "git",
 ];
 

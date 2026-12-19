@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { writeLayout } from "@/features/terminals/dockLayout";
 import { useTerminalsStore, type RestoredPane } from "@/features/terminals/terminals.store";
+import { joinSubdir } from "@/lib/joinSubdir";
 import { worktreePath, type PaneRef } from "@/lib/store";
 import { claudeCommand, startOrResume } from "./claudeCommand";
 import "./autosave";
@@ -88,9 +89,12 @@ export function useOwnerTerminals(
 
 /** Starts the terminals of an active session, once per run of the app, in its worktree. */
 export function useSessionTerminals(sessionId: string, active: boolean, worktree: string | null) {
-  useOwnerTerminals(sessionId, active, worktree, (place) => {
+  // A session moved from a conversation in a repository's subfolder opens its terminals there again.
+  const subdir = useSessionsStore((s) => s.sessions.find((x) => x.id === sessionId)?.subdir) ?? "";
+  const cwd = worktree ? joinSubdir(worktree, subdir) : null;
+  useOwnerTerminals(sessionId, active, cwd, (place) => {
     const repo = useSessionsStore.getState().sessions.find((s) => s.id === sessionId)?.repo;
-    return place === "repo" && repo ? repo : (worktree ?? "");
+    return place === "repo" && repo ? repo : (cwd ?? "");
   });
 }
 

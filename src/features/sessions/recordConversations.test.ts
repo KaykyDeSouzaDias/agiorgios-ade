@@ -16,6 +16,7 @@ const session: Session = {
   repo: "C:/api",
   branch: "feat/a",
   baseBranch: "main",
+  subdir: "",
   status: "active",
   conversations: [{ paneId: "s1:claude", id: "first", kind: "claude" }],
   panes: [],

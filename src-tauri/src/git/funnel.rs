@@ -91,6 +91,10 @@ pub enum FunnelError {
     PathExists {
         path: String,
     },
+    /// A conversation's folder is not (or no longer) inside a git repository.
+    NotARepository,
+    /// The repository has no commit: converting needs the user's consent to an empty first one.
+    NeedsInitialCommit,
     Git {
         message: String,
     },

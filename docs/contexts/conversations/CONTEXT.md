@@ -1,7 +1,7 @@
 # Conversations
 
 Work with Claude or a shell in a plain folder, outside any workspace and without git. Decision:
-[ADR 0017](../../adr/0017-conversations-outside-workspaces.md) (accepted; steps 1 and 2 are built: the record, the rail entry, the terminals, and the git detection with its banner).
+[ADR 0017](../../adr/0017-conversations-outside-workspaces.md) (accepted; all three steps are built: the record, the rail entry and the terminals; the git detection with its banner; and the move into a session).
 
 ## Language
 
@@ -9,7 +9,8 @@ Work with Claude or a shell in a plain folder, outside any workspace and without
   Session: it has no workspace, no branch and no worktree.
 - **Folder**: the real directory the user picked. The app never removes or commits it.
 - **Move to a session**: the conversion of a Conversation whose folder became a repository, into a Session
-  with a branch and a worktree, carrying the uncommitted changes with it.
+  with a branch and a worktree, carrying the uncommitted changes with it. The whole repository moves; the
+  Session keeps the conversation's `subdir` so its terminals open in the same folder.
 
 ## Rules
 

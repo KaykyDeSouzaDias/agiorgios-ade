@@ -3,7 +3,7 @@
 
 use super::run_git;
 use serde::Serialize;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
@@ -24,18 +24,23 @@ pub enum FolderGit {
     },
 }
 
-pub fn folder_git_state(folder: &Path) -> FolderGit {
+/// The top-level folder of the repository `folder` is in, if any.
+pub fn repo_root(folder: &Path) -> Option<PathBuf> {
     if !folder.is_dir() {
-        return FolderGit::None;
+        return None;
     }
-    let Ok(root) = run_git(folder, &["rev-parse", "--show-toplevel"]) else {
+    run_git(folder, &["rev-parse", "--show-toplevel"])
+        .ok()
+        .filter(|root| !root.is_empty())
+        .map(PathBuf::from)
+}
+
+pub fn folder_git_state(folder: &Path) -> FolderGit {
+    let Some(root) = repo_root(folder) else {
         return FolderGit::None;
     };
-    if root.is_empty() {
-        return FolderGit::None;
-    }
     FolderGit::Repo {
-        root,
+        root: root.to_string_lossy().into_owned(),
         branch: run_git(folder, &["symbolic-ref", "--short", "-q", "HEAD"]).unwrap_or_default(),
         has_commits: run_git(folder, &["rev-parse", "--verify", "-q", "HEAD"]).is_ok(),
         dirty: run_git(folder, &["status", "--porcelain"]).is_ok_and(|out| !out.is_empty()),

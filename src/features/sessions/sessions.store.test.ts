@@ -17,6 +17,7 @@ const session = (id: string, workspaceId: string, createdAt = 1): Session => ({
   repo: "C:\\repos\\api",
   branch: `feat/${id}`,
   baseBranch: "main",
+  subdir: "",
   status: "active",
   conversations: [],
   panes: [],

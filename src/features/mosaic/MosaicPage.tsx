@@ -1,12 +1,20 @@
 import { lazy, Suspense } from "react";
+import { useConversationsStore } from "@/features/conversations/conversations.store";
 import { PageHeader } from "@/features/shell/PageHeader";
 import { useSessionsStore } from "@/features/sessions/sessions.store";
 import { useWorkspacesStore } from "@/features/workspaces/workspaces.store";
 import { paneTitle } from "@/features/terminals/paneTitle";
+import type { Pane } from "@/features/terminals/terminals.store";
 import { useTerminalsStore } from "@/features/terminals/terminals.store";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { mosaicPanes, RECOMMENDED_PANES } from "./mosaicPanes";
+
+/** A conversation has no worktree to name: its shell is just "Shell". */
+function titleOf(pane: Pane, kind: "session" | "conversation"): string {
+  if (kind === "session") return paneTitle(pane);
+  return pane.kind === "claude" ? t("sessions.page.claude") : t("conversations.page.shell");
+}
 
 const PaneDock = lazy(() =>
   import("@/features/terminals/PaneDock").then((m) => ({ default: m.PaneDock })),
@@ -22,16 +30,17 @@ export function MosaicPage() {
   const openTabs = useSessionsStore((s) => s.openTabs);
   const select = useSessionsStore((s) => s.select);
   const setActive = useWorkspacesStore((s) => s.setActive);
-  const panes = mosaicPanes(sessions, bySession, openTabs);
-  const idle = sessions.filter(
-    (s) => s.status === "active" && openTabs.includes(s.id) && !bySession[s.id],
-  ).length;
+  const conversations = useConversationsStore((s) => s.conversations);
+  const panes = mosaicPanes(sessions, bySession, openTabs, conversations);
+  const idle =
+    sessions.filter((s) => s.status === "active" && openTabs.includes(s.id) && !bySession[s.id])
+      .length + conversations.filter((c) => openTabs.includes(c.id) && !bySession[c.id]).length;
 
   function open(paneId: string) {
     const found = panes.find((p) => p.pane.id === paneId);
     if (!found) return;
-    setActive(found.session.workspaceId);
-    select(found.session.id);
+    if (found.owner.workspaceId) setActive(found.owner.workspaceId);
+    select(found.owner.id);
   }
 
   return (
@@ -59,10 +68,10 @@ export function MosaicPage() {
               layoutName="mosaic"
               columns={2}
               onOpenPane={open}
-              panes={panes.map(({ pane, session }, index) => ({
+              panes={panes.map(({ pane, owner }, index) => ({
                 id: pane.id,
-                title: `${session.name} · ${paneTitle(pane)}`,
-                subtitle: `⎇ ${session.branch}`,
+                title: `${owner.name} · ${titleOf(pane, owner.kind)}`,
+                subtitle: owner.subtitle,
                 badge: t("sessions.page.pty", { number: index + 1 }),
                 resume: pane.resume,
               }))}

@@ -77,7 +77,13 @@ export function ConversationPage({ conversation }: { conversation: Conversation 
           </>
         }
       />
-      {offerSession && <GitBanner repo={git} onDismiss={() => void dismissGit()} />}
+      {offerSession && (
+        <GitBanner
+          repo={git}
+          onConvert={() => openModal({ kind: "convertConversation", conversationId: id })}
+          onDismiss={() => void dismissGit()}
+        />
+      )}
       <div className="min-h-0 bg-canvas">
         {panes.length > 0 && (
           <Suspense fallback={null}>

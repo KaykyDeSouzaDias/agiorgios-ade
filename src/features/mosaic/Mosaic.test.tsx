@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { Session } from "@/lib/store";
+import type { Conversation, Session } from "@/lib/store";
 
 vi.mock("@/features/terminals/registry", () => ({
   openPane: vi.fn(),
@@ -27,6 +27,8 @@ vi.mock("@/features/terminals/PaneDock", () => ({
   ),
 }));
 
+import { useConversationsStore } from "@/features/conversations/conversations.store";
+import { conversation } from "@/features/conversations/fixtures";
 import { useSessionsStore } from "@/features/sessions/sessions.store";
 import { useTerminalsStore } from "@/features/terminals/terminals.store";
 import { useWorkspacesStore } from "@/features/workspaces/workspaces.store";
@@ -40,6 +42,7 @@ const session = (id: string, createdAt: number, status: Session["status"] = "act
   repo: "C:/api",
   branch: `feat/${id}`,
   baseBranch: "main",
+  subdir: "",
   status,
   conversations: [],
   panes: [],
@@ -74,6 +77,31 @@ describe("mosaicPanes", () => {
 
   it("skips sessions whose terminals never started", () => {
     expect(mosaicPanes([session("a", 1)], {}, ["a"])).toEqual([]);
+  });
+});
+
+describe("mosaicPanes with conversations", () => {
+  const chat = (id: string, createdAt: number): Conversation =>
+    conversation(id, { createdAt, folder: `C:/notes/${id}` });
+
+  it("lists the terminals of open conversations next to the sessions', oldest owner first", () => {
+    const result = mosaicPanes(
+      [session("a", 2)],
+      { a: panes("a"), c1: panes("c1") },
+      ["a", "c1"],
+      [chat("c1", 1)],
+    );
+    expect(result.map((p) => [p.owner.kind, p.pane.id])).toEqual([
+      ["conversation", "c1:claude"],
+      ["conversation", "c1:shell"],
+      ["session", "a:claude"],
+      ["session", "a:shell"],
+    ]);
+    expect(result[0]?.owner).toMatchObject({ subtitle: "C:/notes/c1", workspaceId: null });
+  });
+
+  it("leaves out a conversation whose tab is closed", () => {
+    expect(mosaicPanes([], { c1: panes("c1") }, [], [chat("c1", 1)])).toEqual([]);
   });
 });
 
@@ -135,5 +163,47 @@ describe("MosaicPage", () => {
     fireEvent.click((await screen.findAllByRole("button", { name: "⎇ feat/b" }))[0] as HTMLElement);
     expect(useWorkspacesStore.getState().activeId).toBe("w2");
     expect(useSessionsStore.getState()).toMatchObject({ selectedId: "b", mosaic: false });
+  });
+});
+
+describe("MosaicPage with a conversation", () => {
+  beforeEach(() => {
+    useWorkspacesStore.setState({ workspaces: [], activeId: "w1", error: null });
+    useSessionsStore.setState({
+      sessions: [session("a", 2)],
+      selectedId: null,
+      openTabs: ["a", "c1", "c2"],
+      mosaic: true,
+    });
+    useConversationsStore.setState({
+      conversations: [conversation("c1", { createdAt: 1 }), conversation("c2", { createdAt: 3 })],
+    });
+    useTerminalsStore.setState({ bySession: { a: panes("a"), c1: panes("c1") } });
+  });
+
+  it("shows its Claude and shell, titled by the conversation and with its folder", async () => {
+    render(<MosaicPage />);
+    expect(screen.getByText("4 / 10 recommended panes")).toBeInTheDocument();
+    expect(
+      await screen.findByRole("region", { name: "chat c1 · Claude Code" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "chat c1 · Shell" })).toBeInTheDocument();
+    expect(screen.getAllByText("C:/notes/c1")).toHaveLength(2);
+  });
+
+  it("counts a conversation whose terminals never started with the idle ones", () => {
+    render(<MosaicPage />);
+    expect(
+      screen.getByText(/1 active session\(s\) with no terminals open yet/),
+    ).toBeInTheDocument();
+  });
+
+  it("opens the conversation without touching the active workspace", async () => {
+    render(<MosaicPage />);
+    fireEvent.click(
+      (await screen.findAllByRole("button", { name: "C:/notes/c1" }))[0] as HTMLElement,
+    );
+    expect(useWorkspacesStore.getState().activeId).toBe("w1");
+    expect(useSessionsStore.getState()).toMatchObject({ selectedId: "c1", mosaic: false });
   });
 });

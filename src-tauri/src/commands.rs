@@ -1,6 +1,7 @@
 //! The only surface exposed to the frontend. Keep it thin: validate, delegate, map errors to strings.
 
 use crate::git;
+use crate::git::convert::{ConvertPreview, ConvertRequest, ConvertResult};
 use crate::git::diff::{self, ChangedFile, DiffError, FileDiff};
 use crate::git::folder::FolderGit;
 use crate::git::funnel::{
@@ -10,8 +11,8 @@ use crate::git::save::{HealthRequest, SaveError, SaveRequest, SaveResult, Sessio
 use crate::git::worktrees::{self, BranchList};
 use crate::pty::{PtyManager, default_shell};
 use crate::store::{
-    Conversation, ConversationPatch, NewConversation, NewSession, NewWorkspace, Session,
-    SessionPatch, Store, StoreData, StoreError, Workspace, WorkspacePatch,
+    Conversation, ConversationPatch, ConvertTarget, NewConversation, NewSession, NewWorkspace,
+    Session, SessionPatch, Store, StoreData, StoreError, Workspace, WorkspacePatch,
 };
 use serde::Serialize;
 use std::path::Path;
@@ -135,6 +136,46 @@ pub async fn conversation_git_state(
     blocking(
         move || Ok(git::folder::folder_git_state(&folder)),
         |message| StoreError::Io { message },
+    )
+    .await
+}
+
+/// What the "Move to a session" dialog shows: the repository, its branches and the ignored files that
+/// stay behind. Read-only; takes the conversation id, never a path.
+#[tauri::command]
+pub async fn conversation_convert_preview(
+    store: State<'_, Store>,
+    conversation_id: String,
+) -> Result<ConvertPreview, FunnelError> {
+    let folder = store
+        .conversation_folder(&conversation_id)
+        .map_err(|e| FunnelError::Git {
+            message: format!("{e:?}"),
+        })?;
+    blocking(
+        move || git::convert::preview(&folder),
+        |message| FunnelError::Git { message },
+    )
+    .await
+}
+
+/// The git half of "Move to a session": branch, worktree and the folder's changes. The caller closes
+/// the conversation's terminals first and records the session afterwards (`store_convert_conversation`).
+#[tauri::command]
+pub async fn conversation_convert(
+    store: State<'_, Store>,
+    conversation_id: String,
+    mut request: ConvertRequest,
+) -> Result<ConvertResult, FunnelError> {
+    request.folder = store
+        .conversation_folder(&conversation_id)
+        .map_err(|e| FunnelError::Git {
+            message: format!("{e:?}"),
+        })?;
+    request.root = store.root().to_path_buf();
+    blocking(
+        move || git::convert::convert(&request),
+        |message| FunnelError::Git { message },
     )
     .await
 }
@@ -275,6 +316,15 @@ pub fn store_update_conversation(
 #[tauri::command]
 pub fn store_delete_conversation(store: State<'_, Store>, id: String) -> Result<(), StoreError> {
     store.delete_conversation(&id)
+}
+
+#[tauri::command]
+pub fn store_convert_conversation(
+    store: State<'_, Store>,
+    id: String,
+    target: ConvertTarget,
+) -> Result<Session, StoreError> {
+    store.convert_conversation(&id, target)
 }
 
 #[tauri::command]

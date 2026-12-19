@@ -44,7 +44,7 @@ export function SessionTabs() {
   const mosaic = useSessionsStore((s) => s.mosaic);
   const showMosaic = useSessionsStore((s) => s.showMosaic);
   const bySession = useTerminalsStore((s) => s.bySession);
-  const running = mosaicPanes(sessions, bySession, openTabs).length;
+  const running = mosaicPanes(sessions, bySession, openTabs, conversations).length;
   const activeWorkspace = useWorkspacesStore((s) => s.activeId);
   const openModal = useModalStore((s) => s.open);
 

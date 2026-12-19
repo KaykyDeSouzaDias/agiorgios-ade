@@ -94,6 +94,10 @@ pub struct Session {
     pub repo: String,
     pub branch: String,
     pub base_branch: String,
+    /// Where the terminals open inside the worktree, `/`-separated; empty at its root. Only a session
+    /// moved from a conversation in a subfolder of a repository has one (ADR 0017).
+    #[serde(default)]
+    pub subdir: String,
     pub status: SessionStatus,
     #[serde(default)]
     pub conversations: Vec<ConversationRef>,
@@ -196,6 +200,20 @@ pub struct SessionPatch {
     pub panes: Option<Vec<PaneRef>>,
     pub layout: Option<String>,
     pub notes: Option<String>,
+}
+
+/// What a conversation becomes when its folder is moved into a session (ADR 0017). The terminals,
+/// layout, Claude ids and notes come from the conversation record itself.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ConvertTarget {
+    pub workspace_id: String,
+    pub name: String,
+    pub repo: String,
+    pub branch: String,
+    pub base_branch: String,
+    #[serde(default)]
+    pub subdir: String,
 }
 
 #[derive(Debug, Clone, Deserialize)]

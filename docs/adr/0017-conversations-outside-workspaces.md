@@ -47,6 +47,20 @@ changes whose first commit is whatever the conversation produced.
    terminals take the conversation id, never a path from the frontend. Git is driven through the CLI with
    argument arrays.
 
+## Amendment: how the conversion was built
+
+- `Session` gains `subdir` (additive, defaults to empty, no schema bump): where its terminals open inside
+  the worktree. A conversation in a subfolder of a repository converts the whole repository, so without it
+  the terminals would open at the root.
+- The empty initial commit is written with `commit-tree` and `update-ref`, not `git commit`, so a file the
+  user had already staged cannot end up in it.
+- The base is not pulled: the changes are the folder's own, on top of the commit it is on. Any local branch can
+  be the base; if the stash does not apply on it, the changes stay in a named stash (never dropped) and the
+  dialog says so. A failure before anything moved removes the worktree and branch it just created.
+- The git half (`conversation_convert`) and the record swap (`store_convert_conversation`, one write that adds
+  the Session and removes the Conversation) are separate commands, like New session. The Mosaic lists the
+  terminals of open conversations.
+
 ## Consequences
 
 - Sessions keep their invariants (a workspace, a repo, a branch); Conversations stay simple.

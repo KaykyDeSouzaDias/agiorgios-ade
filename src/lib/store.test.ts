@@ -18,6 +18,15 @@ describe("store wrappers", () => {
     await store.createSession(session);
     await store.updateSession("s1", { notes: "x" });
     await store.deleteSession("s1");
+    const target = {
+      workspaceId: "w1",
+      name: "n",
+      repo: "r",
+      branch: "b",
+      baseBranch: "main",
+      subdir: "docs",
+    };
+    await store.convertConversation("c1", target);
     await store.worktreePath("s1");
     await store.previewWorktree("w1", "C:/api", "b");
     expect(invoke.mock.calls).toEqual([
@@ -28,6 +37,7 @@ describe("store wrappers", () => {
       ["store_create_session", { input: session }],
       ["store_update_session", { id: "s1", patch: { notes: "x" } }],
       ["store_delete_session", { id: "s1" }],
+      ["store_convert_conversation", { id: "c1", target }],
       ["store_worktree_path", { sessionId: "s1" }],
       ["store_preview_worktree", { workspaceId: "w1", repo: "C:/api", branch: "b" }],
     ]);

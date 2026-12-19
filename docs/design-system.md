@@ -139,13 +139,20 @@ and arrangement are autosaved like a session's, so reopening it restores them; c
 conversa" (an alert dialog) closes them and removes only the record, never the folder. When the folder turns into a git repository
 (asked when the conversation opens and whenever the window regains focus, by conversation id, read-only: `conversation_git_state`) a banner
 under the header says so (repository root, whether it has commits or changes) and suggests working in a session; "Agora não" is remembered
-in the record. The move into a session is the next step of the ADR.
+in the record, and "Mover para uma sessão" opens `ConvertModal`: the workspace, the base branch (the repository's current one), the new branch
+and an optional session name, the worktree path, a note that uncommitted and untracked changes move with it and the folder goes back to its
+last commit, and the git-ignored files that stay behind in the original folder. A repository with no commit shows a switch for an empty
+initial commit on its branch instead of the base picker; nothing moves without it. The whole repository moves, even when the conversation
+sits in a subfolder: the session keeps that `subdir` and its terminals open there again. The terminals close, git creates the branch and
+the worktree and moves the changes through its stash (`conversation_convert`), then one write swaps the conversation record for a session
+that carries its terminals, layout and Claude ids (`store_convert_conversation`) and the new session opens. If the changes cannot be
+applied in the worktree they stay in a named git stash and the dialog says so.
 
 **Mosaic "Todas"** (`MosaicPage`, in `src/features/mosaic`): the first tab of the strip ("Todas (N panes)") and the
 first link under the open workspace in the rail, shown only while terminals run. One dockable panel per running terminal of every
-active session (Claude and the git shell), laid out in two columns at first and then moved and resized by the user like the
+active session (Claude and the git shell) and of every open conversation (Claude and its shell, titled by the conversation, with its folder under the tab), laid out in two columns at first and then moved and resized by the user like the
 panels of a session (dockview; the arrangement is remembered). Each panel's tab says the session and the kind, and the line
-under it ("⎇ branch") opens that session. The header counts "N / 10 panes recomendados" and turns `warn` past 10. Sessions whose
+under it ("⎇ branch", or the folder of a conversation) opens that session or conversation. The header counts "N / 10 panes recomendados" and turns `warn` past 10. Sessions whose
 terminals were not started in this run are counted in a note, not started. The approval card of the design is out of the
 MVP for now.
 

@@ -13,9 +13,17 @@ function detail(repo: Repo): string {
 
 /**
  * The folder of a conversation turned into a git repository: suggests working in a session instead
- * (a branch and a worktree). It only suggests; nothing converts by itself (ADR 0017).
+ * (a branch and a worktree). It only suggests: the move starts when the user asks for it (ADR 0017).
  */
-export function GitBanner({ repo, onDismiss }: { repo: Repo; onDismiss: () => void }) {
+export function GitBanner({
+  repo,
+  onConvert,
+  onDismiss,
+}: {
+  repo: Repo;
+  onConvert: () => void;
+  onDismiss: () => void;
+}) {
   return (
     <Card as="section" aria-label={t("conversations.git.title")} className="mx-2 mt-1 p-1.5">
       <div className="flex items-start gap-1.5">
@@ -30,6 +38,7 @@ export function GitBanner({ repo, onDismiss }: { repo: Repo; onDismiss: () => vo
         <Button variant="secondary" onClick={onDismiss}>
           {t("conversations.git.dismiss")}
         </Button>
+        <Button onClick={onConvert}>{t("conversations.git.convert")}</Button>
       </div>
     </Card>
   );

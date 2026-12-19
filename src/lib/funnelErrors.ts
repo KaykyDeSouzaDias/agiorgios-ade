@@ -20,6 +20,10 @@ export function describeFunnelError(error: FunnelError): string {
       return t("errors.funnel.branchCheckedOut", { path: error.path });
     case "pathExists":
       return t("errors.funnel.pathExists", { path: error.path });
+    case "notARepository":
+      return t("errors.funnel.notARepository");
+    case "needsInitialCommit":
+      return t("errors.funnel.needsInitialCommit");
     case "git":
       return t("errors.funnel.git", { message: error.message });
   }

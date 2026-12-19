@@ -55,6 +55,7 @@ const session: Session = {
   repo: "C:/repos/api",
   branch: "feat/rate",
   baseBranch: "main",
+  subdir: "",
   status: "active",
   conversations: [],
   panes: [],

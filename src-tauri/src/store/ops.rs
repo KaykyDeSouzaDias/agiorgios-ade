@@ -13,13 +13,13 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 const FILE_NAME: &str = "store.json";
 
-fn now_ms() -> i64 {
+pub(super) fn now_ms() -> i64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_or(0, |d| d.as_millis() as i64)
 }
 
-fn new_id(prefix: &str) -> String {
+pub(super) fn new_id(prefix: &str) -> String {
     static COUNTER: AtomicU64 = AtomicU64::new(0);
     let nanos = SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -51,7 +51,7 @@ impl Store {
         self.dir.join(FILE_NAME)
     }
 
-    fn read<T>(
+    pub(super) fn read<T>(
         &self,
         f: impl FnOnce(&StoreData) -> Result<T, StoreError>,
     ) -> Result<T, StoreError> {
@@ -60,7 +60,7 @@ impl Store {
     }
 
     /// Writes only when `f` succeeds.
-    fn mutate<T>(
+    pub(super) fn mutate<T>(
         &self,
         f: impl FnOnce(&mut StoreData) -> Result<T, StoreError>,
     ) -> Result<T, StoreError> {
@@ -142,14 +142,7 @@ impl Store {
         let base_branch = validate::branch("baseBranch", &input.base_branch)?;
         self.mutate(|data| {
             find_workspace(data, &input.workspace_id)?;
-            let taken = data.sessions.iter().find(|s| {
-                repo_key(&s.repo) == repo_key(&repo) && branch_key(&s.branch) == branch_key(&branch)
-            });
-            if let Some(existing) = taken {
-                return Err(StoreError::BranchTaken {
-                    session_id: existing.id.clone(),
-                });
-            }
+            ensure_branch_free(data, &repo, &branch)?;
             let now = now_ms();
             let session = Session {
                 id: new_id("s"),
@@ -158,6 +151,7 @@ impl Store {
                 repo,
                 branch,
                 base_branch,
+                subdir: String::new(),
                 status: SessionStatus::Active,
                 conversations: Vec::new(),
                 panes: Vec::new(),
@@ -368,7 +362,27 @@ fn folder_name(folder: &str) -> String {
         .to_string()
 }
 
-fn find_workspace<'a>(data: &'a mut StoreData, id: &str) -> Result<&'a mut Workspace, StoreError> {
+/// A branch has at most one session per repo (their worktree folder would be the same).
+pub(super) fn ensure_branch_free(
+    data: &StoreData,
+    repo: &str,
+    branch: &str,
+) -> Result<(), StoreError> {
+    let taken = data.sessions.iter().find(|s| {
+        repo_key(&s.repo) == repo_key(repo) && branch_key(&s.branch) == branch_key(branch)
+    });
+    match taken {
+        Some(existing) => Err(StoreError::BranchTaken {
+            session_id: existing.id.clone(),
+        }),
+        None => Ok(()),
+    }
+}
+
+pub(super) fn find_workspace<'a>(
+    data: &'a mut StoreData,
+    id: &str,
+) -> Result<&'a mut Workspace, StoreError> {
     data.workspaces
         .iter_mut()
         .find(|w| w.id == id)

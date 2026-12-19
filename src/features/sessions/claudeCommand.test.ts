@@ -20,6 +20,7 @@ const base: Session = {
   repo: "C:/api",
   branch: "feat/x",
   baseBranch: "main",
+  subdir: "",
   status: "active",
   conversations: [],
   panes: [],

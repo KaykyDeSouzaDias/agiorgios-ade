@@ -18,6 +18,7 @@ const saved: Session = {
   repo: "C:/repo",
   branch: "feat/x",
   baseBranch: "main",
+  subdir: "",
   status: "active",
   conversations: [
     { paneId: "s1:claude", id: "main-id", kind: "claude" },
@@ -81,6 +82,24 @@ describe("useSessionTerminals on resume", () => {
     expect(registry.openPane).toHaveBeenCalledWith(
       expect.objectContaining({ id: "s1:extra:5", cwd: "C:/wt", startup: undefined }),
     );
+  });
+
+  it("opens the terminals in the subfolder a moved conversation was in", async () => {
+    useSessionsStore.setState({ sessions: [{ ...saved, subdir: "docs/guide" }] });
+    renderHook(() => {
+      useSessionTerminals("s1", true, "C:\\wt\\repo-x");
+    });
+    await waitFor(() => {
+      expect(registry.openPane).toHaveBeenCalledTimes(4);
+    });
+    const cwds = registry.openPane.mock.calls.map((call) => (call[0] as { cwd: string }).cwd);
+    // The repo folder is still the repo; everything else opens in the subfolder of the worktree.
+    expect(cwds).toEqual([
+      "C:\\wt\\repo-x\\docs\\guide",
+      "C:\\wt\\repo-x\\docs\\guide",
+      "C:/repo",
+      "C:\\wt\\repo-x\\docs\\guide",
+    ]);
   });
 
   it("puts the saved arrangement back for the dock to read", async () => {

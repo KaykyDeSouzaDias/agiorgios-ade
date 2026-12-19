@@ -11,6 +11,7 @@ import {
   DropdownMenuPoint,
 } from "@/components/ui/dropdown-menu";
 import { Panel } from "@/components/ui/panel";
+import { useConversationsStore } from "@/features/conversations/conversations.store";
 import { mosaicPanes } from "@/features/mosaic/mosaicPanes";
 import { lockedSessionIds, useSaveQueueStore } from "@/features/sessions/saveQueue.store";
 import { sessionsOfWorkspace, useSessionsStore } from "@/features/sessions/sessions.store";
@@ -39,7 +40,8 @@ export function WorkspaceRail({ collapsed = false }: { collapsed?: boolean }) {
   const mosaic = useSessionsStore((s) => s.mosaic);
   const showMosaic = useSessionsStore((s) => s.showMosaic);
   const bySession = useTerminalsStore((s) => s.bySession);
-  const running = mosaicPanes(sessions, bySession, openTabs).length;
+  const conversations = useConversationsStore((s) => s.conversations);
+  const running = mosaicPanes(sessions, bySession, openTabs, conversations).length;
   const openModal = useModalStore((s) => s.open);
   const jobs = useSaveQueueStore((s) => s.jobs);
   const lockedIds = useMemo(() => lockedSessionIds(jobs), [jobs]);

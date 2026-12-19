@@ -15,6 +15,7 @@ const make = (id: string): Session => ({
   repo: "C:/repos/api",
   branch: `feat/${id}`,
   baseBranch: "main",
+  subdir: "",
   status: "active",
   conversations: [],
   panes: [],

@@ -41,6 +41,8 @@ export interface Session {
   repo: string;
   branch: string;
   baseBranch: string;
+  /** Where its terminals open inside the worktree (`/`-separated); empty at the root. */
+  subdir: string;
   status: SessionStatus;
   conversations: ConversationRef[];
   /** The terminals open at the last save, empty before the first one. */
@@ -94,6 +96,16 @@ export interface NewSession {
 export type SessionPatch = Partial<
   Pick<Session, "name" | "status" | "conversations" | "panes" | "layout" | "notes">
 >;
+
+/** What a conversation becomes when its folder moves into a session (its terminals come with it). */
+export interface ConvertTarget {
+  workspaceId: string;
+  name: string;
+  repo: string;
+  branch: string;
+  baseBranch: string;
+  subdir: string;
+}
 
 export interface NewConversation {
   /** Defaults to the folder's name. */
@@ -157,6 +169,10 @@ export const updateConversation = (id: string, patch: ConversationPatch) =>
   invoke<Conversation>("store_update_conversation", { id, patch });
 
 export const deleteConversation = (id: string) => invoke<null>("store_delete_conversation", { id });
+
+/** Swaps the conversation record for a session that carries its terminals, layout and Claude ids. */
+export const convertConversation = (id: string, target: ConvertTarget) =>
+  invoke<Session>("store_convert_conversation", { id, target });
 
 export const worktreePath = (sessionId: string) =>
   invoke<string>("store_worktree_path", { sessionId });

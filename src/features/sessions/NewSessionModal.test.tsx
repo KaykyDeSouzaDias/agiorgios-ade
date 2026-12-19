@@ -40,6 +40,7 @@ const created: Session = {
   repo: API,
   branch: "feat/x",
   baseBranch: "main",
+  subdir: "",
   status: "active",
   conversations: [],
   panes: [],

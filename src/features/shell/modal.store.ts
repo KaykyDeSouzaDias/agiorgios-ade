@@ -12,6 +12,8 @@ type ModalState =
   | { kind: "quit" }
   | { kind: "deleteSession"; sessionId: string }
   | { kind: "deleteConversation"; conversationId: string }
+  /** Move a conversation's folder (now a git repository) into a session. */
+  | { kind: "convertConversation"; conversationId: string }
   | null;
 
 interface ModalStore {

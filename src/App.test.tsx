@@ -57,6 +57,7 @@ describe("App", () => {
           repo: "C:/api",
           branch: "feat/x",
           baseBranch: "main",
+          subdir: "",
           status: "saved",
           conversations: [],
           panes: [],

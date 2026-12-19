@@ -25,6 +25,7 @@ const session = (id: string, status: Session["status"]): Session => ({
   repo: "C:\\repos\\agiorgios-api",
   branch: `feat/${id}`,
   baseBranch: "main",
+  subdir: "",
   status,
   conversations: [],
   panes: [],

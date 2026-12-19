@@ -28,6 +28,27 @@ export const ptBR: Record<MessageKey, string> = {
   "conversations.git.hint":
     "Uma sessão dá ao trabalho uma branch e um worktree próprio, para commitar e subir.",
   "conversations.git.dismiss": "Agora não",
+  "conversations.git.convert": "Mover para uma sessão",
+  "conversations.convert.title": "Mover para uma sessão",
+  "conversations.convert.description":
+    "“{name}” ganha uma branch e um worktree próprio, com seus terminais e conversas do Claude.",
+  "conversations.convert.scope": "O repositório inteiro é movido: {repo}.",
+  "conversations.convert.subdir": "Os terminais abrem em {dir} de novo.",
+  "conversations.convert.workspace": "Workspace",
+  "conversations.convert.noWorkspace": "Crie um workspace antes: toda sessão pertence a um.",
+  "conversations.convert.initialCommit": "Criar um commit inicial vazio em {branch}",
+  "conversations.convert.initialCommitHint":
+    "O repositório ainda não tem nenhum commit. A branch precisa de um para partir. Ele é vazio e é a única mudança feita na base.",
+  "conversations.convert.moves":
+    "As mudanças não commitadas e os arquivos novos vão para o worktree. A pasta volta ao último commit.",
+  "conversations.convert.stays": "Arquivos ignorados pelo git ficam na pasta original: {files}.",
+  "conversations.convert.submit": "Mover para uma sessão",
+  "conversations.convert.submitting": "Movendo…",
+  "conversations.convert.close": "Fechar",
+  "conversations.convert.doneTitle": "Sessão criada",
+  "conversations.convert.doneDescription": "A conversa agora é uma sessão.",
+  "conversations.convert.stashKept":
+    "As mudanças não puderam ser aplicadas no worktree. Estão guardadas no stash do git “{name}”; aplique com git stash apply.",
   "conversations.delete.title": "Excluir “{name}”?",
   "conversations.delete.description":
     "Fecha os terminais e remove o registro. A pasta e os arquivos continuam.",
@@ -263,6 +284,9 @@ export const ptBR: Record<MessageKey, string> = {
   "errors.funnel.branchNotFound": "Essa branch não existe neste repositório.",
   "errors.funnel.branchCheckedOut": "Essa branch já está aberta em {path}.",
   "errors.funnel.pathExists": "A pasta {path} já existe.",
+  "errors.funnel.notARepository": "Esta pasta não está mais dentro de um repositório git.",
+  "errors.funnel.needsInitialCommit":
+    "O repositório ainda não tem nenhum commit. Aceite o commit inicial vazio para continuar.",
   "errors.funnel.git": "Falha do git: {message}",
   "errors.io": "Falha ao acessar o disco: {message}",
   "errors.corrupt": "O arquivo de dados está corrompido. Uma cópia foi guardada em {backupPath}.",

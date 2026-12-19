@@ -12,6 +12,8 @@ describe("describeFunnelError", () => {
     [{ kind: "branchNotFound" }, "does not exist in this"],
     [{ kind: "branchCheckedOut", path: "C:/wt/x" }, "C:/wt/x"],
     [{ kind: "pathExists", path: "C:/wt/y" }, "C:/wt/y"],
+    [{ kind: "notARepository" }, "no longer inside a git repository"],
+    [{ kind: "needsInitialCommit" }, "no commit yet"],
     [{ kind: "git", message: "boom" }, "boom"],
   ];
 

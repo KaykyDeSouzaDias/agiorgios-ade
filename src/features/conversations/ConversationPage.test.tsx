@@ -144,6 +144,20 @@ describe("ConversationPage", () => {
     await waitFor(() => expect(screen.queryByRole("region")).toBeNull());
   });
 
+  it("opens the move-to-a-session dialog from the banner", async () => {
+    const chat = conversation("c1");
+    useConversationsStore.setState({ conversations: [chat] });
+    git.conversationGitState.mockResolvedValue(repo);
+
+    render(<Live id="c1" />);
+    fireEvent.click(await screen.findByRole("button", { name: "Move to a session" }));
+
+    expect(useModalStore.getState().modal).toEqual({
+      kind: "convertConversation",
+      conversationId: "c1",
+    });
+  });
+
   it("stays quiet in a plain folder, and once the suggestion was dismissed", async () => {
     const dismissed = conversation("c1", { gitPromptDismissed: true });
     useConversationsStore.setState({ conversations: [dismissed] });

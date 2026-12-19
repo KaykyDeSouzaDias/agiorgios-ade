@@ -1,5 +1,7 @@
 # Conversations
 
+![Conversations](../assets/features/conversations.gif)
+
 Talk to Claude Code in a plain folder, with no git and no workspace.
 
 **Conversas** sits in the rail above the workspaces. Its "+" opens the folder picker and the conversation takes the folder's name. A conversation is Claude Code and a shell in that folder, and it opens as a tab beside your sessions (with a chat icon instead of a status dot).

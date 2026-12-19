@@ -165,7 +165,7 @@ Talk to Claude Code in a plain folder, with no git and no workspace. If the fold
 
 </td>
 <td width="50%">
-  <a href="docs/features/conversations.md">Read how a conversation becomes a session →</a>
+  <a href="docs/features/conversations.md"><img src="docs/assets/features/conversations.gif" alt="Conversations" width="100%" /></a>
 </td>
 </tr>
 <tr>

@@ -4,7 +4,7 @@
 
 One tab shows every running terminal of every active session, so you can watch several agents at once.
 
-The **All** tab (the first tab of the strip and the first link under the open workspace) shows one dockable panel per running terminal of every active session.
+The **All** tab (the first tab of the strip and the first link under the open workspace) shows one dockable panel per running terminal of every active session and of every open [conversation](conversations.md).
 
 - Two columns at first, then move and resize as in a session; the arrangement is remembered.
 - Each panel says its session and kind. The `⎇ branch` line under it opens that session.

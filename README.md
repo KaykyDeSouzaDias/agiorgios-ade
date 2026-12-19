@@ -157,6 +157,20 @@ Separate areas (work, personal, freelance) with their own repository presets and
 <tr>
 <td width="50%" valign="middle">
 
+### Conversations
+
+Talk to Claude Code in a plain folder, with no git and no workspace. If the folder becomes a repository, move it into a session and its changes, terminals and conversations come along.
+
+[Details →](docs/features/conversations.md)
+
+</td>
+<td width="50%">
+  <a href="docs/features/conversations.md">Read how a conversation becomes a session →</a>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="middle">
+
 ### Folder cleanup
 
 See every active worktree with its size, state and idle time, and send the stale ones to the save queue in a single step.

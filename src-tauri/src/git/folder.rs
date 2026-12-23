@@ -54,9 +54,11 @@ mod tests {
     use std::fs;
     use tempfile::TempDir;
 
+    /// Git prints the long form of a path while `TempDir` may hand out the 8.3 short one
+    /// (`RUNNER~1` on the GitHub runner), so compare the canonical forms.
     fn same(a: &str, b: &Path) -> bool {
-        let norm = |p: &str| p.replace('\\', "/").trim_end_matches('/').to_lowercase();
-        norm(a) == norm(&b.to_string_lossy())
+        let canon = |p: &Path| fs::canonicalize(p).unwrap_or_else(|_| p.to_path_buf());
+        canon(Path::new(a)) == canon(b)
     }
 
     #[test]

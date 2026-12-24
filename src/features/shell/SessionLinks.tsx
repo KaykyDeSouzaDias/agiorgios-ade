@@ -2,7 +2,7 @@ import { Lock } from "lucide-react";
 import type { Session } from "@/lib/store";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { StatusDot } from "./StatusDot";
+import { OwnerDot } from "./JobDot";
 
 interface SessionLinksProps {
   workspaceName: string;
@@ -71,7 +71,7 @@ export function SessionLinks({
               {locked ? (
                 <Lock aria-hidden="true" size={12} className="shrink-0" />
               ) : (
-                <StatusDot status={session.status} />
+                <OwnerDot id={session.id} status={session.status} />
               )}
               <span className="truncate">{session.name}</span>
             </button>

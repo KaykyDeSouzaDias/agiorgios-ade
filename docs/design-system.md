@@ -162,6 +162,14 @@ alterações: vira commit WIP"), pushed or not, and days idle. It pre-selects ro
 days or more; the footer sums "N selecionadas · X MB a liberar" and "Guardar selecionadas" hands them to the same save queue as the single dialog (terminals closed, WIP commit, folder removed, branch kept) and closes; progress is in the bell. Rows with git-ignored files
 need one checkbox accepting their loss; a row that fails stays with its message. It reads git only, nothing is fetched.
 
+**Job status** (`StatusDot`, `JobDot`): the dot of a session tells what its terminals are doing, in the tabs, the
+rail, the workspace row (while it is closed) and each terminal's card header (which also says it in words).
+Working: `warn`, pulsing. Needs you: `signal`, pulsing, with a ring. Finished and not seen: `ok` with a ring.
+Failed: `danger` with a ring. With nothing to tell it is the plain session dot (filled = active, hollow = saved);
+a conversation shows its chat icon instead. Every state also has a title and screen-reader text. A tab with a result
+not seen yet (finished or failed) also blinks as a whole (`tab-news-done`, `tab-news-failed` in `index.css`); with
+reduced motion it stays tinted.
+
 ## Naming
 
 Code keeps the domain terms from `CONTEXT-MAP.md` (Workspace, Session, Pane). Layout regions are

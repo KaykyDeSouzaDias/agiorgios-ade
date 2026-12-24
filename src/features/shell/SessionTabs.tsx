@@ -1,9 +1,11 @@
-import { LayoutGrid, MessageSquare, Plus, X } from "lucide-react";
+import { LayoutGrid, Plus, X } from "lucide-react";
+import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { SessionTabList, SessionTabTrigger, Tabs } from "@/components/ui/tabs";
 import { Tooltip } from "@/components/ui/tooltip";
 import { useConversationsStore } from "@/features/conversations/conversations.store";
 import { mosaicPanes } from "@/features/mosaic/mosaicPanes";
+import { selectOwnersState, useJobsStore } from "@/features/terminals/jobStatus.store";
 import { useTerminalsStore } from "@/features/terminals/terminals.store";
 import { useSessionsStore } from "@/features/sessions/sessions.store";
 import { useWorkspacesStore } from "@/features/workspaces/workspaces.store";
@@ -11,13 +13,37 @@ import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import type { Session } from "@/lib/store";
 import { useModalStore } from "./modal.store";
-import { StatusDot } from "./StatusDot";
+import { ConversationDot, OwnerDot } from "./JobDot";
 
 /** A tab of the strip: `status` is null for a conversation in a plain folder. */
 interface Tab {
   id: string;
   name: string;
   status: Session["status"] | null;
+}
+
+/** The box of one tab: it blinks while its terminals have a result the user has not seen. */
+function TabFrame({
+  owner,
+  className,
+  children,
+}: {
+  owner: string;
+  className: string;
+  children: ReactNode;
+}) {
+  const job = useJobsStore(selectOwnersState(owner));
+  return (
+    <div
+      className={cn(
+        className,
+        job === "done" && "tab-news-done text-ink",
+        job === "failed" && "tab-news-failed text-ink",
+      )}
+    >
+      {children}
+    </div>
+  );
 }
 
 /**
@@ -79,8 +105,9 @@ export function SessionTabs() {
           </SessionTabTrigger>
         )}
         {tabs.map((session) => (
-          <div
+          <TabFrame
             key={session.id}
+            owner={session.id}
             className={cn(
               "flex max-w-[220px] shrink-0 items-stretch border-r border-edge",
               session.id === selectedId && !mosaic
@@ -94,9 +121,9 @@ export function SessionTabs() {
               className="flex min-w-0 items-center gap-1 border-b-0 bg-transparent py-1 pl-2 pr-1 hover:bg-transparent data-[state=active]:bg-transparent"
             >
               {session.status === null ? (
-                <MessageSquare aria-hidden="true" size={12} className="shrink-0" />
+                <ConversationDot id={session.id} />
               ) : (
-                <StatusDot status={session.status} />
+                <OwnerDot id={session.id} status={session.status} />
               )}
               <span className="truncate">{session.name}</span>
             </SessionTabTrigger>
@@ -108,7 +135,7 @@ export function SessionTabs() {
             >
               <X aria-hidden="true" size={14} />
             </button>
-          </div>
+          </TabFrame>
         ))}
         <div className="flex flex-1 items-center border-b border-edge px-0.5">
           <Tooltip content={t("shell.sessions.new")}>

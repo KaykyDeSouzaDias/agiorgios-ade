@@ -9,7 +9,9 @@ import { X } from "lucide-react";
 import { createContext, useContext, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Tooltip } from "@/components/ui/tooltip";
+import { StatusDot } from "@/features/shell/StatusDot";
 import { t } from "@/lib/i18n";
+import { useJobsStore, selectPaneJob } from "./jobStatus.store";
 import { applyLayout, readLayout, syncPanes, writeLayout, type DockPane } from "./dockLayout";
 import { TerminalHost } from "./TerminalPane";
 
@@ -26,7 +28,10 @@ const THEME = { name: "agiorgios", className: "dockview-theme-agiorgios", gap: C
 function TerminalPanel({ params }: IDockviewPanelProps<{ paneId: string; subtitle?: string }>) {
   const open = useContext(OpenPane);
   return (
-    <div className="grid h-full min-h-0 grid-rows-[auto_minmax(0,1fr)]">
+    <div
+      data-pane-id={params.paneId}
+      className="grid h-full min-h-0 grid-rows-[auto_minmax(0,1fr)]"
+    >
       {open ? (
         <button
           type="button"
@@ -56,11 +61,25 @@ function CardHeader({
 }>) {
   const close = useContext(ClosePane);
   const paneId = params.paneId;
+  const job = useJobsStore(selectPaneJob(paneId ?? ""));
   return (
-    <div className="flex h-full min-w-0 flex-1 items-center justify-between gap-1 px-2">
+    <div
+      data-pane-id={paneId}
+      className="flex h-full min-w-0 flex-1 items-center justify-between gap-1 px-2"
+    >
       <span className="flex min-w-0 items-center gap-1">
-        <span aria-hidden="true" className="size-1 shrink-0 rounded-pill bg-ok" />
+        <StatusDot job={job.state} />
         <span className="truncate text-caption text-ink">{api.title}</span>
+        {job.state !== "idle" && (
+          <span aria-hidden="true" className="shrink-0 text-caption text-fog">
+            {t(`jobs.state.${job.state}`)}
+          </span>
+        )}
+        {job.background > 0 && (
+          <span className="shrink-0 text-caption text-fog">
+            {t("jobs.background", { count: job.background })}
+          </span>
+        )}
         {params.resume && (
           <span className="truncate text-mono text-fog" title={`--resume ${params.resume}`}>
             --resume {params.resume}

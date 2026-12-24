@@ -9,6 +9,7 @@ use crate::git::funnel::{
 };
 use crate::git::save::{HealthRequest, SaveError, SaveRequest, SaveResult, SessionHealth};
 use crate::git::worktrees::{self, BranchList};
+use crate::jobs::{JobFiles, PaneEnv, shell_integration};
 use crate::pty::{PtyManager, default_shell};
 use crate::store::{
     Conversation, ConversationPatch, ConvertTarget, NewConversation, NewSession, NewWorkspace,
@@ -16,7 +17,7 @@ use crate::store::{
 };
 use serde::Serialize;
 use std::path::Path;
-use tauri::{AppHandle, Emitter, State};
+use tauri::{AppHandle, Emitter, Manager, State};
 
 #[derive(Clone, Serialize)]
 struct PtyDataEvent {
@@ -31,8 +32,18 @@ pub fn pty_spawn(
     cwd: Option<String>,
     cols: u16,
     rows: u16,
+    pane: Option<String>,
 ) -> Result<String, String> {
     let mut command = default_shell();
+    if let (Some(pane), Some(files)) = (&pane, app.try_state::<JobFiles>()) {
+        shell_integration(
+            &mut command,
+            &PaneEnv {
+                pane,
+                files: &files,
+            },
+        );
+    }
     match cwd {
         Some(dir) => command.cwd(dir),
         None => {

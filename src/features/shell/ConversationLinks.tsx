@@ -1,4 +1,4 @@
-import { MessageSquare, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Tooltip } from "@/components/ui/tooltip";
@@ -7,6 +7,7 @@ import { startConversation } from "@/features/conversations/lifecycle";
 import { useSessionsStore } from "@/features/sessions/sessions.store";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { ConversationDot } from "./JobDot";
 
 /**
  * "Conversas" in the rail, outside the workspaces: plain folders where the user talks to Claude with no
@@ -67,7 +68,7 @@ export function ConversationLinks({ collapsed }: { collapsed: boolean }) {
                       selected ? "bg-surface text-ink" : "text-fog hover:bg-edge hover:text-ink",
                     )}
                   >
-                    <MessageSquare aria-hidden="true" size={12} className="shrink-0" />
+                    <ConversationDot id={conversation.id} />
                     <span className="truncate">{conversation.name}</span>
                   </button>
                 </li>

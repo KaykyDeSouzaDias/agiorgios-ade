@@ -3,6 +3,7 @@ import { Terminal } from "@xterm/xterm";
 import "@xterm/xterm/css/xterm.css";
 import { killPty, onPtyData, resizePty, spawnPty, writePty } from "@/lib/pty";
 import { terminalTheme } from "@/lib/terminalTheme";
+import { useJobsStore } from "./jobStatus.store";
 
 /** What a terminal needs to start. */
 export interface PaneSpec {
@@ -70,7 +71,7 @@ const entries = new Map<string, Entry>();
 async function start(entry: Entry, spec: PaneSpec): Promise<void> {
   const { term } = entry;
   const { cols, rows } = term;
-  const id = await spawnPty({ cwd: spec.cwd, cols, rows });
+  const id = await spawnPty({ cwd: spec.cwd, pane: spec.id, cols, rows });
   if (entry.closed) {
     await killPty(id);
     return;
@@ -87,6 +88,7 @@ async function start(entry: Entry, spec: PaneSpec): Promise<void> {
   const typed = claudeTyping();
   term.onData((data) => {
     if (typed(data)) entry.claudeAt ??= Date.now();
+    useJobsStore.getState().input(spec.id, data);
     void writePty(id, data);
   });
   term.onResize((size) => void resizePty(id, size.cols, size.rows));
@@ -94,6 +96,23 @@ async function start(entry: Entry, spec: PaneSpec): Promise<void> {
   // it: the shell would stay at the size it was born with (a broken TUI) until the next resize.
   if (term.cols !== cols || term.rows !== rows) void resizePty(id, term.cols, term.rows);
   if (spec.startup) void writePty(id, `${spec.startup}\r`);
+}
+
+/** The escape sequence of the PowerShell integration (`src-tauri/src/jobs/shell.ps1`). */
+const JOB_OSC = 6973;
+
+/** `start;<command, percent-encoded>` or `done;<exit code>`. */
+function reportCommand(paneId: string, data: string): void {
+  const [what, value = ""] = data.split(";");
+  const jobs = useJobsStore.getState();
+  if (what === "done") jobs.commandEnd(paneId, Number(value) || 0);
+  if (what !== "start") return;
+  try {
+    jobs.commandStart(paneId, decodeURIComponent(value));
+  } catch {
+    // Cut in the middle of an encoded character: the command is still running.
+    jobs.commandStart(paneId, value);
+  }
 }
 
 /** Creates the terminal and its PTY once; calling it again for the same id does nothing. */
@@ -107,6 +126,10 @@ export function openPane(spec: PaneSpec): void {
   });
   const fit = new FitAddon();
   term.loadAddon(fit);
+  term.parser.registerOscHandler(JOB_OSC, (data) => {
+    reportCommand(spec.id, data);
+    return true;
+  });
   const container = document.createElement("div");
   container.className = "h-full w-full";
   term.open(container);
@@ -159,6 +182,7 @@ export async function closePane(id: string): Promise<void> {
   if (!entry) return;
   entries.delete(id);
   entry.closed = true;
+  useJobsStore.getState().drop(id);
   entry.unlisten?.();
   entry.term.dispose();
   if (entry.ptyId) await killPty(entry.ptyId).catch(() => undefined);

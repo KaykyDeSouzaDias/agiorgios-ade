@@ -4,6 +4,8 @@ import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 export interface PtySpawnOptions {
   /** Working directory. Defaults to the user's home directory on the Rust side. */
   cwd?: string;
+  /** The terminal's pane id: with it the shell and Claude Code report their job status. */
+  pane?: string;
   cols: number;
   rows: number;
 }

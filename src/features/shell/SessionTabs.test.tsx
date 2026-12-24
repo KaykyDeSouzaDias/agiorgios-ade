@@ -1,6 +1,7 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { useSessionsStore } from "@/features/sessions/sessions.store";
+import { useJobsStore } from "@/features/terminals/jobStatus.store";
 import { useTerminalsStore } from "@/features/terminals/terminals.store";
 import { useWorkspacesStore } from "@/features/workspaces/workspaces.store";
 import type { Session } from "@/lib/store";
@@ -36,6 +37,21 @@ describe("SessionTabs", () => {
       selectedId: null,
       openTabs: [],
     });
+  });
+
+  it("blinks the whole tab of a finished or failed job, until it is seen", () => {
+    useSessionsStore.setState({ openTabs: ["a", "c"] });
+    useJobsStore.setState({ byPane: {} });
+    render(<SessionTabs />);
+    const box = (name: RegExp) => screen.getByRole("tab", { name }).parentElement;
+    act(() => {
+      useJobsStore.getState().agentEvent({ pane: "a:claude", kind: "done" });
+      useJobsStore.getState().agentEvent({ pane: "c:claude", kind: "failed" });
+    });
+    expect(box(/session a/)).toHaveClass("tab-news-done");
+    expect(box(/session c/)).toHaveClass("tab-news-failed");
+    act(() => useJobsStore.getState().see(() => true));
+    expect(box(/session a/)).not.toHaveClass("tab-news-done");
   });
 
   it("shows no tab for a session the user has not opened, even in the open workspace", () => {

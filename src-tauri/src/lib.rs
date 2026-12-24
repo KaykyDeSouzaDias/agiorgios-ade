@@ -2,6 +2,7 @@ mod claude;
 mod commands;
 mod editor;
 mod git;
+mod jobs;
 mod memory;
 mod prepare;
 mod proc;
@@ -9,16 +10,40 @@ mod pty;
 mod reveal;
 mod store;
 
-use tauri::Manager;
+pub use jobs::{HOOK_ARG, run_hook};
+
+use tauri::{Emitter, Manager};
+
+/// Hands the events the hooks leave on disk to the frontend.
+fn watch_jobs(app: tauri::AppHandle, events: std::path::PathBuf) {
+    std::thread::spawn(move || {
+        loop {
+            for event in jobs::drain(&events) {
+                let _ = app.emit("agent-event", event);
+            }
+            std::thread::sleep(std::time::Duration::from_millis(300));
+        }
+    });
+}
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(pty::PtyManager::default())
         .setup(|app| {
             app.manage(store::Store::new(app.path().app_data_dir()?));
+            let data = app.path().app_data_dir()?;
+            // Without these files the terminals still work; only the job status is missing.
+            if let Ok(files) = jobs::JobFiles::create(
+                &data.join("jobs"),
+                &std::env::current_exe().unwrap_or_default(),
+            ) {
+                watch_jobs(app.handle().clone(), files.events.clone());
+                app.manage(files);
+            }
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![

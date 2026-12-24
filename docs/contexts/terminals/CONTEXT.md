@@ -14,6 +14,11 @@ The shell Pane every Session can have, started in the worktree. The user runs gi
 **Agent conversation**:
 A Claude/Codex conversation referenced by the Session (id only). Reopened on resume.
 
+**Job status**:
+What a Pane is doing: `working`, `attention` (the agent waits for a permission or an answer), `done` or
+`failed` (a result the user has not looked at), or nothing. A Session or Conversation shows the most urgent
+of its panes, and never `done` while one is working ([ADR 0018](../../adr/0018-job-status-from-hooks.md)).
+
 ## Rules
 
 - Every Pane's cwd is the Session's worktree.

@@ -21,6 +21,7 @@ import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { useModalStore } from "./modal.store";
 import { ConversationLinks } from "./ConversationLinks";
+import { WorkspaceDot } from "./JobDot";
 import { SessionLinks } from "./SessionLinks";
 
 /**
@@ -148,15 +149,19 @@ export function WorkspaceRail({ collapsed = false }: { collapsed?: boolean }) {
                         />
                       }
                       badge={
-                        <Tag
-                          tone="mono"
-                          className={cn(
-                            "tabular-nums",
-                            current && "border-primary bg-primary text-on-primary",
-                          )}
-                        >
-                          {own.length}
-                        </Tag>
+                        <span className="flex items-center gap-1">
+                          {/* The open workspace lists its sessions below, each with its own dot. */}
+                          {!current && <WorkspaceDot sessionIds={own.map((s) => s.id)} />}
+                          <Tag
+                            tone="mono"
+                            className={cn(
+                              "tabular-nums",
+                              current && "border-primary bg-primary text-on-primary",
+                            )}
+                          >
+                            {own.length}
+                          </Tag>
+                        </span>
                       }
                     />
                   </div>

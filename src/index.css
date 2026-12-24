@@ -117,6 +117,26 @@ input[type="radio"] {
  * Minimal scrollbar for scroll containers (the work area, the session tabs): 6px, no arrows or track,
  * a rounded Steel Border thumb that brightens to Fog on hover. WebView2 (Chromium) draws it.
  */
+/*
+ * A tab with a result the user has not seen blinks as a whole. The tint is the resting style, so with
+ * reduced motion (which turns the animation off) the tab stays tinted.
+ */
+@utility tab-news-done {
+  background-color: color-mix(in srgb, var(--color-ok) 35%, transparent);
+  animation: tab-news 1.2s ease-in-out infinite;
+}
+
+@utility tab-news-failed {
+  background-color: color-mix(in srgb, var(--color-danger) 35%, transparent);
+  animation: tab-news 1.2s ease-in-out infinite;
+}
+
+@keyframes tab-news {
+  50% {
+    background-color: transparent;
+  }
+}
+
 @utility scrollbar-minimal {
   &::-webkit-scrollbar {
     width: 6px;

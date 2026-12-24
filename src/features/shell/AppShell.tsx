@@ -1,5 +1,6 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Panel } from "@/components/ui/panel";
+import { watchJobs } from "@/features/terminals/jobWatch";
 import { cn } from "@/lib/utils";
 import { SidebarContext } from "./sidebar";
 import { SaveToasts } from "./SaveToasts";
@@ -23,6 +24,8 @@ export function AppShell({ children }: AppShellProps) {
     () => ({ open: sidebarOpen, toggle: () => setSidebarOpen((open) => !open) }),
     [sidebarOpen],
   );
+
+  useEffect(() => watchJobs(), []);
 
   return (
     <SidebarContext.Provider value={sidebar}>

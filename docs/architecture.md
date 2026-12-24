@@ -32,6 +32,7 @@ docs/                   # this documentation set (see docs/CLAUDE.md)
 - The frontend **never** spawns processes or reads the disk directly. Everything goes through a
   Tauri command in `commands.rs`, which is the audited surface (see [[open-source]] on security).
 - The one exception besides the folder picker is the updater (`tauri-plugin-updater`, permissions `updater:allow-check` and `updater:allow-download-and-install`), wrapped in `src/lib/updater.ts`: it contacts only the endpoint fixed in `tauri.conf.json`, only when the user clicks, and installs only a signature-checked installer ([ADR 0016](adr/0016-opt-in-updater.md)).
+- Windows notifications (`tauri-plugin-notification`, wrapped in `src/lib/notify.ts`) tell about a job the user is not looking at ([ADR 0018](adr/0018-job-status-from-hooks.md)).
 - The native folder picker is an exception too (`tauri-plugin-dialog`, permission `dialog:allow-open` only), wrapped in `src/lib/dialog.ts`. It returns a path the user chose; it reads nothing.
 - Git is driven through the **git CLI**, not a library: behavior must match what the user sees in
   their own terminal. Every call is argument-array based (no shell string interpolation).
@@ -46,6 +47,14 @@ An active session opens two panes in its worktree: Claude Code (typed as `claude
 time; `claude --resume <uuid>` afterwards, ADR 0007, but only when `claude_conversation_exists` finds its transcript: Claude saves one after the first message, so an id never used is started again with `--session-id`) and a git shell. "Abrir no VS Code" takes the session id, not a
 path, so the frontend can only open folders the app created. While a session is active, its open terminals and their arrangement are written to the session record as they change (`src/features/sessions/autosave.ts`, debounced), so closing the app without saving the session reopens them as they were; Save still records them and removes the worktree. The status bar memory is the app process plus every
 process below it (`sysinfo`, `src-tauri/src/memory.rs`).
+
+## Job status
+
+`src-tauri/src/jobs` ([ADR 0018](adr/0018-job-status-from-hooks.md)): every terminal gets its pane id in the
+environment, a PowerShell integration that announces commands (OSC 6973, read by `registry.ts`) and a `claude`
+function that registers the app's hooks. A hook call is the executable itself (`agent-hook`), which leaves a
+small event file; a thread reads them and emits `agent-event`. The state is in `jobStatus.ts` (pure rules) and
+`jobStatus.store.ts`; `jobWatch.ts` clears what was seen and notifies.
 
 ## Persistence
 

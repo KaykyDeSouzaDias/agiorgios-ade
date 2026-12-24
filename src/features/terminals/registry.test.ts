@@ -8,6 +8,7 @@ const xterm = vi.hoisted(() => {
     onResize: (cb: (s: { cols: number; rows: number }) => void) => void;
     emitData: (d: string) => void;
     emitResize: (cols: number, rows: number) => void;
+    osc: (data: string) => boolean;
   }[] = [];
   const fits = { fit: vi.fn() };
   return { instances, fits };
@@ -20,6 +21,12 @@ vi.mock("@xterm/xterm", () => ({
     write = vi.fn();
     dispose = vi.fn();
     loadAddon = vi.fn();
+    osc: (data: string) => boolean = () => false;
+    parser = {
+      registerOscHandler: (_code: number, handler: (data: string) => boolean) => {
+        this.osc = handler;
+      },
+    };
     open = vi.fn();
     private dataCb: (d: string) => void = () => undefined;
     private resizeCb: (s: { cols: number; rows: number }) => void = () => undefined;
@@ -71,6 +78,7 @@ import {
   findConversations,
   openPane,
 } from "./registry";
+import { useJobsStore } from "./jobStatus.store";
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 const sized = (el: HTMLElement) => {
@@ -95,7 +103,7 @@ describe("terminal registry", () => {
     openPane({ id: "t1", cwd: "C:/wt", startup: "claude --resume x" });
     await flush();
 
-    expect(pty.spawnPty).toHaveBeenCalledWith({ cwd: "C:/wt", cols: 80, rows: 24 });
+    expect(pty.spawnPty).toHaveBeenCalledWith({ cwd: "C:/wt", pane: "t1", cols: 80, rows: 24 });
     expect(pty.writePty).toHaveBeenCalledWith("pty-1", "claude --resume x\r");
     const term = xterm.instances[0];
     term?.emitData("ls\r");
@@ -132,7 +140,7 @@ describe("terminal registry", () => {
     term.rows = 40;
     resolve("pty-7");
     await flush();
-    expect(pty.spawnPty).toHaveBeenCalledWith({ cwd: "C:/wt", cols: 80, rows: 24 });
+    expect(pty.spawnPty).toHaveBeenCalledWith({ cwd: "C:/wt", pane: "t7", cols: 80, rows: 24 });
     expect(pty.resizePty).toHaveBeenCalledWith("pty-7", 120, 40);
     void closePane("t7");
   });
@@ -246,5 +254,27 @@ describe("claudeTyping", () => {
     expect(type("echo claude\r")).toEqual([false]);
     expect(type("clauX\x7fde\r")).toEqual([true]);
     expect(type("clau\x7f\x7f\r")).toEqual([false]);
+  });
+});
+
+describe("job reports from the shell", () => {
+  beforeEach(() => {
+    pty.spawnPty.mockResolvedValue("pty-9");
+    pty.onPtyData.mockResolvedValue(vi.fn());
+    pty.killPty.mockResolvedValue(undefined);
+    useJobsStore.setState({ byPane: {} });
+  });
+
+  it("follows the commands PowerShell announces and forgets them with the pane", async () => {
+    openPane({ id: "s9:shell", cwd: "/w" });
+    const term = xterm.instances.at(-1); // the terminal just created
+    term?.osc("start;pnpm%20dev");
+    expect(useJobsStore.getState().byPane["s9:shell"]?.command).toMatchObject({ endless: true });
+    term?.osc("done;0");
+    expect(useJobsStore.getState().byPane["s9:shell"]?.command).toBeNull();
+    term?.osc("start;cut%2");
+    expect(useJobsStore.getState().byPane["s9:shell"]?.command).not.toBeNull();
+    await closePane("s9:shell");
+    expect(useJobsStore.getState().byPane["s9:shell"]).toBeUndefined();
   });
 });

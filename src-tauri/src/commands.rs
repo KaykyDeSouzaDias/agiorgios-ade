@@ -136,6 +136,16 @@ pub async fn git_branches(repo: String) -> Result<BranchList, FunnelError> {
     .await
 }
 
+/// Git-ignored files and folders of a repo, which New session can copy into the worktree.
+#[tauri::command]
+pub async fn repo_ignored_files(repo: String) -> Result<Vec<String>, FunnelError> {
+    blocking(
+        move || git::ignored_copy::copyable(Path::new(&repo)).map_err(FunnelError::from),
+        |message| FunnelError::Git { message },
+    )
+    .await
+}
+
 /// Whether a conversation's folder has become a git repository (read-only). It takes the
 /// conversation id, so only folders the user chose for a conversation can be asked about.
 #[tauri::command]

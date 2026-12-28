@@ -13,6 +13,8 @@ export interface NewSessionRequest {
   source?: BranchSource;
   /** Open from the local base although `git pull --ff-only` failed. */
   continueOnPullFailure?: boolean;
+  /** Git-ignored paths of the repo to copy into the new worktree. */
+  copyIgnored?: string[];
 }
 
 type PullOutcome = { kind: "ok" } | { kind: "skipped" } | { kind: "failed"; reason: string };
@@ -20,6 +22,8 @@ type PullOutcome = { kind: "ok" } | { kind: "skipped" } | { kind: "failed"; reas
 export interface NewSessionResult {
   worktree: string;
   pull: PullOutcome;
+  /** Asked-for ignored paths that are not in the worktree. */
+  notCopied: string[];
 }
 
 /** Errors of New and Resume, as serialized by the Rust side. */
@@ -102,6 +106,11 @@ export interface BranchList {
 /** Rejects with a {@link FunnelError} when the folder is not a git repo. */
 export function gitBranches(repo: string): Promise<BranchList> {
   return invoke<BranchList>("git_branches", { repo });
+}
+
+/** Git-ignored files of a repo, and folders ending in `/`. Rejects with a {@link FunnelError}. */
+export function repoIgnoredFiles(repo: string): Promise<string[]> {
+  return invoke<string[]>("repo_ignored_files", { repo });
 }
 
 /** Pull the base, then open the worktree. Rejects with a {@link FunnelError}. */

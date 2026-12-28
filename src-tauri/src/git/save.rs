@@ -316,6 +316,7 @@ mod tests {
             branch: "feature/x".into(),
             source: BranchSource::New,
             continue_on_pull_failure: false,
+            copy_ignored: Vec::new(),
         })
         .unwrap();
         (repo, root, PathBuf::from(result.worktree))

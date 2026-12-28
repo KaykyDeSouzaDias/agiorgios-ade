@@ -169,6 +169,15 @@ mod tests {
         dir
     }
 
+    /// A repo with `feature/x` open in its own folder. The second `TempDir` keeps that folder alive.
+    fn repo_with_worktree() -> (TempDir, TempDir, std::path::PathBuf) {
+        let repo = repo();
+        let wt = TempDir::new().unwrap();
+        let path = wt.path().join("one");
+        worktree_add_new(repo.path(), "main", "feature/x", &path).unwrap();
+        (repo, wt, path)
+    }
+
     #[test]
     fn creates_a_branch_in_its_own_folder_and_leaves_the_repo_on_main() {
         let repo = repo();
@@ -228,10 +237,7 @@ mod tests {
 
     #[test]
     fn refuses_to_remove_a_dirty_worktree() {
-        let repo = repo();
-        let wt = TempDir::new().unwrap();
-        let path = wt.path().join("one");
-        worktree_add_new(repo.path(), "main", "feature/x", &path).unwrap();
+        let (repo, _wt, path) = repo_with_worktree();
         fs::write(path.join("new.txt"), "wip").unwrap();
 
         assert!(!status_porcelain(&path).unwrap().is_empty());
@@ -241,10 +247,7 @@ mod tests {
 
     #[test]
     fn removing_a_clean_worktree_keeps_the_branch_and_can_be_reopened_at_the_same_path() {
-        let repo = repo();
-        let wt = TempDir::new().unwrap();
-        let path = wt.path().join("one");
-        worktree_add_new(repo.path(), "main", "feature/x", &path).unwrap();
+        let (repo, _wt, path) = repo_with_worktree();
 
         worktree_remove(repo.path(), &path).unwrap();
         assert!(!path.exists());
@@ -258,10 +261,7 @@ mod tests {
 
     #[test]
     fn a_wip_commit_makes_the_folder_removable() {
-        let repo = repo();
-        let wt = TempDir::new().unwrap();
-        let path = wt.path().join("one");
-        worktree_add_new(repo.path(), "main", "feature/x", &path).unwrap();
+        let (repo, _wt, path) = repo_with_worktree();
         fs::write(path.join("new.txt"), "wip").unwrap();
 
         run_git(&path, &["add", "-A"]).unwrap();

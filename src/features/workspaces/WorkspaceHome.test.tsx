@@ -83,12 +83,14 @@ describe("WorkspaceHome", () => {
     expect(screen.getByText("2 active · 1 saved in this workspace.")).toBeInTheDocument();
   });
 
-  it("shows a dash on the cards that have no data source yet, and 0 MB with no active worktree", () => {
+  it("shows a dash on the numbers still loading, and zeros with no session", () => {
     render(<WorkspaceHome workspace={workspace} />);
     expect(screen.getByText("Finished sessions")).toBeInTheDocument();
     expect(screen.getByText("Time in agents (7d)")).toBeInTheDocument();
     expect(screen.getByText("0 MB")).toBeInTheDocument();
-    expect(screen.getAllByText("—")).toHaveLength(2);
+    // Time in agents, waiting for you and the tokens.
+    expect(screen.getAllByText("—")).toHaveLength(3);
+    expect(screen.getByText("Saved in the last 30 days · 0 active · 0 saved")).toBeInTheDocument();
   });
 
   it("does not claim a disk size while a worktree is active", () => {

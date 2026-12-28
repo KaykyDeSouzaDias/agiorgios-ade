@@ -159,6 +159,7 @@ impl Store {
                 notes: String::new(),
                 created_at: now,
                 updated_at: now,
+                saved_at: None,
             };
             data.sessions.push(session.clone());
             Ok(session)
@@ -183,6 +184,11 @@ impl Store {
                 session.name = name;
             }
             if let Some(status) = patch.status {
+                session.saved_at = match status {
+                    SessionStatus::Active => None,
+                    // Saving a saved session again keeps the first date.
+                    SessionStatus::Saved => session.saved_at.or_else(|| Some(now_ms())),
+                };
                 session.status = status;
             }
             if let Some(conversations) = patch.conversations {
@@ -407,6 +413,28 @@ mod tests {
             rule: WorkspaceRule::Careful,
             presets: vec![],
         }
+    }
+
+    #[test]
+    fn the_save_time_is_kept_while_saved_and_cleared_on_resume() {
+        let (_dir, store) = store();
+        let ws = store.create_workspace(new_ws("Work")).unwrap();
+        let session = store
+            .create_session(new_session(&ws, r"C:\repo", "feature/x"))
+            .unwrap();
+        let set = |status| {
+            let patch = SessionPatch {
+                status: Some(status),
+                ..Default::default()
+            };
+            store.update_session(&session.id, patch).unwrap()
+        };
+
+        assert_eq!(session.saved_at, None);
+        let saved = set(SessionStatus::Saved);
+        assert!(saved.saved_at.is_some());
+        assert_eq!(set(SessionStatus::Saved).saved_at, saved.saved_at);
+        assert_eq!(set(SessionStatus::Active).saved_at, None);
     }
 
     fn new_session(ws: &Workspace, repo: &str, branch: &str) -> NewSession {

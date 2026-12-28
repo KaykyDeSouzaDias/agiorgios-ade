@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Panel } from "@/components/ui/panel";
+import { watchActivity } from "@/features/insights/watchActivity";
 import { watchJobs } from "@/features/terminals/jobWatch";
 import { cn } from "@/lib/utils";
 import { SidebarContext } from "./sidebar";
@@ -26,6 +27,7 @@ export function AppShell({ children }: AppShellProps) {
   );
 
   useEffect(() => watchJobs(), []);
+  useEffect(() => watchActivity(), []);
 
   return (
     <SidebarContext.Provider value={sidebar}>

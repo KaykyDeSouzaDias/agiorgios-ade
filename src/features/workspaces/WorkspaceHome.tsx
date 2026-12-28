@@ -1,7 +1,12 @@
-import { CircleCheck, Clock, HardDrive, Pencil, Plus } from "lucide-react";
+import { CircleCheck, Clock, HardDrive, Hourglass, Pencil, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Panel } from "@/components/ui/panel";
 import { Tag } from "@/components/ui/tag";
+import { formatSize } from "@/features/cleanup/cleanupRows";
+import { formatDuration } from "@/features/insights/duration";
+import { finishedRecently } from "@/features/insights/period";
+import { TokenUsagePanel } from "@/features/insights/TokenUsagePanel";
+import { useWorkspaceInsights, type DiskUse } from "@/features/insights/useWorkspaceInsights";
 import { PageHeader } from "@/features/shell/PageHeader";
 import { useModalStore } from "@/features/shell/modal.store";
 import { sessionsOfWorkspace, useSessionsStore } from "@/features/sessions/sessions.store";
@@ -13,6 +18,43 @@ import { WorkspaceRepos } from "./WorkspaceRepos";
 
 const NO_DATA = "—";
 
+/** With no active session there is no folder, so nothing needs to be measured. */
+function diskValue(active: number, disk: DiskUse | undefined): string {
+  if (active === 0 || disk?.bytes === 0) return "0 MB";
+  return disk ? formatSize(disk.bytes) : NO_DATA;
+}
+
+function DiskCard({ workspace, active, disk }: DiskCardProps) {
+  const openModal = useModalStore((s) => s.open);
+  const reclaimable = disk?.reclaimable ?? 0;
+  return (
+    <InsightCard
+      icon={HardDrive}
+      iconClass="text-warn"
+      label={t("workspaces.home.disk.label")}
+      value={diskValue(active, disk)}
+      text={
+        reclaimable > 0
+          ? t("workspaces.home.disk.reclaimable", { size: formatSize(reclaimable) })
+          : t("workspaces.home.disk.text", { count: workspace.presets.length })
+      }
+      action={
+        reclaimable > 0 && (
+          <Button variant="ghost" onClick={() => openModal({ kind: "cleanup" })}>
+            {t("workspaces.home.disk.review")}
+          </Button>
+        )
+      }
+    />
+  );
+}
+
+interface DiskCardProps {
+  workspace: Workspace;
+  active: number;
+  disk: DiskUse | undefined;
+}
+
 /**
  * The workspace's own page: what it is, a few numbers and its repositories. It holds no terminals;
  * those live only inside a session. Cards without a data source yet show "—" (see the real-data issue).
@@ -23,6 +65,7 @@ export function WorkspaceHome({ workspace }: { workspace: Workspace }) {
   const own = sessionsOfWorkspace(all, workspace.id);
   const active = own.filter((s) => s.status === "active").length;
   const saved = own.length - active;
+  const { activity, disk, time } = useWorkspaceInsights(workspace.id, own);
 
   return (
     <div className="flex flex-col">
@@ -62,28 +105,33 @@ export function WorkspaceHome({ workspace }: { workspace: Workspace }) {
         }
       />
       <div className="flex flex-col gap-3 p-3">
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-4 gap-2">
           <InsightCard
             icon={CircleCheck}
             iconClass="text-ok"
             label={t("workspaces.home.done.label")}
-            value={NO_DATA}
+            value={String(finishedRecently(own))}
             text={t("workspaces.home.done.text", { active, saved })}
           />
           <InsightCard
             icon={Clock}
             iconClass="text-primary"
             label={t("workspaces.home.time.label")}
-            value={NO_DATA}
-            text={t("workspaces.home.time.text")}
+            value={time ? formatDuration(time.agentMs) : NO_DATA}
+            text={t("workspaces.home.time.text", {
+              time: formatDuration(time?.perSessionMs ?? 0),
+            })}
           />
           <InsightCard
-            icon={HardDrive}
-            iconClass="text-warn"
-            label={t("workspaces.home.disk.label")}
-            value={active === 0 ? "0 MB" : NO_DATA}
-            text={t("workspaces.home.disk.text", { count: workspace.presets.length })}
+            icon={Hourglass}
+            iconClass="text-signal"
+            label={t("workspaces.home.waiting.label")}
+            value={time ? formatDuration(time.waitingMs) : NO_DATA}
+            text={t("workspaces.home.waiting.text", {
+              time: formatDuration(time?.answerMs ?? 0),
+            })}
           />
+          <DiskCard workspace={workspace} active={active} disk={disk} />
         </div>
 
         <div className="grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-2">
@@ -102,14 +150,16 @@ export function WorkspaceHome({ workspace }: { workspace: Workspace }) {
                 </li>
               </ul>
             </div>
-            <ActivityChart />
+            <ActivityChart days={time?.days} />
             <div className="flex items-center justify-between gap-1 border-t border-edge pt-1 text-mono text-fog">
-              <span>{t("workspaces.chart.peak", { value: NO_DATA })}</span>
-              <span>{t("workspaces.chart.commits", { value: NO_DATA })}</span>
+              <span>{t("workspaces.chart.peak", { value: time?.peak ?? NO_DATA })}</span>
+              <span>{t("workspaces.chart.commits", { value: activity?.commits ?? NO_DATA })}</span>
             </div>
           </Panel>
           <WorkspaceRepos workspace={workspace} />
         </div>
+
+        <TokenUsagePanel sessions={own} usage={activity?.usage} />
       </div>
     </div>
   );

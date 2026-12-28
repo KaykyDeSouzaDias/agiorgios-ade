@@ -5,14 +5,14 @@
 use std::path::{Path, PathBuf};
 
 /// A conversation id is a UUID. Anything else could point outside the projects folder.
-fn is_uuid(id: &str) -> bool {
+pub(crate) fn is_uuid(id: &str) -> bool {
     id.len() == 36
         && id.chars().all(|c| c == '-' || c.is_ascii_hexdigit())
         && id.matches('-').count() == 4
 }
 
 /// Claude Code's config folder: `CLAUDE_CONFIG_DIR`, or `.claude` in the user's home.
-fn config_dir() -> Option<PathBuf> {
+pub(crate) fn config_dir() -> Option<PathBuf> {
     if let Some(dir) = std::env::var_os("CLAUDE_CONFIG_DIR") {
         return Some(PathBuf::from(dir));
     }
@@ -32,7 +32,7 @@ fn transcript_exists(projects: &Path, id: &str) -> bool {
 }
 
 /// Claude Code names a project's folder after its path, every non-alphanumeric character a `-`.
-fn project_folder(cwd: &str) -> String {
+pub(crate) fn project_folder(cwd: &str) -> String {
     cwd.chars()
         .map(|c| if c.is_ascii_alphanumeric() { c } else { '-' })
         .collect()

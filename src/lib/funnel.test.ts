@@ -4,6 +4,7 @@ import {
   isFunnelError,
   isSaveError,
   newSession,
+  repoIgnoredFiles,
   resumeSession,
   sessionIgnoredFiles,
   saveSession,
@@ -26,6 +27,12 @@ describe("funnel wrappers", () => {
 
     expect(invoke).toHaveBeenCalledWith("new_session", { request });
     expect(result.pull).toEqual({ kind: "ok" });
+  });
+
+  it("repoIgnoredFiles asks about the repo folder", async () => {
+    invoke.mockResolvedValue([".env"]);
+    await expect(repoIgnoredFiles("C:/api")).resolves.toEqual([".env"]);
+    expect(invoke).toHaveBeenCalledWith("repo_ignored_files", { repo: "C:/api" });
   });
 
   it("surfaces the typed error the Rust side rejects with", async () => {

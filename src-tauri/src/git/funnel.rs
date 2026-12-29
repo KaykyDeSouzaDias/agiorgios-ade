@@ -2,6 +2,7 @@
 //! The app never merges and never pushes: the only thing it ever does to a base branch is a
 //! fast-forward-only pull, and a failure of that is shown to the user, not hidden.
 
+use super::ignored_copy::copy_ignored;
 use super::worktrees::{check_branch_name, checked_out_at, local_branch_exists, remotes};
 use super::{GitError, run_git, run_git_network, worktree_add_existing, worktree_add_new};
 // Resume runs the user's preparation command, so this module depends on `prepare` on purpose.
@@ -46,6 +47,9 @@ pub struct NewSessionRequest {
     /// Open from the local base even though `git pull --ff-only` failed.
     #[serde(default)]
     pub continue_on_pull_failure: bool,
+    /// Git-ignored paths of the repo to copy into the new worktree (ADR 0019).
+    #[serde(default)]
+    pub copy_ignored: Vec<String>,
 }
 
 /// Result of `git pull --ff-only` on the base, for the UI to show.
@@ -65,6 +69,8 @@ pub enum PullOutcome {
 pub struct NewSessionResult {
     pub worktree: String,
     pub pull: PullOutcome,
+    /// Ignored paths the user asked for that are not in the worktree; the session still opens.
+    pub not_copied: Vec<String>,
 }
 
 #[derive(Debug, Serialize, PartialEq)]
@@ -230,6 +236,7 @@ pub fn new_session(req: &NewSessionRequest) -> Result<NewSessionResult, FunnelEr
         BranchSource::Remote { remote } => add_tracking(repo, remote, &req.branch, &path)?,
     }
     Ok(NewSessionResult {
+        not_copied: copy_ignored(repo, &path, &req.copy_ignored),
         worktree: path.to_string_lossy().into_owned(),
         pull,
     })
@@ -321,6 +328,7 @@ mod tests {
             branch: branch.into(),
             source: BranchSource::New,
             continue_on_pull_failure: false,
+            copy_ignored: Vec::new(),
         }
     }
 
@@ -350,6 +358,20 @@ mod tests {
             "feature/rate-limit"
         );
         assert_eq!(git(repo.path(), &["branch", "--show-current"]), "main");
+    }
+
+    #[test]
+    fn copies_the_chosen_ignored_files_into_the_new_worktree() {
+        let repo = repo();
+        fs::write(repo.path().join(".env"), "SECRET=1").unwrap();
+        let root = TempDir::new().unwrap();
+        let mut req = request(repo.path(), root.path(), "feature/x");
+        req.copy_ignored = vec![".env".into()];
+
+        let result = new_session(&req).unwrap();
+
+        assert!(result.not_copied.is_empty());
+        assert!(Path::new(&result.worktree).join(".env").exists());
     }
 
     #[test]

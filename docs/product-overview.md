@@ -17,6 +17,7 @@ copied** from either (see [ADR 0005](adr/0005-clean-room-no-agpl-code.md)).
 2. **New session**: the user picks the repo folder (or a saved preset), types the base branch and a
    new branch name. The app runs `git pull --ff-only` on the base, then
    `git worktree add -b <branch> <path> <base>` (or `git worktree add <path> <branch>` for an existing branch).
+   The git-ignored files the user marked (`.env`, ...) are copied from the repo ([ADR 0019](adr/0019-copy-ignored-files-into-new-worktrees.md)).
 3. The user works in that worktree (terminals, agents, the read-only diff panel) and pushes manually.
 4. **Save session**: the app makes a WIP commit if there are uncommitted changes, closes the terminals
    and removes the worktree. The session stays in the list.

@@ -5,6 +5,7 @@ pub mod convert;
 pub mod diff;
 pub mod folder;
 pub mod funnel;
+pub mod ignored_copy;
 pub mod save;
 #[cfg(test)]
 mod testutil;

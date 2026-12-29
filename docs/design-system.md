@@ -106,9 +106,11 @@ underneath (filled dot = active, hollow = saved; "Nenhuma sessão ainda." when t
 to a session, or click the workspace to go back to its page. Only the open workspace is expanded. Right-clicking a workspace opens a menu (Radix dropdown menu, `components/ui/dropdown-menu.tsx`) at the pointer with "Editar", and the workspace page has an "Editar workspace" button.
 
 **Workspace page** (`WorkspaceHome`, in `src/features/workspaces`): no terminals, those live only inside a session.
-Page header (name, rule pill, open-session pill, "Nova sessão"), three insight cards, the activity chart and the repo
-presets with a "Configurar" button. Cards without a data source yet show "—" and the chart draws only its axes;
-real data is tracked in issue #9.
+Page header (name, rule pill, open-session pill, "Nova sessão"), four insight cards, the activity chart, the repo
+presets with a "Configurar" button and the Claude Code token table (`src/features/insights`, [ADR 0020](adr/0020-local-usage-insights.md)):
+sessions saved in the last 30 days, the size of the active worktrees (with "Revisar pastas" when the cleanup has
+something to free), time in agents and time waiting for the user (7 days), the chart of sessions per day, the parallel
+peak, the week's local commits and tokens per session and model. A number still loading or unreadable shows "—".
 
 **New session** (`NewSessionModal`, in `src/features/sessions`): a standard modal opened from the rail, the workspace
 page or a repo card ("Abrir sessão →" preselects that repo). Repository (workspace presets, or "Outra pasta…" with an

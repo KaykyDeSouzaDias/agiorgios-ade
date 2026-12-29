@@ -9,6 +9,8 @@ use crate::git::funnel::{
 };
 use crate::git::save::{HealthRequest, SaveError, SaveRequest, SaveResult, SessionHealth};
 use crate::git::worktrees::{self, BranchList};
+use crate::insights::activity::{self, ActivityEvent, ActivityLog, Phase};
+use crate::insights::{self, WorkspaceInsights};
 use crate::jobs::{JobFiles, PaneEnv, shell_integration};
 use crate::pty::{PtyManager, default_shell};
 use crate::store::{
@@ -368,6 +370,38 @@ pub fn store_preview_worktree(
     store
         .preview_worktree_path(&workspace_id, &repo, &branch)
         .map(|p| p.display().to_string())
+}
+
+/// Commits and Claude token usage of a workspace's sessions since `since_ms` (ADR 0020). It takes
+/// ids, never paths: only the app's own sessions and their transcripts are read.
+#[tauri::command]
+pub async fn workspace_insights(
+    store: State<'_, Store>,
+    workspace_id: String,
+    since_ms: f64,
+) -> Result<WorkspaceInsights, StoreError> {
+    let sources = insights::sources(&store, &workspace_id)?;
+    // A negative or fractional time just means "from the start".
+    let since = since_ms.max(0.0) as i64;
+    tauri::async_runtime::spawn_blocking(move || insights::collect(&sources, since))
+        .await
+        .map_err(StoreError::io)
+}
+
+/// Notes that a terminal started or stopped working or waiting (ADR 0020).
+#[tauri::command]
+pub fn activity_record(
+    log: State<'_, ActivityLog>,
+    pane: String,
+    phase: Phase,
+) -> Result<(), String> {
+    log.append(activity::now_ms(), &pane, phase)
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn activity_events(log: State<'_, ActivityLog>) -> Vec<ActivityEvent> {
+    log.read()
 }
 
 /// Resident memory of the app and the processes it started, in bytes (for the status bar).

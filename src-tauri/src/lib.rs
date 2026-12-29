@@ -2,6 +2,7 @@ mod claude;
 mod commands;
 mod editor;
 mod git;
+mod insights;
 mod jobs;
 mod memory;
 mod prepare;
@@ -12,6 +13,7 @@ mod store;
 
 pub use jobs::{HOOK_ARG, run_hook};
 
+use insights::activity::{self, ActivityLog, Phase};
 use tauri::{Emitter, Manager};
 
 /// Hands the events the hooks leave on disk to the frontend.
@@ -26,6 +28,15 @@ fn watch_jobs(app: tauri::AppHandle, events: std::path::PathBuf) {
     });
 }
 
+/// The activity record of this run. Failing to write it only loses numbers, so it is not fatal.
+fn open_activity_log(data: &std::path::Path) -> ActivityLog {
+    let log = ActivityLog::new(data.join("activity.jsonl"));
+    let now = activity::now_ms();
+    let _ = log.prune(now);
+    let _ = log.append(now, "", Phase::Start);
+    log
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -36,6 +47,7 @@ pub fn run() {
         .setup(|app| {
             app.manage(store::Store::new(app.path().app_data_dir()?));
             let data = app.path().app_data_dir()?;
+            app.manage(open_activity_log(&data));
             // Without these files the terminals still work; only the job status is missing.
             if let Ok(files) = jobs::JobFiles::create(
                 &data.join("jobs"),
@@ -82,7 +94,16 @@ pub fn run() {
             commands::claude_conversations_since,
             commands::open_in_vscode,
             commands::reveal_session_folder,
+            commands::workspace_insights,
+            commands::activity_record,
+            commands::activity_events,
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running the Agiorgios application");
+        .build(tauri::generate_context!())
+        .expect("error while running the Agiorgios application")
+        .run(|app, event| {
+            if matches!(event, tauri::RunEvent::Exit) {
+                let log = app.state::<ActivityLog>();
+                let _ = log.append(activity::now_ms(), "", Phase::Stop);
+            }
+        });
 }

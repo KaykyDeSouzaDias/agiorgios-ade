@@ -52,6 +52,8 @@ export interface Session {
   notes: string;
   createdAt: number;
   updatedAt: number;
+  /** When it was last saved; absent while active, and in sessions saved before it was recorded. */
+  savedAt?: number;
 }
 
 /** Work in a plain folder outside any workspace, without git (mirrors `Conversation` in Rust, ADR 0017). */

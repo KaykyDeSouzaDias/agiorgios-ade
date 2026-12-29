@@ -55,6 +55,7 @@ impl Store {
                 notes: conversation.notes,
                 created_at: now,
                 updated_at: now,
+                saved_at: None,
             };
             data.sessions.push(session.clone());
             Ok(session)

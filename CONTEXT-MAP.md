@@ -8,6 +8,7 @@
 - [Terminals](./docs/contexts/terminals/CONTEXT.md) — real PTY terminals (shell, Claude, Codex) inside a session
 - [Conversations](./docs/contexts/conversations/CONTEXT.md) — work in a plain folder outside workspaces and without git, with a path to a Session when the folder becomes a repo
 - [Diff Panel](./docs/contexts/diff-panel/CONTEXT.md) — read-only view of uncommitted changes beside the terminals
+- [Insights](./docs/contexts/insights/CONTEXT.md) — local numbers about a workspace's sessions: finished, commits, tokens, disk
 
 ## Relationships
 

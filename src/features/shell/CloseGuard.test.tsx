@@ -16,12 +16,14 @@ vi.mock("@/lib/appWindow", () => ({
   },
 }));
 
-import { useSaveQueueStore, type SaveJob } from "@/features/sessions/saveQueue.store";
+import { useQueueStore, type QueueJob } from "@/features/sessions/queue.store";
 import { CloseGuard } from "./CloseGuard";
 import { ModalHost } from "./ModalHost";
 import { useModalStore } from "./modal.store";
 
-const job = (status: SaveJob["status"]): SaveJob => ({
+const job = (status: QueueJob["status"]): QueueJob => ({
+  kind: "save",
+  id: "a",
   session: { id: "a", name: "A" } as Session,
   worktree: "C:/wt/a",
   acceptIgnoredLoss: false,
@@ -41,7 +43,7 @@ describe("CloseGuard", () => {
     win.handler = null;
     win.destroyWindow.mockReset();
     useModalStore.setState({ modal: null });
-    useSaveQueueStore.setState({ jobs: [] });
+    useQueueStore.setState({ jobs: [] });
   });
 
   it("lets the window close when nothing is queued", () => {
@@ -51,14 +53,14 @@ describe("CloseGuard", () => {
   });
 
   it("holds the close and asks first while a save is waiting or running", () => {
-    useSaveQueueStore.setState({ jobs: [job("saving")] });
+    useQueueStore.setState({ jobs: [job("running")] });
     render(<CloseGuard />);
     expect(request()).toHaveBeenCalled();
     expect(useModalStore.getState().modal).toEqual({ kind: "quit" });
   });
 
   it("lets it close once the saves ended", () => {
-    useSaveQueueStore.setState({ jobs: [job("done"), job("failed")] });
+    useQueueStore.setState({ jobs: [job("done"), job("failed")] });
     render(<CloseGuard />);
     expect(request()).not.toHaveBeenCalled();
   });
@@ -71,10 +73,10 @@ describe("CloseGuard", () => {
   });
 
   it("the dialog says how many saves are running and quits only on confirm", () => {
-    useSaveQueueStore.setState({ jobs: [job("saving")] });
+    useQueueStore.setState({ jobs: [job("running")] });
     useModalStore.setState({ modal: { kind: "quit" } });
     render(<ModalHost />);
-    expect(screen.getByRole("alertdialog")).toHaveTextContent("1 session save(s)");
+    expect(screen.getByRole("alertdialog")).toHaveTextContent("1 session job(s)");
     fireEvent.click(screen.getByRole("button", { name: "Keep waiting" }));
     expect(win.destroyWindow).not.toHaveBeenCalled();
     expect(useModalStore.getState().modal).toBeNull();

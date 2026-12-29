@@ -5,7 +5,7 @@ import { Panel } from "@/components/ui/panel";
 import { selectActiveWorkspace, useWorkspacesStore } from "@/features/workspaces/workspaces.store";
 import { closeWindow, minimizeWindow, toggleMaximizeWindow } from "@/lib/appWindow";
 import { t } from "@/lib/i18n";
-import { SaveQueueBell } from "./SaveQueueBell";
+import { QueueBell } from "./QueueBell";
 
 /** Custom title bar (the native one is off): brand on the left, window controls on the right. Drags the window. */
 export function TitleBar() {
@@ -28,7 +28,7 @@ export function TitleBar() {
         )}
       </div>
       <div className="flex items-center gap-1">
-        <SaveQueueBell />
+        <QueueBell />
         <div role="group" aria-label={t("shell.titlebar.controls")} className="flex items-center">
           <Tooltip content={t("shell.titlebar.minimize")}>
             <Button

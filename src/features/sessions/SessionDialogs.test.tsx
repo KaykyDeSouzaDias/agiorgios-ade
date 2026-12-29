@@ -19,7 +19,7 @@ vi.mock("@/lib/funnel", async () => ({
   ...(await vi.importActual<Record<string, unknown>>("@/lib/funnel")),
   sessionIgnoredFiles: api.sessionIgnoredFiles,
 }));
-vi.mock("./saveQueue", () => ({ queueSave: api.queueSave }));
+vi.mock("./queue", () => ({ queueSave: api.queueSave }));
 vi.mock("./lifecycle", () => ({
   resumeSessionFlow: api.resumeSessionFlow,
   deleteSessionFlow: api.deleteSessionFlow,

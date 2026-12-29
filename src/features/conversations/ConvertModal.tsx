@@ -5,6 +5,7 @@ import { Modal } from "@/components/ui/modal";
 import { Select } from "@/components/ui/select";
 import { SwitchRow } from "@/components/ui/switch";
 import { useWorktreePreview } from "@/features/sessions/newSessionHooks";
+import { pendingCreations, useQueueStore } from "@/features/sessions/queue.store";
 import { branchProblem } from "@/features/sessions/newSessionRules";
 import { useSessionsStore } from "@/features/sessions/sessions.store";
 import { useWorkspacesStore } from "@/features/workspaces/workspaces.store";
@@ -56,6 +57,7 @@ export function ConvertModal({
   const workspaces = useWorkspacesStore((s) => s.workspaces);
   const activeId = useWorkspacesStore((s) => s.activeId);
   const sessions = useSessionsStore((s) => s.sessions);
+  const jobs = useQueueStore((s) => s.jobs);
   const { preview, error: previewError } = useConvertPreview(conversation.id);
   const [workspaceId, setWorkspaceId] = useState(activeId ?? workspaces[0]?.id ?? "");
   const [chosenBase, setBase] = useState("");
@@ -71,7 +73,8 @@ export function ConvertModal({
   const branches = preview?.branches ?? [];
   const base = branches.includes(chosenBase) ? chosenBase : (preview?.current ?? "");
   const unborn = preview !== null && !preview.hasCommits;
-  const problem = branchProblem({ repo, branch, mode: "new", branches, sessions });
+  const creating = pendingCreations(jobs).map((j) => j.request);
+  const problem = branchProblem({ repo, branch, mode: "new", branches, sessions, creating });
   const worktree = useWorktreePreview(workspaceId, repo, branch);
   const ready = preview !== null && workspace !== undefined && base !== "" && branch !== "";
   const canSubmit = ready && !busy && problem === null && (!unborn || consent);

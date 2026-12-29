@@ -19,7 +19,13 @@ const session = (repo: string, branch: string): Session => ({
   updatedAt: 1,
 });
 
-const draft = { repo: "C:\\code\\api", branch: "feat/x", mode: "new" as const, branches: [] };
+const draft = {
+  repo: "C:\\code\\api",
+  branch: "feat/x",
+  mode: "new" as const,
+  branches: [],
+  creating: [],
+};
 
 describe("branchProblem", () => {
   it("accepts a free branch name and an empty one", () => {
@@ -31,6 +37,11 @@ describe("branchProblem", () => {
     const sessions = [session("c:/code/api/", "feat/x")];
     expect(branchProblem({ ...draft, sessions })).toBe("sessions.new.taken");
     expect(branchProblem({ ...draft, mode: "existing", sessions })).toBe("sessions.new.taken");
+  });
+
+  it("refuses a branch whose session is still in the queue", () => {
+    const creating = [{ repo: "c:/code/api/", branch: "feat/x" }];
+    expect(branchProblem({ ...draft, creating, sessions: [] })).toBe("sessions.new.queued");
   });
 
   it("lets the same branch name live in another repo", () => {

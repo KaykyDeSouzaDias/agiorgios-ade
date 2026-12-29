@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
-import { useSaveQueueStore } from "@/features/sessions/saveQueue.store";
+import { useQueueStore } from "@/features/sessions/queue.store";
 import { useSessionsStore } from "@/features/sessions/sessions.store";
 import { useTerminalsStore } from "@/features/terminals/terminals.store";
 import { useWorkspacesStore } from "@/features/workspaces/workspaces.store";
@@ -159,13 +159,15 @@ describe("WorkspaceRail sessions", () => {
 
   it("locks a session that is being saved so it cannot be opened", () => {
     const [active] = useSessionsStore.getState().sessions.filter((x) => x.id === "s1");
-    useSaveQueueStore.setState({
+    useQueueStore.setState({
       jobs: [
         {
+          kind: "save",
+          id: "s1",
           session: active as Session,
           worktree: "C:/wt/s1",
           acceptIgnoredLoss: false,
-          status: "saving",
+          status: "running",
           seen: false,
           toast: false,
         },
@@ -177,6 +179,33 @@ describe("WorkspaceRail sessions", () => {
     expect(link).toHaveAttribute("title", "Being saved: locked until it finishes");
     fireEvent.click(link);
     expect(useSessionsStore.getState().selectedId).toBeNull();
-    useSaveQueueStore.setState({ jobs: [] });
+    useQueueStore.setState({ jobs: [] });
+  });
+
+  it("lists a session that is still being created", () => {
+    useQueueStore.setState({
+      jobs: [
+        {
+          kind: "create",
+          id: "c",
+          request: {
+            workspaceId: "w1",
+            repo: "C:/repos/api",
+            base: "main",
+            branch: "feat/queued",
+            mode: "new",
+            name: "",
+            savePreset: false,
+            continueOnPullFailure: false,
+          },
+          status: "queued",
+          seen: false,
+          toast: false,
+        },
+      ],
+    });
+    render(<WorkspaceRail />);
+    expect(screen.getByTitle("Creating…")).toHaveTextContent("feat/queued");
+    useQueueStore.setState({ jobs: [] });
   });
 });

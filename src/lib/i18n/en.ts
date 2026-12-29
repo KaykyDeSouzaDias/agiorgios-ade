@@ -1,9 +1,9 @@
 /** English dictionary: the source of truth for user-facing strings and the typed keys. See `t()`. */
 export const en = {
   "app.name": "Agiorgios",
-  "shell.quit.title": "Quit with saves running?",
+  "shell.quit.title": "Quit with the queue running?",
   "shell.quit.body":
-    "{count} session save(s) are still in the queue. Quitting now interrupts them: the folders may be left half-removed and the sessions stay active.",
+    "{count} session job(s) are still in the queue. Quitting now interrupts them: folders may be left half-created or half-removed.",
   "shell.quit.wait": "Keep waiting",
   "shell.quit.submit": "Quit anyway",
   "conversations.rail.title": "Conversations",
@@ -155,10 +155,11 @@ export const en = {
   "sessions.new.branchesFailed":
     "Could not read the branches of this folder. Is it a git repository?",
   "sessions.new.submit": "Create session",
-  "sessions.new.submitting": "Creating…",
-  "sessions.new.progress": "Updating the base and creating the worktree…",
+  "sessions.new.background":
+    "It runs in the background: follow it in the bell while you keep working.",
   "sessions.new.useLocalBase": "Open with the local base",
   "sessions.new.taken": "A session for this branch already exists in this repository.",
+  "sessions.new.queued": "A session for this branch is already being created.",
   "sessions.new.exists": "That branch already exists. Use “Existing branch”.",
   "sessions.new.storeFailed":
     "The worktree was created at {path}, but the session was not registered: {message}",
@@ -241,16 +242,22 @@ export const en = {
   "sessions.save.saving": "Saving…",
   "sessions.save.background":
     "It runs in the background: the session closes and stays locked in the rail until it is saved.",
-  "sessions.queue.bell": "Save queue",
-  "sessions.queue.title": "Save queue",
+  "sessions.queue.bell": "Session queue",
+  "sessions.queue.title": "Session queue",
   "sessions.queue.empty": "Nothing in the queue.",
   "sessions.queue.queued": "Waiting…",
+  "sessions.queue.creating": "Creating…",
   "sessions.queue.done": "Saved",
-  "sessions.queue.failed": "Could not save",
+  "sessions.queue.created": "Created",
+  "sessions.queue.failed": "Could not finish",
   "sessions.queue.clear": "Clear finished",
+  "sessions.queue.open": "Open session",
   "sessions.queue.locked": "Being saved: locked until it finishes",
+  "sessions.queue.review": "Review and retry",
   "sessions.queue.toastDone": "“{name}” was saved.",
+  "sessions.queue.toastCreated": "“{name}” was created.",
   "sessions.queue.toastFailed": "Could not save “{name}”.",
+  "sessions.queue.toastCreateFailed": "Could not create “{name}”.",
   "sessions.queue.dismiss": "Dismiss notification",
   "sessions.saved.title": "Session saved",
   "sessions.saved.body":

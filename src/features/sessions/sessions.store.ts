@@ -23,6 +23,8 @@ interface SessionsState {
   closeTab: (id: string) => void;
   /** A session that was just created: it joins the list and opens. */
   add: (session: Session) => void;
+  /** A session created in the background: it joins the list without opening. */
+  insert: (session: Session) => void;
   /** The backend returned a newer copy of a session. */
   replace: (session: Session) => void;
   /** The session was deleted: it leaves the list and, if open, the screen. */
@@ -80,6 +82,8 @@ export const useSessionsStore = create<SessionsState>((set) => ({
       // The mosaic only exists while some session tab is open.
       mosaic: s.mosaic && s.openTabs.some((x) => x !== id),
     })),
+
+  insert: (session) => set((s) => ({ sessions: [...s.sessions, session] })),
 
   replace: (session) =>
     set((s) => ({ sessions: s.sessions.map((x) => (x.id === session.id ? session : x)) })),

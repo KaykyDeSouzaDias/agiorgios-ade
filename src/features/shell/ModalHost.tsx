@@ -47,7 +47,12 @@ export function ModalHost() {
   }
   if (modal?.kind === "newSession" && sessionWorkspace) {
     return (
-      <NewSessionModal workspace={sessionWorkspace} initialRepo={modal.repo} onClose={close} />
+      <NewSessionModal
+        workspace={sessionWorkspace}
+        initialRepo={modal.repo}
+        draft={modal.draft}
+        onClose={close}
+      />
     );
   }
   if (modal?.kind === "quit") return <QuitModal onClose={close} />;

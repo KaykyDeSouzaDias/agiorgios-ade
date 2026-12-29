@@ -5,8 +5,7 @@ import type { Session, Workspace } from "@/lib/store";
 const api = vi.hoisted(() => ({
   gitBranches: vi.fn(),
   previewWorktree: vi.fn(),
-  openSession: vi.fn(),
-  updateWorkspace: vi.fn(),
+  queueCreate: vi.fn(),
   pickFolder: vi.fn(),
 }));
 vi.mock("@/lib/funnel", async () => ({
@@ -16,13 +15,13 @@ vi.mock("@/lib/funnel", async () => ({
 vi.mock("@/lib/store", async () => ({
   ...(await vi.importActual<Record<string, unknown>>("@/lib/store")),
   previewWorktree: api.previewWorktree,
-  updateWorkspace: api.updateWorkspace,
 }));
 vi.mock("@/lib/dialog", () => ({ pickFolder: api.pickFolder }));
-vi.mock("./openSession", () => ({ openSession: api.openSession }));
+vi.mock("./queue", () => ({ queueCreate: api.queueCreate }));
 
 import { useWorkspacesStore } from "@/features/workspaces/workspaces.store";
 import { NewSessionModal } from "./NewSessionModal";
+import { useQueueStore, type CreateRequest } from "./queue.store";
 import { useSessionsStore } from "./sessions.store";
 
 const API = "C:\\repos\\api";
@@ -64,7 +63,7 @@ describe("NewSessionModal", () => {
     Object.values(api).forEach((m) => m.mockReset());
     api.gitBranches.mockResolvedValue({ current: "main", branches: ["develop", "main"] });
     api.previewWorktree.mockResolvedValue("C:\\data\\wt\\trabalho\\api-feat-x");
-    api.openSession.mockResolvedValue({ ok: true, session: created });
+    useQueueStore.setState({ jobs: [] });
     useSessionsStore.setState({ sessions: [], selectedId: null });
     useWorkspacesStore.setState({ workspaces: [workspace], activeId: "w1", error: null });
   });
@@ -85,7 +84,18 @@ describe("NewSessionModal", () => {
     expect(api.previewWorktree).toHaveBeenCalledWith("w1", API, "feat/x");
   });
 
-  it("opens the session, selects it and closes", async () => {
+  const request: CreateRequest = {
+    workspaceId: "w1",
+    repo: API,
+    base: "main",
+    branch: "feat/x",
+    mode: "new",
+    name: "Rate limit",
+    savePreset: false,
+    continueOnPullFailure: false,
+  };
+
+  it("queues the session and closes at once", async () => {
     const onClose = setUp();
     await ready();
     fireEvent.change(screen.getByLabelText("Branch name"), { target: { value: "feat/x" } });
@@ -94,18 +104,32 @@ describe("NewSessionModal", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Create session" }));
 
-    await waitFor(() => expect(onClose).toHaveBeenCalled());
-    expect(api.openSession).toHaveBeenCalledWith({
-      workspace,
-      repo: API,
-      base: "main",
-      branch: "feat/x",
-      mode: "new",
-      name: "Rate limit",
-      continueOnPullFailure: false,
+    expect(api.queueCreate).toHaveBeenCalledWith(request);
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it("refuses a branch that is already in the queue", async () => {
+    useQueueStore.setState({
+      jobs: [{ kind: "create", id: "c", request, status: "queued", seen: false, toast: false }],
     });
-    expect(useSessionsStore.getState().selectedId).toBe("s1");
-    expect(api.updateWorkspace).not.toHaveBeenCalled();
+    setUp();
+    await ready();
+    fireEvent.change(screen.getByLabelText("Branch name"), { target: { value: "feat/x" } });
+    expect(screen.getByRole("alert")).toHaveTextContent("already being created");
+    expect(screen.getByRole("button", { name: "Create session" })).toBeDisabled();
+  });
+
+  it("refills the form from a creation that failed", async () => {
+    render(
+      <NewSessionModal
+        workspace={workspace}
+        draft={{ ...request, base: "develop" }}
+        onClose={vi.fn()}
+      />,
+    );
+    await waitFor(() => expect(screen.getByLabelText("Base branch")).toHaveTextContent("develop"));
+    expect(screen.getByLabelText("Branch name")).toHaveValue("feat/x");
+    expect(screen.getByLabelText("Session name (optional)")).toHaveValue("Rate limit");
   });
 
   it("refuses a branch that already exists, before touching git", async () => {
@@ -133,46 +157,14 @@ describe("NewSessionModal", () => {
     fireEvent.keyDown(screen.getByLabelText("Branch"), { key: "Enter" });
     fireEvent.click(await screen.findByRole("option", { name: "develop" }));
     fireEvent.click(screen.getByRole("button", { name: "Create session" }));
-    await waitFor(() => expect(api.openSession).toHaveBeenCalled());
-    expect(api.openSession.mock.calls[0]?.[0]).toMatchObject({
+    expect(api.queueCreate.mock.calls[0]?.[0]).toMatchObject({
       mode: "existing",
       branch: "develop",
     });
   });
 
-  it("offers to open from the local base when the pull fails, and shows other errors", async () => {
-    api.openSession.mockResolvedValueOnce({ ok: false, message: "pull falhou", pullFailed: true });
-    const onClose = setUp();
-    await ready();
-    fireEvent.change(screen.getByLabelText("Branch name"), { target: { value: "feat/x" } });
-    fireEvent.click(screen.getByRole("button", { name: "Create session" }));
-    expect(await screen.findByText("pull falhou")).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: "Open with the local base" }));
-    await waitFor(() => expect(onClose).toHaveBeenCalled());
-    expect(api.openSession).toHaveBeenLastCalledWith(
-      expect.objectContaining({ continueOnPullFailure: true }),
-    );
-  });
-
-  it("keeps the dialog open and shows a plain failure", async () => {
-    api.openSession.mockResolvedValue({
-      ok: false,
-      message: "The folder already exists",
-      pullFailed: false,
-    });
-    const onClose = setUp();
-    await ready();
-    fireEvent.change(screen.getByLabelText("Branch name"), { target: { value: "feat/x" } });
-    fireEvent.click(screen.getByRole("button", { name: "Create session" }));
-    expect(await screen.findByText("The folder already exists")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Open with the local base" })).toBeNull();
-    expect(onClose).not.toHaveBeenCalled();
-  });
-
   it("picks another folder and can save it as a preset of the workspace", async () => {
     api.pickFolder.mockResolvedValue("D:\\work\\web");
-    api.updateWorkspace.mockResolvedValue(workspace);
     const onClose = setUp();
     await ready();
     fireEvent.click(screen.getByRole("button", { name: "Other folder…" }));
@@ -186,13 +178,10 @@ describe("NewSessionModal", () => {
     fireEvent.change(screen.getByLabelText("Branch name"), { target: { value: "feat/x" } });
     fireEvent.click(screen.getByRole("button", { name: "Create session" }));
 
-    await waitFor(() => expect(onClose).toHaveBeenCalled());
-    expect(api.updateWorkspace).toHaveBeenCalledWith("w1", {
-      presets: [
-        { name: "api", path: API },
-        { name: "web", path: "D:\\work\\web" },
-      ],
-    });
+    expect(onClose).toHaveBeenCalled();
+    expect(api.queueCreate).toHaveBeenCalledWith(
+      expect.objectContaining({ repo: "D:\\work\\web", savePreset: true }),
+    );
   });
 
   it("starts on the preset the user came from", () => {
@@ -210,6 +199,6 @@ describe("NewSessionModal", () => {
     const onClose = setUp();
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(onClose).toHaveBeenCalled();
-    expect(api.openSession).not.toHaveBeenCalled();
+    expect(api.queueCreate).not.toHaveBeenCalled();
   });
 });

@@ -1,12 +1,12 @@
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
-import { pendingCount, useSaveQueueStore } from "@/features/sessions/saveQueue.store";
+import { pendingCount, useQueueStore } from "@/features/sessions/queue.store";
 import { destroyWindow } from "@/lib/appWindow";
 import { t } from "@/lib/i18n";
 
-/** Asked when the window is closed while saves are queued: leaving interrupts them. */
+/** Asked when the window is closed while jobs are queued: leaving interrupts them. */
 export function QuitModal({ onClose }: { onClose: () => void }) {
-  const count = useSaveQueueStore((s) => pendingCount(s.jobs));
+  const count = useQueueStore((s) => pendingCount(s.jobs));
 
   return (
     <Modal

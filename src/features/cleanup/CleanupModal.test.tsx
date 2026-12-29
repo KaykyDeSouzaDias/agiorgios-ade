@@ -11,7 +11,7 @@ vi.mock("./cleanupRows", async () => ({
   loadCleanupRows: () => Promise.resolve(rowsApi.rows),
 }));
 
-import { useSaveQueueStore } from "@/features/sessions/saveQueue.store";
+import { useQueueStore } from "@/features/sessions/queue.store";
 import { useSessionsStore } from "@/features/sessions/sessions.store";
 import { CleanupModal } from "./CleanupModal";
 
@@ -70,7 +70,7 @@ describe("CleanupModal", () => {
   beforeEach(() => {
     api.saveSessionFlow.mockReset().mockResolvedValue({ ok: true });
     onClose.mockReset();
-    useSaveQueueStore.setState({ jobs: [] });
+    useQueueStore.setState({ jobs: [] });
     rowsApi.rows = [
       row("a", "Migração SQLite", { mb: 540, daysIdle: 6 }),
       row("b", "Parser Logs", { mb: 380, daysIdle: 3 }),
@@ -113,13 +113,15 @@ describe("CleanupModal", () => {
   });
 
   it("does not offer a session that is already being saved", async () => {
-    useSaveQueueStore.setState({
+    useQueueStore.setState({
       jobs: [
         {
+          kind: "save",
+          id: "a",
           session: session("a", "Migração SQLite"),
           worktree: "C:/wt/a",
           acceptIgnoredLoss: false,
-          status: "saving",
+          status: "running",
           seen: false,
           toast: false,
         },

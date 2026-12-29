@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
-import { queueSave } from "@/features/sessions/saveQueue";
-import { lockedSessionIds, useSaveQueueStore } from "@/features/sessions/saveQueue.store";
+import { queueSave } from "@/features/sessions/queue";
+import { lockedSessionIds, useQueueStore } from "@/features/sessions/queue.store";
 import { useSessionsStore } from "@/features/sessions/sessions.store";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -29,7 +29,7 @@ function state(row: CleanupRow): { text: string; tone: string } {
 /** Cleanup: save several active sessions at once to free their folders (branches and chats stay). */
 export function CleanupModal({ onClose }: { onClose: () => void }) {
   const sessions = useSessionsStore((s) => s.sessions);
-  const jobs = useSaveQueueStore((s) => s.jobs);
+  const jobs = useQueueStore((s) => s.jobs);
   const [rows, setRows] = useState<CleanupRow[] | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [accepted, setAccepted] = useState(false);

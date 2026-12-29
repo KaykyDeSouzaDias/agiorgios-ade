@@ -1,11 +1,12 @@
 import { create } from "zustand";
+import type { CreateRequest } from "@/features/sessions/queue.store";
 
 /** Which dialog is open. One at a time; later slices add their own kinds. */
 type ModalState =
   | { kind: "newWorkspace" }
   | { kind: "editWorkspace"; id: string }
-  /** `repo` preselects one of the workspace's presets. */
-  | { kind: "newSession"; workspaceId: string; repo?: string }
+  /** `repo` preselects one of the workspace's presets; `draft` refills a creation that failed. */
+  | { kind: "newSession"; workspaceId: string; repo?: string; draft?: CreateRequest }
   | { kind: "saveSession"; sessionId: string }
   | { kind: "cleanup" }
   /** The window was asked to close while saves were still running. */

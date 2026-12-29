@@ -13,7 +13,12 @@ import {
 import { Panel } from "@/components/ui/panel";
 import { useConversationsStore } from "@/features/conversations/conversations.store";
 import { mosaicPanes } from "@/features/mosaic/mosaicPanes";
-import { lockedSessionIds, useSaveQueueStore } from "@/features/sessions/saveQueue.store";
+import {
+  jobName,
+  lockedSessionIds,
+  pendingCreations,
+  useQueueStore,
+} from "@/features/sessions/queue.store";
 import { sessionsOfWorkspace, useSessionsStore } from "@/features/sessions/sessions.store";
 import { useTerminalsStore } from "@/features/terminals/terminals.store";
 import { useWorkspacesStore } from "@/features/workspaces/workspaces.store";
@@ -44,7 +49,7 @@ export function WorkspaceRail({ collapsed = false }: { collapsed?: boolean }) {
   const conversations = useConversationsStore((s) => s.conversations);
   const running = mosaicPanes(sessions, bySession, openTabs, conversations).length;
   const openModal = useModalStore((s) => s.open);
-  const jobs = useSaveQueueStore((s) => s.jobs);
+  const jobs = useQueueStore((s) => s.jobs);
   const lockedIds = useMemo(() => lockedSessionIds(jobs), [jobs]);
 
   // Right-clicking a workspace opens its menu at the pointer.
@@ -172,6 +177,9 @@ export function WorkspaceRail({ collapsed = false }: { collapsed?: boolean }) {
                       selectedId={selectedId}
                       onSelect={select}
                       lockedIds={lockedIds}
+                      creating={pendingCreations(jobs)
+                        .filter((j) => j.request.workspaceId === workspace.id)
+                        .map((j) => ({ id: j.id, name: jobName(j) }))}
                       mosaic={{ count: running, selected: mosaic, onOpen: showMosaic }}
                     />
                   )}

@@ -3,9 +3,9 @@ import type { MessageKey } from "./en";
 /** pt-BR dictionary: a full translation of `en.ts`; the compiler rejects a missing or extra key. */
 export const ptBR: Record<MessageKey, string> = {
   "app.name": "Agiorgios",
-  "shell.quit.title": "Sair com salvamentos em andamento?",
+  "shell.quit.title": "Sair com a fila em andamento?",
   "shell.quit.body":
-    "Ainda há {count} salvamento(s) de sessão na fila. Sair agora interrompe: as pastas podem ficar meio removidas e as sessões continuam ativas.",
+    "Ainda há {count} tarefa(s) de sessão na fila. Sair agora interrompe: as pastas podem ficar meio criadas ou meio removidas.",
   "shell.quit.wait": "Continuar esperando",
   "shell.quit.submit": "Sair mesmo assim",
   "conversations.rail.title": "Conversas",
@@ -162,14 +162,14 @@ export const ptBR: Record<MessageKey, string> = {
     "Uma worktree nova só tem os arquivos versionados. Os itens marcados são copiados do repositório; pastas começam desmarcadas.",
   "sessions.new.ignoredFailed":
     "Não foi possível listar os arquivos ignorados desta pasta; nada será copiado.",
-  "sessions.new.doneTitle": "Sessão criada",
   "sessions.new.notCopied":
-    "A sessão está aberta, mas estes itens não foram copiados (um link, um arquivo travado ou um caminho que a branch não ignora): {files}.",
+    "A sessão foi criada, mas estes itens não foram copiados (um link, um arquivo travado ou um caminho que a branch não ignora): {files}.",
   "sessions.new.submit": "Criar sessão",
-  "sessions.new.submitting": "Criando…",
-  "sessions.new.progress": "Atualizando a base e criando a worktree…",
+  "sessions.new.background":
+    "Roda em segundo plano: acompanhe pelo sino enquanto continua trabalhando.",
   "sessions.new.useLocalBase": "Abrir com a base local",
   "sessions.new.taken": "Já existe uma sessão para esta branch neste repositório.",
+  "sessions.new.queued": "Já há uma sessão sendo criada para esta branch.",
   "sessions.new.exists": "Essa branch já existe. Use “Branch existente”.",
   "sessions.new.storeFailed":
     "A worktree foi criada em {path}, mas a sessão não foi registrada: {message}",
@@ -251,16 +251,22 @@ export const ptBR: Record<MessageKey, string> = {
   "sessions.save.saving": "Guardando…",
   "sessions.save.background":
     "Roda em segundo plano: a sessão fecha e fica bloqueada na lateral até terminar de guardar.",
-  "sessions.queue.bell": "Fila de salvamento",
-  "sessions.queue.title": "Fila de salvamento",
+  "sessions.queue.bell": "Fila de sessões",
+  "sessions.queue.title": "Fila de sessões",
   "sessions.queue.empty": "Nada na fila.",
   "sessions.queue.queued": "Aguardando…",
+  "sessions.queue.creating": "Criando…",
   "sessions.queue.done": "Guardada",
-  "sessions.queue.failed": "Não foi possível guardar",
+  "sessions.queue.created": "Criada",
+  "sessions.queue.failed": "Não foi possível concluir",
   "sessions.queue.clear": "Limpar concluídos",
+  "sessions.queue.open": "Abrir sessão",
   "sessions.queue.locked": "Sendo guardada: bloqueada até terminar",
+  "sessions.queue.review": "Revisar e tentar de novo",
   "sessions.queue.toastDone": "“{name}” foi guardada.",
+  "sessions.queue.toastCreated": "“{name}” foi criada.",
   "sessions.queue.toastFailed": "Não foi possível guardar “{name}”.",
+  "sessions.queue.toastCreateFailed": "Não foi possível criar “{name}”.",
   "sessions.queue.dismiss": "Dispensar notificação",
   "sessions.saved.title": "Sessão guardada",
   "sessions.saved.body":

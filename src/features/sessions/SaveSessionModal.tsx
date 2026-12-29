@@ -5,7 +5,7 @@ import { diffChangedFiles } from "@/lib/diff";
 import { sessionIgnoredFiles } from "@/lib/funnel";
 import { t } from "@/lib/i18n";
 import type { Session } from "@/lib/store";
-import { queueSave } from "./saveQueue";
+import { queueSave } from "./queue";
 import { useWorktree } from "./useSessionTerminals";
 
 const SHOWN = 8;

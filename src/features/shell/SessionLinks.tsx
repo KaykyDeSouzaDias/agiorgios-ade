@@ -1,4 +1,4 @@
-import { Lock } from "lucide-react";
+import { LoaderCircle, Lock } from "lucide-react";
 import type { Session } from "@/lib/store";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -11,6 +11,8 @@ interface SessionLinksProps {
   onSelect: (id: string) => void;
   /** Sessions being saved: shown with a lock and not clickable until the save ends. */
   lockedIds?: ReadonlySet<string>;
+  /** Sessions still in the queue: listed at the end, not clickable. */
+  creating?: { id: string; name: string }[];
   /** Running terminals across sessions; the mosaic link shows only when there are some. */
   mosaic: { count: number; selected: boolean; onOpen: () => void };
 }
@@ -22,9 +24,10 @@ export function SessionLinks({
   selectedId,
   onSelect,
   lockedIds,
+  creating = [],
   mosaic,
 }: SessionLinksProps) {
-  if (sessions.length === 0) {
+  if (sessions.length === 0 && creating.length === 0) {
     return (
       <p className="ml-1.5 border-l border-edge py-0.5 pl-1.5 text-caption text-fog">
         {t("shell.rail.noSessions")}
@@ -78,6 +81,17 @@ export function SessionLinks({
           </li>
         );
       })}
+      {creating.map((job) => (
+        <li
+          key={job.id}
+          title={t("sessions.queue.creating")}
+          className="flex items-center gap-1 px-1 py-0.5 text-caption text-fog opacity-60"
+        >
+          <LoaderCircle aria-hidden="true" size={12} className="shrink-0 animate-spin" />
+          <span className="truncate">{job.name}</span>
+          <span className="sr-only">{t("sessions.queue.creating")}</span>
+        </li>
+      ))}
     </ul>
   );
 }

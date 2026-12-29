@@ -35,8 +35,14 @@ export interface IgnoredChoice {
   toggle: (path: string) => void;
 }
 
-/** The repo's git-ignored files and which of them the user wants in the new worktree. */
-export function useIgnoredChoice(repo: string): IgnoredChoice {
+/**
+ * The repo's git-ignored files and which of them the user wants in the new worktree.
+ * `previous` brings back the choice of a creation being sent again, for that repo only.
+ */
+export function useIgnoredChoice(
+  repo: string,
+  previous?: { repo: string; copyIgnored: string[] },
+): IgnoredChoice {
   const [state, setState] = useState<{ repo: string; files: string[] | null }>({
     repo: "",
     files: null,
@@ -61,7 +67,9 @@ export function useIgnoredChoice(repo: string): IgnoredChoice {
   const settled = state.repo === repo;
   const files = repo === "" ? [] : settled ? state.files : null;
   const paths = flipped.repo === repo ? flipped.paths : [];
-  const selected = (files ?? []).filter((p) => copiedByDefault(p) !== paths.includes(p));
+  const initially = (path: string) =>
+    previous?.repo === repo ? previous.copyIgnored.includes(path) : copiedByDefault(path);
+  const selected = (files ?? []).filter((p) => initially(p) !== paths.includes(p));
 
   function toggle(path: string) {
     const next = paths.includes(path) ? paths.filter((p) => p !== path) : [...paths, path];

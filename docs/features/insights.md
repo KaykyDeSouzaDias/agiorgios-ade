@@ -1,5 +1,7 @@
 # Insights
 
+![Insights](../assets/features/insights.gif)
+
 Numbers about how you use a workspace, on its page. Everything is computed on your machine.
 
 ## What the page shows

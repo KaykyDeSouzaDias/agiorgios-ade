@@ -183,18 +183,7 @@ See every active worktree with its size, state and idle time, and send the stale
 </td>
 </tr>
 <tr>
-<td colspan="2" valign="middle">
-
-### Job status
-
-Every session says whether its agent is working, needs you, finished or failed, and Windows notifies you about what you are not looking at.
-
-[Details →](docs/features/job-status.md)
-
-</td>
-</tr>
-<tr>
-<td colspan="2" valign="middle">
+<td width="50%" valign="middle">
 
 ### Insights
 
@@ -203,11 +192,15 @@ Each workspace page shows finished sessions, time in agents and waiting for you,
 [Details →](docs/features/insights.md)
 
 </td>
+<td width="50%">
+  <a href="docs/features/insights.md"><img src="docs/assets/features/insights.gif" alt="Insights" width="100%" /></a>
+</td>
 </tr>
 </table>
 
 **Also in the box:**
 
+- **[Job status](docs/features/job-status.md)**: every session says whether its agent is working, needs you, finished or failed, and Windows notifies you about what you are not looking at ([ADR 0018](docs/adr/0018-job-status-from-hooks.md)).
 - **Opt-in updates**: the app contacts GitHub only when you click **Check for updates**, and installs only a signature-checked installer ([ADR 0016](docs/adr/0016-opt-in-updater.md)).
 - **Local-first**: no account, no server, no telemetry; state is plain JSON with references only.
 - **English UI**, with pt-BR as a full translation and more languages planned.

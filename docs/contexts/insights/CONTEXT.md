@@ -1,7 +1,7 @@
 # Insights
 
 Numbers about a Workspace's Sessions, shown on the workspace page. Read-only, computed on the user's
-machine ([ADR 0019](../../adr/0019-local-usage-insights.md)). Does not cover hours, billing or reports.
+machine ([ADR 0020](../../adr/0020-local-usage-insights.md)). Does not cover hours, billing or reports.
 
 ## Language
 

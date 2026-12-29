@@ -1,5 +1,5 @@
 //! Numbers about a workspace's sessions, read from git and from Claude Code's transcripts
-//! (ADR 0019). Read-only: nothing is fetched, changed or stored.
+//! (ADR 0020). Read-only: nothing is fetched, changed or stored.
 
 pub mod activity;
 mod tokens;

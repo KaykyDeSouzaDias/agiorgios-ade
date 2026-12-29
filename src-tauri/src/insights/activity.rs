@@ -1,4 +1,4 @@
-//! When each terminal started and stopped working or waiting (ADR 0019): one line of JSON per
+//! When each terminal started and stopped working or waiting (ADR 0020): one line of JSON per
 //! change, holding a time, a terminal id and a phase. Kept for 90 days.
 
 use serde::{Deserialize, Serialize};

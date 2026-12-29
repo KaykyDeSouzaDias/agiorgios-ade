@@ -113,7 +113,7 @@ pub struct Session {
     pub created_at: i64,
     pub updated_at: i64,
     /// When the session was last saved (Unix ms), `None` while it is active. Additive: a session
-    /// saved before this field has none, and `updated_at` stands in for it (ADR 0019).
+    /// saved before this field has none, and `updated_at` stands in for it (ADR 0020).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub saved_at: Option<i64>,
 }

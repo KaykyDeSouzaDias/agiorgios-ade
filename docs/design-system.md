@@ -107,14 +107,14 @@ to a session, or click the workspace to go back to its page. Only the open works
 
 **Workspace page** (`WorkspaceHome`, in `src/features/workspaces`): no terminals, those live only inside a session.
 Page header (name, rule pill, open-session pill, "Nova sessão"), four insight cards, the activity chart, the repo
-presets with a "Configurar" button and the Claude Code token table (`src/features/insights`, [ADR 0019](adr/0019-local-usage-insights.md)):
+presets with a "Configurar" button and the Claude Code token table (`src/features/insights`, [ADR 0020](adr/0020-local-usage-insights.md)):
 sessions saved in the last 30 days, the size of the active worktrees (with "Revisar pastas" when the cleanup has
 something to free), time in agents and time waiting for the user (7 days), the chart of sessions per day, the parallel
 peak, the week's local commits and tokens per session and model. A number still loading or unreadable shows "—".
 
 **New session** (`NewSessionModal`, in `src/features/sessions`): a standard modal opened from the rail, the workspace
 page or a repo card ("Abrir sessão →" preselects that repo). Repository (workspace presets, or "Outra pasta…" with an
-optional "save as preset"), branch source (new branch typed, or an existing one picked), the base branch (the one the
+optional "save as preset"), the git-ignored files to copy into the worktree (files marked, folders not, [ADR 0019](adr/0019-copy-ignored-files-into-new-worktrees.md); a path left out keeps the dialog open to say which), branch source (new branch typed, or an existing one picked), the base branch (the one the
 repo folder is on; it is pulled with `--ff-only`), an optional session name (defaults to the branch) and a preview of
 the worktree path. A branch that already exists, or already has a session in that repo, is refused as you type; a
 failed pull offers "Abrir com a base local". The initial terminals (Claude, shell) arrive with the session screen.

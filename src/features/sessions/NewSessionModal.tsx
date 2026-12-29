@@ -7,8 +7,10 @@ import { useWorkspacesStore } from "@/features/workspaces/workspaces.store";
 import { t } from "@/lib/i18n";
 import type { Workspace } from "@/lib/store";
 import { BranchFields } from "./BranchFields";
-import { useBranches, useWorktreePreview } from "./newSessionHooks";
+import { IgnoredFilesField } from "./IgnoredFilesField";
+import { useBranches, useIgnoredChoice, useWorktreePreview } from "./newSessionHooks";
 import { branchProblem, type BranchMode } from "./newSessionRules";
+import { NewSessionWarning } from "./NewSessionWarning";
 import { openSession } from "./openSession";
 import { RepoField } from "./RepoField";
 import { useSessionsStore } from "./sessions.store";
@@ -34,11 +36,16 @@ export function NewSessionModal({ workspace, initialRepo, onClose }: NewSessionM
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<{ message: string; pullFailed: boolean } | null>(null);
 
+  const [warning, setWarning] = useState<string | null>(null);
+
   const { list, failed } = useBranches(repo);
+  const ignored = useIgnoredChoice(repo);
+  const ignoredLoading = ignored.files === null && !ignored.failed;
   const base = list?.branches.includes(chosenBase) ? chosenBase : (list?.current ?? "");
   const problem = branchProblem({ repo, branch, mode, branches: list?.branches ?? [], sessions });
   const worktree = useWorktreePreview(workspace.id, repo, branch);
-  const canSubmit = !busy && repo !== "" && base !== "" && branch !== "" && problem === null;
+  const filled = repo !== "" && base !== "" && branch !== "";
+  const canSubmit = !busy && !ignoredLoading && filled && problem === null;
 
   function pickRepo(next: string) {
     setRepo(next);
@@ -58,6 +65,7 @@ export function NewSessionModal({ workspace, initialRepo, onClose }: NewSessionM
       mode,
       name,
       continueOnPullFailure,
+      copyIgnored: ignored.selected,
     });
     if (!result.ok) {
       setBusy(false);
@@ -70,8 +78,11 @@ export function NewSessionModal({ workspace, initialRepo, onClose }: NewSessionM
       await updateWorkspace(workspace.id, { presets });
     }
     addSession(result.session);
-    onClose();
+    if (result.warning) setWarning(result.warning);
+    else onClose();
   }
+
+  if (warning) return <NewSessionWarning warning={warning} onClose={onClose} />;
 
   return (
     <Modal
@@ -127,6 +138,7 @@ export function NewSessionModal({ workspace, initialRepo, onClose }: NewSessionM
           value={name}
           onChange={(event) => setName(event.target.value)}
         />
+        <IgnoredFilesField {...ignored} />
         {worktree && (
           <p className="truncate text-mono text-fog" title={worktree}>
             {t("sessions.new.path")}: {worktree}

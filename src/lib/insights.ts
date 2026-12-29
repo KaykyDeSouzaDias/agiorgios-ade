@@ -1,6 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 
-/** Mirrors `src-tauri/src/insights` (ADR 0019). */
+/** Mirrors `src-tauri/src/insights` (ADR 0020). */
 
 export interface Tokens {
   input: number;

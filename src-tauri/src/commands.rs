@@ -138,6 +138,16 @@ pub async fn git_branches(repo: String) -> Result<BranchList, FunnelError> {
     .await
 }
 
+/// Git-ignored files and folders of a repo, which New session can copy into the worktree.
+#[tauri::command]
+pub async fn repo_ignored_files(repo: String) -> Result<Vec<String>, FunnelError> {
+    blocking(
+        move || git::ignored_copy::copyable(Path::new(&repo)).map_err(FunnelError::from),
+        |message| FunnelError::Git { message },
+    )
+    .await
+}
+
 /// Whether a conversation's folder has become a git repository (read-only). It takes the
 /// conversation id, so only folders the user chose for a conversation can be asked about.
 #[tauri::command]
@@ -362,7 +372,7 @@ pub fn store_preview_worktree(
         .map(|p| p.display().to_string())
 }
 
-/// Commits and Claude token usage of a workspace's sessions since `since_ms` (ADR 0019). It takes
+/// Commits and Claude token usage of a workspace's sessions since `since_ms` (ADR 0020). It takes
 /// ids, never paths: only the app's own sessions and their transcripts are read.
 #[tauri::command]
 pub async fn workspace_insights(
@@ -378,7 +388,7 @@ pub async fn workspace_insights(
         .map_err(StoreError::io)
 }
 
-/// Notes that a terminal started or stopped working or waiting (ADR 0019).
+/// Notes that a terminal started or stopped working or waiting (ADR 0020).
 #[tauri::command]
 pub fn activity_record(
     log: State<'_, ActivityLog>,

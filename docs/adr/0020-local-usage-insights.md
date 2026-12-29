@@ -1,4 +1,4 @@
-# 0019: Local usage insights on the workspace page
+# 0020: Local usage insights on the workspace page
 
 Status: Accepted
 Date: 2026-12-24

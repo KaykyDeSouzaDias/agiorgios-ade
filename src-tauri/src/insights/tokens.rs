@@ -1,4 +1,4 @@
-//! Token usage from Claude Code transcripts (ADR 0019). Only the model, the message id, the time and
+//! Token usage from Claude Code transcripts (ADR 0020). Only the model, the message id, the time and
 //! the token counts of each line are read; prompts, answers and tool output are never kept.
 
 use crate::claude::{is_uuid, project_folder};

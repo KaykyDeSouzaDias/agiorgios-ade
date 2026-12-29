@@ -54,6 +54,7 @@ pub fn run() {
             commands::new_session,
             commands::resume_session,
             commands::git_branches,
+            commands::repo_ignored_files,
             commands::conversation_git_state,
             commands::conversation_convert_preview,
             commands::conversation_convert,

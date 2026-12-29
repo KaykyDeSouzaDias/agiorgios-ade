@@ -112,7 +112,7 @@ real data is tracked in issue #9.
 
 **New session** (`NewSessionModal`, in `src/features/sessions`): a standard modal opened from the rail, the workspace
 page or a repo card ("Abrir sessão →" preselects that repo). Repository (workspace presets, or "Outra pasta…" with an
-optional "save as preset"), branch source (new branch typed, or an existing one picked), the base branch (the one the
+optional "save as preset"), the git-ignored files to copy into the worktree (files marked, folders not, [ADR 0019](adr/0019-copy-ignored-files-into-new-worktrees.md); a path left out is named in the queue and in a toast that stays), branch source (new branch typed, or an existing one picked), the base branch (the one the
 repo folder is on; it is pulled with `--ff-only`), an optional session name (defaults to the branch) and a preview of
 the worktree path. A branch that already exists, or already has a session in that repo, is refused as you type; a
 failed pull offers "Abrir com a base local". "Criar sessão" closes the dialog at once and hands the pull and the worktree

@@ -156,6 +156,7 @@ const request = (branch: string, extra: Partial<CreateRequest> = {}): CreateRequ
   name: "",
   savePreset: false,
   continueOnPullFailure: false,
+  copyIgnored: [],
   ...extra,
 });
 
@@ -184,6 +185,7 @@ describe("session queue: create", () => {
       mode: "new",
       name: "",
       continueOnPullFailure: false,
+      copyIgnored: [],
     });
     expect(useSessionsStore.getState().sessions.map((s) => s.id)).toEqual(["new"]);
     expect(useSessionsStore.getState().selectedId).toBe("a");
@@ -214,6 +216,14 @@ describe("session queue: create", () => {
       "api",
       "web",
     ]);
+  });
+
+  it("asks for the chosen ignored files and keeps the warning about the ones left out", async () => {
+    api.openSession.mockResolvedValue({ ok: true, session: make("new"), warning: "no .env" });
+    queueCreate(request("feat/x", { copyIgnored: [".env"] }));
+    await settle();
+    expect(api.openSession.mock.calls[0]?.[0]).toMatchObject({ copyIgnored: [".env"] });
+    expect(useQueueStore.getState().jobs[0]).toMatchObject({ status: "done", warning: "no .env" });
   });
 
   it("keeps why a creation failed, and adds no session", async () => {

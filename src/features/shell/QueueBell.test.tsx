@@ -142,6 +142,7 @@ const request: CreateRequest = {
   name: "",
   savePreset: false,
   continueOnPullFailure: false,
+  copyIgnored: [],
 };
 
 const creation = (extra: Partial<CreateJob>): CreateJob => ({
@@ -197,6 +198,16 @@ describe("QueueBell: session creation", () => {
       workspaceId: "w1",
       draft: request,
     });
+  });
+
+  it("says what was not copied, in the list and in a toast that stays", () => {
+    useQueueStore.setState({
+      jobs: [creation({ status: "done", toast: true, warning: "not copied: .env" })],
+    });
+    render(<QueueToasts />);
+    expect(screen.getByRole("status")).toHaveTextContent("not copied: .env");
+    show(useQueueStore.getState().jobs[0] as CreateJob);
+    expect(screen.getAllByText("not copied: .env")).toHaveLength(2);
   });
 
   it("toasts the result of a creation", () => {

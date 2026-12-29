@@ -25,7 +25,9 @@ const input = {
 
 describe("openSession", () => {
   beforeEach(() => {
-    api.newSession.mockReset().mockResolvedValue({ worktree: "C:/wt/x", pull: { kind: "ok" } });
+    api.newSession
+      .mockReset()
+      .mockResolvedValue({ worktree: "C:/wt/x", pull: { kind: "ok" }, notCopied: [] });
     api.createSession.mockReset().mockResolvedValue({ id: "s1", name: "feat/x" });
   });
 
@@ -48,6 +50,13 @@ describe("openSession", () => {
       baseBranch: "main",
     });
     expect(result).toEqual({ ok: true, session: { id: "s1", name: "feat/x" } });
+  });
+
+  it("asks for the chosen ignored files and warns about the ones left out", async () => {
+    api.newSession.mockResolvedValue({ worktree: "C:/wt/x", notCopied: [".env"] });
+    const result = await openSession({ ...input, copyIgnored: [".env"] });
+    expect(api.newSession.mock.calls[0]?.[0]).toMatchObject({ copyIgnored: [".env"] });
+    expect(result.ok ? result.warning : "").toContain(".env");
   });
 
   it("uses the typed session name and the existing-branch source", async () => {

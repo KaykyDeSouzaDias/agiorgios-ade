@@ -4,6 +4,7 @@ import type { Session, Workspace } from "@/lib/store";
 
 const api = vi.hoisted(() => ({
   gitBranches: vi.fn(),
+  repoIgnoredFiles: vi.fn(),
   previewWorktree: vi.fn(),
   queueCreate: vi.fn(),
   pickFolder: vi.fn(),
@@ -11,6 +12,7 @@ const api = vi.hoisted(() => ({
 vi.mock("@/lib/funnel", async () => ({
   ...(await vi.importActual<Record<string, unknown>>("@/lib/funnel")),
   gitBranches: api.gitBranches,
+  repoIgnoredFiles: api.repoIgnoredFiles,
 }));
 vi.mock("@/lib/store", async () => ({
   ...(await vi.importActual<Record<string, unknown>>("@/lib/store")),
@@ -54,6 +56,12 @@ function setUp(onClose = vi.fn(), initialRepo?: string) {
   return onClose;
 }
 
+async function submit() {
+  const button = screen.getByRole("button", { name: "Create session" });
+  await waitFor(() => expect(button).toBeEnabled());
+  fireEvent.click(button);
+}
+
 async function ready() {
   await waitFor(() => expect(screen.getByLabelText("Base branch")).toHaveTextContent("main"));
 }
@@ -62,6 +70,7 @@ describe("NewSessionModal", () => {
   beforeEach(() => {
     Object.values(api).forEach((m) => m.mockReset());
     api.gitBranches.mockResolvedValue({ current: "main", branches: ["develop", "main"] });
+    api.repoIgnoredFiles.mockResolvedValue([]);
     api.previewWorktree.mockResolvedValue("C:\\data\\wt\\trabalho\\api-feat-x");
     useQueueStore.setState({ jobs: [] });
     useSessionsStore.setState({ sessions: [], selectedId: null });
@@ -93,6 +102,7 @@ describe("NewSessionModal", () => {
     name: "Rate limit",
     savePreset: false,
     continueOnPullFailure: false,
+    copyIgnored: [],
   };
 
   it("queues the session and closes at once", async () => {
@@ -102,7 +112,7 @@ describe("NewSessionModal", () => {
     fireEvent.change(screen.getByLabelText("Session name (optional)"), {
       target: { value: "Rate limit" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Create session" }));
+    await submit();
 
     expect(api.queueCreate).toHaveBeenCalledWith(request);
     expect(onClose).toHaveBeenCalled();
@@ -132,6 +142,44 @@ describe("NewSessionModal", () => {
     expect(screen.getByLabelText("Session name (optional)")).toHaveValue("Rate limit");
   });
 
+  it("copies the ignored files, leaving folders unmarked until the user picks them", async () => {
+    api.repoIgnoredFiles.mockResolvedValue([".env", "node_modules/", "debug.log"]);
+    setUp();
+    await ready();
+    expect(await screen.findByRole("checkbox", { name: ".env" })).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "node_modules/" })).not.toBeChecked();
+    fireEvent.click(screen.getByRole("checkbox", { name: "node_modules/" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "debug.log" }));
+    fireEvent.change(screen.getByLabelText("Branch name"), { target: { value: "feat/x" } });
+    await submit();
+
+    expect(api.queueCreate.mock.calls[0]?.[0]).toMatchObject({
+      copyIgnored: [".env", "node_modules/"],
+    });
+  });
+
+  it("keeps the files chosen in a creation that failed", async () => {
+    api.repoIgnoredFiles.mockResolvedValue([".env", "node_modules/"]);
+    render(
+      <NewSessionModal
+        workspace={workspace}
+        draft={{ ...request, copyIgnored: ["node_modules/"] }}
+        onClose={vi.fn()}
+      />,
+    );
+    expect(await screen.findByRole("checkbox", { name: "node_modules/" })).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: ".env" })).not.toBeChecked();
+  });
+
+  it("says so when the ignored files cannot be listed, and still creates the session", async () => {
+    api.repoIgnoredFiles.mockRejectedValue({ kind: "git", message: "boom" });
+    setUp();
+    await ready();
+    expect(await screen.findByText(/Could not list the git-ignored files/)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Branch name"), { target: { value: "feat/x" } });
+    expect(screen.getByRole("button", { name: "Create session" })).toBeEnabled();
+  });
+
   it("refuses a branch that already exists, before touching git", async () => {
     setUp();
     await ready();
@@ -156,7 +204,7 @@ describe("NewSessionModal", () => {
     fireEvent.click(screen.getByRole("radio", { name: "Existing branch" }));
     fireEvent.keyDown(screen.getByLabelText("Branch"), { key: "Enter" });
     fireEvent.click(await screen.findByRole("option", { name: "develop" }));
-    fireEvent.click(screen.getByRole("button", { name: "Create session" }));
+    await submit();
     expect(api.queueCreate.mock.calls[0]?.[0]).toMatchObject({
       mode: "existing",
       branch: "develop",
@@ -176,7 +224,7 @@ describe("NewSessionModal", () => {
     );
     await ready();
     fireEvent.change(screen.getByLabelText("Branch name"), { target: { value: "feat/x" } });
-    fireEvent.click(screen.getByRole("button", { name: "Create session" }));
+    await submit();
 
     expect(onClose).toHaveBeenCalled();
     expect(api.queueCreate).toHaveBeenCalledWith(

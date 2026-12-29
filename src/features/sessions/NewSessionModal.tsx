@@ -5,7 +5,8 @@ import { Modal } from "@/components/ui/modal";
 import { t } from "@/lib/i18n";
 import type { Workspace } from "@/lib/store";
 import { BranchFields } from "./BranchFields";
-import { useBranches, useWorktreePreview } from "./newSessionHooks";
+import { IgnoredFilesField } from "./IgnoredFilesField";
+import { useBranches, useIgnoredChoice, useWorktreePreview } from "./newSessionHooks";
 import { branchProblem, type BranchMode } from "./newSessionRules";
 import { queueCreate } from "./queue";
 import { pendingCreations, useQueueStore, type CreateRequest } from "./queue.store";
@@ -33,6 +34,8 @@ export function NewSessionModal({ workspace, initialRepo, draft, onClose }: NewS
   const [name, setName] = useState(draft?.name ?? "");
 
   const { list, failed } = useBranches(repo);
+  const ignored = useIgnoredChoice(repo, draft);
+  const ignoredLoading = ignored.files === null && !ignored.failed;
   const base = list?.branches.includes(chosenBase) ? chosenBase : (list?.current ?? "");
   const problem = branchProblem({
     repo,
@@ -43,7 +46,8 @@ export function NewSessionModal({ workspace, initialRepo, draft, onClose }: NewS
     creating: pendingCreations(jobs).map((j) => j.request),
   });
   const worktree = useWorktreePreview(workspace.id, repo, branch);
-  const canSubmit = repo !== "" && base !== "" && branch !== "" && problem === null;
+  const filled = repo !== "" && base !== "" && branch !== "";
+  const canSubmit = !ignoredLoading && filled && problem === null;
 
   function pickRepo(next: string) {
     setRepo(next);
@@ -61,6 +65,7 @@ export function NewSessionModal({ workspace, initialRepo, draft, onClose }: NewS
       name,
       savePreset,
       continueOnPullFailure: false,
+      copyIgnored: ignored.selected,
     });
     onClose();
   }
@@ -119,6 +124,7 @@ export function NewSessionModal({ workspace, initialRepo, draft, onClose }: NewS
           value={name}
           onChange={(event) => setName(event.target.value)}
         />
+        <IgnoredFilesField {...ignored} />
         {worktree && (
           <p className="truncate text-mono text-fog" title={worktree}>
             {t("sessions.new.path")}: {worktree}

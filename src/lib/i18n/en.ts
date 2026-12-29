@@ -154,6 +154,13 @@ export const en = {
   "sessions.new.path": "Worktree",
   "sessions.new.branchesFailed":
     "Could not read the branches of this folder. Is it a git repository?",
+  "sessions.new.ignored": "Copy git-ignored files",
+  "sessions.new.ignoredHint":
+    "A new worktree only has tracked files. Marked items are copied from the repository; folders start unmarked.",
+  "sessions.new.ignoredFailed":
+    "Could not list the git-ignored files of this folder; none will be copied.",
+  "sessions.new.notCopied":
+    "The session was created, but these were not copied (a link, a locked file, or a path the branch does not ignore): {files}.",
   "sessions.new.submit": "Create session",
   "sessions.new.background":
     "It runs in the background: follow it in the bell while you keep working.",

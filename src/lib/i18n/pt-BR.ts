@@ -157,6 +157,13 @@ export const ptBR: Record<MessageKey, string> = {
   "sessions.new.path": "Worktree",
   "sessions.new.branchesFailed":
     "Não foi possível ler as branches desta pasta. Ela é um repositório git?",
+  "sessions.new.ignored": "Copiar arquivos ignorados pelo git",
+  "sessions.new.ignoredHint":
+    "Uma worktree nova só tem os arquivos versionados. Os itens marcados são copiados do repositório; pastas começam desmarcadas.",
+  "sessions.new.ignoredFailed":
+    "Não foi possível listar os arquivos ignorados desta pasta; nada será copiado.",
+  "sessions.new.notCopied":
+    "A sessão foi criada, mas estes itens não foram copiados (um link, um arquivo travado ou um caminho que a branch não ignora): {files}.",
   "sessions.new.submit": "Criar sessão",
   "sessions.new.background":
     "Roda em segundo plano: acompanhe pelo sino enquanto continua trabalhando.",

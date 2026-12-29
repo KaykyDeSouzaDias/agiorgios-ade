@@ -29,7 +29,7 @@ async function createSessionFlow(request: CreateRequest): Promise<JobOutcome> {
   }
   // Joins the rail without taking the user away from what they are doing.
   useSessionsStore.getState().insert(result.session);
-  return { ok: true, session: result.session };
+  return { ok: true, session: result.session, warning: result.warning };
 }
 
 async function run(job: QueueJob): Promise<JobOutcome> {

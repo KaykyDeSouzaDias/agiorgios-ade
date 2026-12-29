@@ -138,6 +138,9 @@ function JobRow({ job, onLeave }: { job: QueueJob; onLeave: () => void }) {
         >
           {statusText(job)}
         </p>
+        {job.kind === "create" && job.warning && (
+          <p className="break-words text-caption text-warn">{job.warning}</p>
+        )}
         {job.kind === "save" ? (
           <Leftovers job={job} />
         ) : (

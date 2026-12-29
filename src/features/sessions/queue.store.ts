@@ -15,6 +15,8 @@ export interface CreateRequest {
   name: string;
   savePreset: boolean;
   continueOnPullFailure: boolean;
+  /** Git-ignored paths of the repo to copy into the worktree. */
+  copyIgnored: string[];
 }
 
 interface JobState {
@@ -44,12 +46,14 @@ export interface CreateJob extends JobState {
   session?: Session;
   /** The base could not be updated; the user may open from the local base instead. */
   pullFailed?: boolean;
+  /** The session exists, but some of the chosen files were not copied. */
+  warning?: string;
 }
 
 export type QueueJob = SaveJob | CreateJob;
 
 export type JobOutcome =
-  | { ok: true; session?: Session }
+  | { ok: true; session?: Session; warning?: string }
   | { ok: false; message: string; leftovers?: string[]; pullFailed?: boolean };
 
 interface QueueState {

@@ -18,13 +18,17 @@ export function QueueToasts() {
     <div className="pointer-events-none fixed bottom-4 right-2 z-50 flex flex-col gap-1">
       {shown.map((job) => {
         const failed = job.status === "failed";
+        const warning = job.kind === "create" ? job.warning : undefined;
         return (
           <Toast
             key={job.id}
             tone={failed ? "danger" : "success"}
+            // A warning is worth reading: it stays until the user closes it.
+            duration={warning ? 0 : undefined}
             onDismiss={() => dismiss(job.id)}
           >
             {t(MESSAGES[job.kind][failed ? "failed" : "done"], { name: jobName(job) })}
+            {warning && <p className="break-words text-caption text-warn">{warning}</p>}
           </Toast>
         );
       })}

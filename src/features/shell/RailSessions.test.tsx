@@ -197,6 +197,7 @@ describe("WorkspaceRail sessions", () => {
             name: "",
             savePreset: false,
             continueOnPullFailure: false,
+            copyIgnored: [],
           },
           status: "queued",
           seen: false,

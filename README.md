@@ -75,7 +75,7 @@ a plain shell.
 
 ### Sessions
 
-Open a branch as a session: the base is pulled with `--ff-only` and an isolated git worktree opens next to your repo. Two branches run at once.
+Open a branch as a session: the base is pulled with `--ff-only` and an isolated git worktree opens next to your repo, with the ignored files you choose (`.env`). Two branches run at once.
 
 [Details →](docs/features/sessions.md)
 
@@ -182,6 +182,28 @@ See every active worktree with its size, state and idle time, and send the stale
   <a href="docs/features/cleanup.md"><img src="docs/assets/features/cleanup.gif" alt="Folder cleanup" width="100%" /></a>
 </td>
 </tr>
+<tr>
+<td colspan="2" valign="middle">
+
+### Job status
+
+Every session says whether its agent is working, needs you, finished or failed, and Windows notifies you about what you are not looking at.
+
+[Details →](docs/features/job-status.md)
+
+</td>
+</tr>
+<tr>
+<td colspan="2" valign="middle">
+
+### Insights
+
+Each workspace page shows finished sessions, time in agents and waiting for you, local commits, Claude Code tokens and disk used. Computed on your machine.
+
+[Details →](docs/features/insights.md)
+
+</td>
+</tr>
 </table>
 
 **Also in the box:**
@@ -259,33 +281,32 @@ as much as wishes do. The [roadmap](ROADMAP.md) explains why.
 
 **Shipped**
 
-| Area         | What exists today                                                        |
-| ------------ | ------------------------------------------------------------------------ |
-| Sessions     | New, save and resume on disposable git worktrees, with WIP commits       |
-| Terminals    | Real PTYs, Claude Code with `--resume`, git shell, docking, saved layout |
-| Review       | Live read-only diff, "Open in VS Code"                                   |
-| Workspaces   | Repository presets, agent rule, preparation command                      |
-| Housekeeping | Folder cleanup, mosaic of all terminals, memory in the status bar        |
-| Distribution | Windows installer (NSIS), opt-in signed updater                          |
-| Language     | English UI, with pt-BR as a full translation                             |
-| Engineering  | 11 local quality gates, tests against real git repositories              |
+| Area         | What exists today                                                           |
+| ------------ | --------------------------------------------------------------------------- |
+| Sessions     | New, save and resume on disposable git worktrees, with WIP commits          |
+| Terminals    | Real PTYs, Claude Code with `--resume`, git shell, docking, saved layout    |
+| Review       | Live read-only diff, "Open in VS Code"                                      |
+| Job status   | Working, needs you, finished or failed on every session, with notifications |
+| Insights     | Finished sessions, time in agents, commits, tokens and disk per workspace   |
+| Workspaces   | Repository presets, agent rule, preparation command                         |
+| Housekeeping | Folder cleanup, mosaic of all terminals, memory in the status bar           |
+| Distribution | Windows installer (NSIS), opt-in signed updater                             |
+| Language     | English UI, with pt-BR as a full translation                                |
+| Engineering  | 11 local quality gates, tests against real git repositories                 |
 
 **Next**
 
-| #   | Item                                 | Effort       | Why this place                                                                          |
-| --- | ------------------------------------ | ------------ | --------------------------------------------------------------------------------------- |
-| 1   | Job status for sessions              | Medium       | Shows when an agent finished or needs you; the base for 2, 6 and 7                      |
-| 2   | Insights for sessions and workspaces | Medium       | Fills the "coming soon" cards, using the signals from 1                                 |
-| 3   | Custom agents                        | Medium       | A registry (command, arguments, resume rule) instead of hardcoded agents                |
-| 4   | More languages and a language picker | Small        | The typed dictionaries are ready; it is mostly translation work                         |
-| 5   | Codex integration                    | Medium       | Same flow as Claude Code: spawn, find the conversation, resume                          |
-| 6   | Kanban board with agents on cards    | Large        | Needs an ADR (it reverses [ADR 0004](docs/adr/0004-mvp-scope-no-cards.md)), and 1 and 3 |
-| 7   | Orchestration of agents in the app   | Extra large  | A lead agent delegating to workers; needs 1, 3 and 6                                    |
-| 8   | Whiteboard for planning              | Large        | Independent of the rest, so it can wait                                                 |
-| 9   | macOS and Linux builds               | Medium/Large | The PTY layer is portable; the work is CI, paths and signing. Last by choice            |
+| #   | Item                                 | Effort       | Why this place                                                                       |
+| --- | ------------------------------------ | ------------ | ------------------------------------------------------------------------------------ |
+| 1   | Custom agents                        | Medium       | A registry (command, arguments, resume rule) instead of hardcoded agents             |
+| 2   | More languages and a language picker | Small        | The typed dictionaries are ready; it is mostly translation work                      |
+| 3   | Codex integration                    | Medium       | Same flow as Claude Code: spawn, find the conversation, resume, report status        |
+| 4   | Kanban board with agents on cards    | Large        | Needs an ADR (it reverses [ADR 0004](docs/adr/0004-mvp-scope-no-cards.md)), and 1    |
+| 5   | Orchestration of agents in the app   | Extra large  | A lead agent delegating to workers; needs 1 and 4                                    |
+| 6   | Whiteboard for planning              | Large        | Independent of the rest, so it can wait                                              |
+| 7   | macOS and Linux builds               | Medium/Large | The PTY layer is portable; the work is CI, shells, paths and signing. Last by choice |
 
-**Also on the list:** Windows code signing, notifications when a session finishes, pull request and CI status
-per session, session notes, a command palette, WSL terminals, and a `CHANGELOG.md` generated from Conventional
+**Also on the list:** Windows code signing, pull request and CI status per session, session notes, a command palette, WSL terminals, and a `CHANGELOG.md` generated from Conventional
 Commits.
 
 Ideas are welcome as issues labeled `post-mvp`.

@@ -13,6 +13,10 @@ A real pseudo-terminal (`portable-pty`, ConPTY on Windows) rendered with `xterm.
 - **Claude Code** starts with `claude --session-id <uuid>` and comes back with `claude --resume <uuid>` once its transcript exists.
 - A **git shell** in the worktree. The app never merges or pushes for you: that is your shell, your call.
 
+## Status
+
+Each card header says whether its terminal is working, waiting for you, finished or failed. See [job status](job-status.md).
+
 ## Layout
 
 - "New terminal" opens a shell in the session folder; its arrow offers the repository folder too.

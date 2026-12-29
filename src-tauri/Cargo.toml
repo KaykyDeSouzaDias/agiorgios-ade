@@ -1,6 +1,6 @@
 [package]
 name = "agiorgios"
-version = "0.1.0"
+version = "0.1.1"
 description = "Open-source, local-first terminal multiplexer for multi-agent work."
 license = "MIT"
 repository = "https://github.com/KaykyDeSouzaDias/agiorgios-ade"
